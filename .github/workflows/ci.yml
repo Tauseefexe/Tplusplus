@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-test:
+    name: Build & test (gcc)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: |
+          ./configure
+          make
+          make libtcc1.a
+
+      - name: TCC test suite (incl. g++ self-build)
+        run: make -C tests test
+
+      - name: cppneg (32 negative C++ checks)
+        run: cd tests/cppneg && sh run.sh
+
+      - name: cpp2 (Tier-2 feature battery)
+        run: cd tests/cpp2 && sh run.sh
+
+      - name: demo.cpp byte-exact output
+        run: |
+          ./tcc demo.cpp -o /tmp/demo.bin
+          test "$(/tmp/demo.bin | md5sum | cut -d' ' -f1)" = "b8af3a77400ad4cd41ac8fa60f486334"
+
+      - name: tpp1 (9 output lines)
+        run: |
+          ./tcc tests/tpp1.cpp -o /tmp/tpp1.bin
+          test "$(/tmp/tpp1.bin | wc -l)" = "9"
+
+      - name: -run in-memory execution
+        run: |
+          printf 'int printf(const char*,...);int main(){printf("ok\\n");return 0;}' > /tmp/r.c
+          ./tcc -run /tmp/r.c | grep -q ok
+
+  build-gxx:
+    name: Build with g++ (self-compat)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build with g++
+        run: |
+          ./configure
+          make CC=g++
+
+  windows-cross:
+    name: Windows cross build (t++.exe)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mingw-w64
+        run: sudo apt-get update && sudo apt-get install -y mingw-w64
+      - name: Cross build
+        run: |
+          ./configure
+          make cross-x86_64-win32
+          mv x86_64-win32-tcc.exe t++.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tplusplus-win64
+          path: t++.exe
+          if-no-files-found: warn

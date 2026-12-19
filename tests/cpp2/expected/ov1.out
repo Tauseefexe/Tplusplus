@@ -1,0 +1,5 @@
+f(int) 1
+f(double) 1.5
+f(int,int) 1 2
+g(int)=20
+g(double)=2.5

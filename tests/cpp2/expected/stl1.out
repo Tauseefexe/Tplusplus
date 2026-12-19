@@ -1,0 +1,10 @@
+size=5
+v3=30
+v3=99
+at=10
+caught vector::at
+pair 1 2.5
+min=3 max=7
+swap 2 1
+dv 2 1.5 2.5
+done

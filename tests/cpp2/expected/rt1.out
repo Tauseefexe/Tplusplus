@@ -1,0 +1,9 @@
+t(int)=int
+t(dbl)=double
+t(D)=Dog
+t(x)=int
+eq=1
+ne=0
+dc=1 w=42
+dc-null=1
+done

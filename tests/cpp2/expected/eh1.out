@@ -1,0 +1,9 @@
+int 30
+c1=1
+no-throw ok
+dbl 2.5
+any 7
+V 42
+inner 5
+outer rethrow
+done

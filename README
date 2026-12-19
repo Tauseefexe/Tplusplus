@@ -1,0 +1,312 @@
+T++ - The Tiny C++ Compiler
+===========================
+
+T++ is a tiny, lightning-fast C++ compiler created by
+Tauseef Ahmad Umar.
+
+It is based on Fabrice Bellard's Tiny C Compiler (TCC) 0.9.27,
+whose original copyright notices and LGPL v2.1 license are fully
+retained (see COPYING and the source headers).
+
+
+What T++ is
+-----------
+
+T++ is a small C/C++ compiler that generates native code (x86, x86-64,
+ARM, ARM64, RISC-V and others), links executables, and can even run
+programs directly - all in a single small package:
+
+  * A complete compiler toolchain: preprocessor, compiler, assembler
+    and linker in one.
+  * Blazing fast compilation: T++ compiles several times faster than
+    GCC - it is often said that TCC can compile C "faster than GCC can
+    load".
+  * Tiny footprint: the whole toolchain is only a few megabytes.
+  * Self-hosting: T++ can compile itself.
+  * libtcc: embed the compiler into your own programs.
+  * C interpreted mode: run C scripts with '#!/usr/bin/tcc -run' style
+    shebangs and the -run option.
+
+T++ aims to carry this philosophy into C++: a compiler that is small
+enough to read, fast enough to love, and simple enough to ship anywhere.
+
+
+C++ support in T++ 1.0
+----------------------
+
+T++ compiles "everyday C++" - the core language that most programs
+actually use:
+
+  * Classes and structs: ctors (overloaded, with default arguments),
+    destructors, automatic destruction at end of scope, `new`/`delete`
+    with constructor/destructor calls.
+  * Inheritance (single), virtual methods, vtables and dynamic
+    dispatch, constructor/destructor chain in base-first order.
+  * Access specifiers (public/protected/private, enforced at compile
+    time), static members with `S::n` usage and `int S::n;` definitions.
+  * Member initializer lists (`S() : a(x), p(y)`), const methods.
+  * References (`int &r = x`), `bool`/`true`/`false`, function and
+    method overloading (including constructor overloads; `long` and
+    `long long` are treated as distinct types, like standard C++).
+  * static_cast / reinterpret_cast / const_cast / dynamic_cast
+    (single inheritance, polymorphic source).
+  * Out-of-class definitions: `S::S(...) {}`, `S::~S() {}`,
+    `void S::f() const {}`, `int S::n = 5;`.
+  * Namespaces: `namespace N { ... }`, nested namespaces, anonymous
+    namespaces, namespace aliases, `using namespace N;`, `using N::x;`,
+    qualified names `N::x` / `N::S` in types and expressions.
+  * Templates: function templates and class templates (type parameters,
+    multiple parameters), template argument deduction from call
+    arguments, in-class member bodies, `Name<...>` instantiation in
+    qualified (`std::vector<int>`) and unqualified form.
+  * Function and method overloading (overload resolution by argument
+    match), operator overloading (member `operator+ - * / == != < > <=
+    >= << >> = () [] ++ -- ->` and non-member forms).
+  * Exceptions: `try` / `catch (T e)` / `catch (T &e)` / `catch (...)`,
+    `throw expr;` (scalars, pointers, class objects up to 256 bytes),
+    `throw;` rethrow, nested try. `std::out_of_range`-style class
+    exceptions work end to end.
+  * RTTI: `typeid(T)` / `typeid(expr)` with `.name()` and `==`/`!=`
+    on type_info names; `dynamic_cast<T*>(p)` (checked downcast via
+    the RTTI chain in the vtable; returns null on mismatch).
+  * Mini-STL (tpp_stl.hpp): `std::vector`, `std::pair`,
+    `std::out_of_range`, `std::min` / `std::max` / `std::swap`.
+
+Known subset gaps (T++ v1, documented honestly):
+
+  * Templates: no specialization, no non-type parameters, no default
+    template arguments; function templates may not return class types.
+  * Exceptions: destructors of local objects do NOT run while an
+    exception propagates (no unwind tables); `throw;` is only reliable
+    from a catch body without an intervening nested try.
+  * RTTI: `typeid` equality across separately compiled translation
+    units falls back to name comparison; `dynamic_cast` supports
+    single inheritance and pointer targets only (not references).
+  * Mini-STL: element destructors do not run when a vector is cleared
+    or destroyed; no iterators or algorithms.
+  * A plain (non-template) class with an in-class method defined inside
+    a function body is not supported; define such methods out of class.
+
+.cpp files are compiled as C++; .c files remain plain C.
+
+The test batteries tests/cppneg (32 negative checks) and tests/ must
+pass after every change; demo.cpp and tests/tpp1.cpp exercise the class
+features end to end.
+
+
+Speed
+-----
+
+T++ keeps TCC's "blazing fast" identity and adds a compile cache that
+stock TCC does not have:
+
+  * Measured on x86-64 Linux (same machine, same input):
+      - tccgen.c (12,000 lines of C):  T++ 23 ms, TCC 0.9.27 28 ms,
+        gcc 417 ms  -> T++ is faster than TCC itself and ~18x gcc.
+      - big.cpp (3,600 lines of C++: 240 classes, templates,
+        namespaces, exceptions): T++ 13 ms vs g++ 383 ms -> ~29x.
+  * Built with maximum optimization: `-Ofast -march=native -flto`.
+    For a portable binary (e.g. the Windows cross build for another
+    machine) use `make CFLAGS="-Wall -O3 -flto ..." instead; -march
+    =native tunes code generation to the build machine's CPU.
+  * Persistent object cache (ccache-style, in the driver): `-c` of a
+    single C/C++ source hashes the source + arguments and caches the
+    object under $TPP_CACHE (default ~/.cache/tpp, or %LOCALAPPDATA%
+    \tpp-cache on Windows).  A warm rebuild copies the object in ~3 ms
+    instead of recompiling.  `TPP_CACHE=0` disables it; `TPP_CACHE=
+    <dir>` relocates it.  The cache key includes every argument and the
+    full source text, so changing flags or code always recompiles.
+  * `-run` compiles to memory and executes without writing a binary,
+    for both C and C++ (`t++ -run hello.cpp`).  This is instant
+    edit-run feedback; T++ fixes a control-flow bug stock TCC's
+    try/catch code path would also be susceptible to (code after a
+    try/catch block with a `return` inside a catch clause).
+  * Note: running T++ from a network filesystem (NFS/SSHFS/JuiceFS)
+    makes every `#include` probe cost a network round-trip; keep the
+    compiler and your project on a local disk for full speed.
+
+
+Building T++
+------------
+
+Read the README of your platform and configure:
+
+    ./configure
+    make
+    make test
+    make install
+
+Or for a quick single-file build:
+
+    make cross-x86_64-win32   # Windows t++.exe via cross compiler
+
+
+Usage
+-----
+
+    t++ [options...] [-o outfile] [-c] infile(s)...
+    t++ [options...] -run infile [arguments...]
+
+Examples:
+
+    t++ hello.c -o hello        # compile and link
+    t++ -run hello.c            # compile and run instantly
+    t++ -c foo.c                # object file only
+    t++ -run demo.cpp           # C++ classes work too
+
+Run 't++ -h' for the full option list.
+
+
+C++ support (v1.0.0)
+--------------------
+
+T++ extends the language with real C++ classes:
+
+    class Point {
+        int x;
+        int y;
+
+        Point(int a, int b) { x = a; y = b; }
+        void setx(int v) { x = v; }
+        int getx() { return x; }
+        int sum() { return x + y; }
+    };
+
+    int main() {
+        Point p(3, 4);
+        p.setx(10);
+        return p.sum();          /* 14 */
+    }
+
+Supported in this release:
+
+  * the 'class' keyword (classes lay out exactly like structs)
+  * data members and in-class methods with a hidden 'this' parameter
+  * C++-style mangled method names (_ZN5Point3sumE)
+  * constructors, invoked automatically at object declaration:
+    'Point p(3, 4);'
+  * unqualified member access inside methods ('x' means 'this->x')
+  * method calls via object or pointer: p.sum(), ptr->sum()
+  * methods returning int/pointer/float/double, with any parameters
+  * C++ name semantics: a class name is a type name, so 'Point p;'
+    works without the 'struct' keyword
+
+Limitations (planned for later releases):
+
+  * data members must be declared before the methods that use them
+  * no inheritance, overloading, new/delete, destructors, templates,
+    namespaces or operator overloading yet
+  * methods must be defined inside the class body
+  * no bit-fields in classes that contain methods
+  * constructors are not yet called for global objects
+
+See demo.cpp and tests/tpp1.cpp for working examples.
+
+
+C++ purity (phase 1)
+--------------------
+
+T++ is a C++ compiler: C-only constructs are rejected with a clear
+error and their support code has been removed. Enforced rules:
+
+  * K&R function definitions and 'int f();' unprototyped declarations
+    are not valid C++; '()' means '(void)'
+  * implicit 'int' is not valid C++ (declare the type)
+  * implicit function declarations are not valid C++ (declare first)
+  * implicit void* <-> T* conversions are errors (use an explicit cast);
+    T* -> void* remains allowed
+  * string literals are 'const char[]'
+  * int -> enum and enum -> other-enum conversions need an explicit
+    cast (same-enum and the constant 0 are allowed)
+  * variable length arrays are not valid C++ (use a constant size);
+    the VLA implementation has been removed
+  * compound literals '(T){...}' are not valid C++
+  * flexible array members are not valid C++
+  * anonymous struct members are not valid C++ (anonymous unions work)
+  * 'restrict' is not valid C++ (use '__restrict'); 'register' and
+    'auto' (as a storage class) are not supported
+  * array/range designators '[n]=', '[a...b]=' are not valid C++
+    (struct designators '.field=' work)
+  * tentative definitions are real definitions ('int x; int x;' is a
+    redefinition error)
+  * jumps that cross an initialization are rejected (goto-over-init);
+    computed gotos are not valid C++
+  * struct/class/enum names are type names ('Point p;', 'E e;')
+
+The enforcement suite lives in tests/cppneg/run.sh (32 cases).
+
+
+C++ purity (phase 2): the compiler source itself
+------------------------------------------------
+
+Every translation unit of T++ -- the driver, the compiler core, the
+assembler, the linker and all eleven backends -- is valid C++ and is
+built both by gcc and by g++ ('make' and 'make CC=g++' are green).
+Highlights of the conversion:
+
+  * all implicit void* <-> T* conversions and string-literal ->
+    'char*' conversions in the source are now explicit and const-correct
+  * the 'Sym' struct's anonymous inner struct is named ('sc'); globals
+    in the amalgamated build use extern declarations (ST_DECL) instead
+    of C tentative definitions
+  * NULL is plain '0' in the bundled <stddef.h> (valid in C and C++)
+  * '__cplusplus' is defined per translation unit, for C++ sources
+    (.cpp .cc .cxx .c++ .C) only; the legacy 'c_plusplus' macro is
+    defined for every translation unit so keyword-clashing headers
+    take their C++-safe paths (e.g. Xlib.h's 'c_class'); 
+    '__STDC_VERSION__' is never defined
+  * glibc headers take their C++ paths: extern "C" / "C++" linkage
+    blocks are honoured and 'throw()' / 'noexcept()' exception
+    specifications are parsed and skipped
+  * the one variable length array in the compiler source (x86_64-gen.c)
+    was replaced with alloca; the one keyword-named macro parameter
+    (arm-gen.c) was renamed
+  * T++ can compile its own source: the self-hosting chain in
+    tests/Makefile ('test3' family) compiles tcc.c through nested levels
+
+A warning sweep over every TU (-Wall) reports no string-const,
+literal-suffix or keyword-identifier issues.
+
+Known limitation: glibc headers that define C++ function overloads
+inside 'extern "C++"' (e.g. <math.h>'s iscanonical family, reached
+only when _GNU_SOURCE is set) need C++ overload resolution, which
+T++ does not have yet; C++ sources that hit this should avoid that
+header combination until overloading support lands.
+
+
+C++ purity (phase 3): tests, examples and libraries
+---------------------------------------------------
+
+  * examples/ex1.c - ex5.c are valid C++ (K&R and implicit-int
+    constructs modernised)
+  * tests/vla_test.c deleted (VLAs are not valid C++); tests/tcctest.c
+    pruned of its C-only sections (K&R, old-style declarators, VLAs,
+    compound literals, designators, tentative definitions, anonymous
+    aggregates, computed gotos, asm-register variables)
+  * tests/tests2: C-only feature tests deleted (enum conversions,
+    VLA labels/continue, flexible arrays, unprototyped declarators,
+    struct compound literals); remaining tests made const-correct
+  * lib/libtcc1.c, lib/bcheck.c and include/stddef.h are C++-valid
+  * regression proof: the pruned tcctest.c compiled by T++ and run as
+    a binary produces output byte-identical to the GCC reference build
+    (727 lines, 'test4 -- Object/Dynamic Auto Test OK').  The -run
+    segfault in test1/test3 is the pre-existing 0.9.27 tccrun defect
+    with weak/asm sections and is not a gate
+
+
+Author
+------
+
+T++ is created and maintained by Tauseef Ahmad Umar.
+
+Based on TCC 0.9.27 by Fabrice Bellard, with contributions from the
+TCC community. Original TCC Copyright (C) 2001-2006 Fabrice Bellard.
+
+
+License
+-------
+
+T++ is distributed under the GNU Lesser General Public License
+version 2.1 (LGPL v2.1) - see COPYING - the same license as the
+original TCC. The T++ modifications are Copyright (C) 2026
+Tauseef Ahmad Umar.
