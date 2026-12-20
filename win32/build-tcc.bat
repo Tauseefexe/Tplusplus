@@ -77,7 +77,8 @@ set CMD=%CMD% %ARG%
 shift
 if not (%1)==() goto :c0
 echo on
-%CMD% -O1 -W2 -Zi -MT -GS- -nologo -link -opt:ref,icf
+%CMD% /O2 /GL -W2 -MT -GS- -nologo -link /LTCG /opt:ref,icf
+@rem T++: /O2 /GL /LTCG = max optimization that cannot change results
 @exit /B %ERRORLEVEL%
 
 @rem ------------------------------------------------------

@@ -121,10 +121,21 @@ cd tests/cpp2   && sh run.sh   # Tier-2 feature battery (12 tests)
 
 ## Windows
 
-**Native build (recommended):** double-click **`build.bat`** (needs gcc from
-[MSYS2](https://msys2.org) / MinGW on your PATH). It produces `t++.exe` in
-the repo root. The underlying script is `win32\build-tcc.bat` (supports
-gcc, MSVC `cl`, or T++ itself as the compiler).
+**One-click build: double-click `build.bat`.** It finds the first
+available compiler on your PATH and builds `t++.exe` with the highest
+optimization that cannot change program results (no `-Ofast`/
+`-ffast-math`; `-fno-strict-aliasing` is kept — the source needs it):
+
+| Priority | Compiler | Flags |
+|---|---|---|
+| 1 | **gcc** (MSYS2/MinGW) | `-O3 -march=native -fno-strict-aliasing -static-libgcc -s` + `-flto` (auto-fallback) |
+| 2 | **clang** | `-O3 -march=native -fno-strict-aliasing -s` + `-flto` (auto-fallback) |
+| 3 | **MSVC** (`cl`, Developer Prompt) | `/O2 /GL` + link `/LTCG /opt:ref,icf` |
+| 4 | **tcc** (any TCC/T++ on PATH) | stock (tcc has no opt-level tradeoff) |
+| 5 | manual | `build.bat -c "your-compiler your-flags"` |
+
+Extra options: `build.bat -nolto` (skip LTO attempt), `build.bat -clean`.
+The underlying builder is `win32\build-tcc.bat` (gcc, MSVC `cl`, or tcc).
 
 **Cross build from Linux:** `make cross-x86_64-win32` → `x86_64-win32-tcc.exe`.
 
