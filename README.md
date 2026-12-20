@@ -121,9 +121,12 @@ cd tests/cpp2   && sh run.sh   # Tier-2 feature battery (12 tests)
 
 ## Windows
 
-```sh
-make cross-x86_64-win32   # produces t++.exe via mingw-w64
-```
+**Native build (recommended):** double-click **`build.bat`** (needs gcc from
+[MSYS2](https://msys2.org) / MinGW on your PATH). It produces `t++.exe` in
+the repo root. The underlying script is `win32\build-tcc.bat` (supports
+gcc, MSVC `cl`, or T++ itself as the compiler).
+
+**Cross build from Linux:** `make cross-x86_64-win32` → `x86_64-win32-tcc.exe`.
 
 ## License & credits
 
