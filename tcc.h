@@ -64,9 +64,9 @@ extern long double strtold (const char *__nptr, char **__endptr);
 #  define strtoll _strtoi64
 #  define strtoull _strtoui64
 # endif
-# ifdef LIBTCC_AS_DLL
-#  define LIBTCCAPI __declspec(dllexport)
-#  define PUB_FUNC LIBTCCAPI
+# ifdef LIBTCPP_AS_DLL
+#  define LIBTCPPAPI __declspec(dllexport)
+#  define PUB_FUNC LIBTCPPAPI
 # endif
 # define inp next_inp /* inp is an intrinsic on msvc/mingw */
 # ifdef _MSC_VER
@@ -271,25 +271,25 @@ extern long double strtold (const char *__nptr, char **__endptr);
 # define DEFAULT_ELFINTERP(s) default_elfinterp(s)
 #endif
 
-/* (target specific) libtcc1.a */
-#ifndef TCC_LIBTCC1
-# define TCC_LIBTCC1 "libtcc1.a"
+/* (target specific) libtc++1.a */
+#ifndef TCC_LIBTCPP1
+# define TCC_LIBTCPP1 "libtc++1.a"
 #endif
 
-/* library to use with CONFIG_USE_LIBGCC instead of libtcc1.a */
+/* library to use with CONFIG_USE_LIBGCC instead of libtc++1.a */
 #if defined CONFIG_USE_LIBGCC && !defined TCC_LIBGCC
 #define TCC_LIBGCC USE_TRIPLET(CONFIG_SYSROOT "/" CONFIG_LDDIR) "/libgcc_s.so.1"
 #endif
 
 /* -------------------------------------------- */
 
-#include "libtcc.h"
+#include "libtc++.h"
 #include "elf.h"
 #include "stab.h"
 
 /* -------------------------------------------- */
 
-#ifndef PUB_FUNC /* functions used by tcc.c but not in libtcc.h */
+#ifndef PUB_FUNC /* functions used by tcc.c but not in libtc++.h */
 # define PUB_FUNC
 #endif
 
@@ -1088,7 +1088,7 @@ enum tcc_token {
 /* keywords: tok >= TOK_IDENT && tok < TOK_UIDENT */
 #define TOK_UIDENT TOK_DEFINE
 
-/* ------------ libtcc.c ------------ */
+/* ------------ libtc++.c ------------ */
 
 /* use GNU C extensions */
 ST_DECL int gnu_ext;

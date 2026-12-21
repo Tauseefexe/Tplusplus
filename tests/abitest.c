@@ -1,4 +1,4 @@
-#include <libtcc.h>
+#include <libtc++.h>
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -652,7 +652,7 @@ int main(int argc, char **argv) {
   const char *testname = NULL;
   int retval = EXIT_SUCCESS;
   
-  /* if tcclib.h and libtcc1.a are not installed, where can we find them */
+  /* if tcclib.h and libtc++1.a are not installed, where can we find them */
   for (i = 1; i < argc; ++i) {
     if (!memcmp(argv[i], "run_test=", 9))
       testname = argv[i] + 9;

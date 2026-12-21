@@ -21,7 +21,7 @@
     Include and library search paths
     --------------------------------
     On windows,  the standard "include" and "lib" directories are searched
-    relatively from the location of the executables (tcc.exe, libtcc.dll).
+    relatively from the location of the executables (tcc.exe, libtc++.dll).
 
 
     Examples:
@@ -43,22 +43,22 @@
         tcc hello_dll.c dll.def
 
 
-    Using libtcc as JIT compiler in your program
+    Using libtc++ as JIT compiler in your program
     --------------------------------------------
-    Check out the 'libtcc_test' example:
+    Check out the 'libtc++_test' example:
 
     - Running it from source:
-        tcc -I libtcc libtcc/libtcc.def -run examples/libtcc_test.c
+        tcc -I libtc++ libtc++/libtc++.def -run examples/libtc++_test.c
 
     - Compiling with TCC:
-        tcc examples/libtcc_test.c -I libtcc libtcc/libtcc.def
+        tcc examples/libtc++_test.c -I libtc++ libtc++/libtc++.def
 
     - Compiling with MinGW:
-        gcc examples/libtcc_test.c -I libtcc libtcc.dll -o libtcc_test.exe
+        gcc examples/libtc++_test.c -I libtc++ libtc++.dll -o libtc++_test.exe
 
     - Compiling with MSVC:
-        lib /def:libtcc\libtcc.def /out:libtcc.lib
-        cl /MD examples/libtcc_test.c -I libtcc libtcc.lib
+        lib /def:libtc++\libtc++.def /out:libtc++.lib
+        cl /MD examples/libtc++_test.c -I libtc++ libtc++.lib
 
 
     Import Definition Files:

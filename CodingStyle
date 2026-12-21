@@ -50,12 +50,12 @@ make clean
 ./configure
 make
 make test
-cp libtcc.a libtcc.a.hide
+cp libtc++.a libtc++.a.hide
 
 make clean
 ./configure --extra-cflags="-fsanitize=address,undefined -g"
 make
-cp libtcc.a.hide libtcc.a
+cp libtc++.a.hide libtc++.a
 make test
 
 - Test with Valgrind to detect some uses of uninitialised values:

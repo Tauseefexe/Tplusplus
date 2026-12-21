@@ -219,7 +219,7 @@ if test "$mingw32" = "yes" ; then
     test -z "$tccdir" && tccdir="${prefix}"
     test -z "$bindir" && bindir="${tccdir}"
     test -z "$docdir" && docdir="${tccdir}/doc"
-    test -z "$libdir" && libdir="${tccdir}/libtcc"
+    test -z "$libdir" && libdir="${tccdir}/libtc++"
     confvars="$confvars WIN32"
     LIBSUF=".lib"
     EXESUF=".exe"
@@ -286,10 +286,10 @@ Advanced options (experts only):
   --extra-ldflags=         specify linker options []
   --cpu=CPU                CPU [$cpu]
   --strip-binaries         strip symbol tables from resulting binaries
-  --disable-static         make libtcc.so instead of libtcc.a
-  --enable-static          make libtcc.a instead of libtcc.dll (win32)
+  --disable-static         make libtc++.so instead of libtc++.a
+  --enable-static          make libtc++.a instead of libtc++.dll (win32)
   --disable-rpath          disable use of -rpath with the above
-  --with-libgcc            use libgcc_s.so.1 instead of libtcc1.a
+  --with-libgcc            use libgcc_s.so.1 instead of libtc++1.a
   --enable-cross           build cross compilers
   --with-selinux           use mmap for executable memory (with tcc -run)
   --sysincludepaths=...    specify system include paths, colon separated

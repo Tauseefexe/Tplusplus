@@ -57,7 +57,7 @@ static void win64_del_function_table(void *);
 /* Do all relocations (needed before using tcc_get_symbol())
    Returns -1 on error. */
 
-LIBTCCAPI int tcc_relocate(TCCState *s1, void *ptr)
+LIBTCPPAPI int tcc_relocate(TCCState *s1, void *ptr)
 {
     int size;
     addr_t ptr_diff = 0;
@@ -114,7 +114,7 @@ ST_FUNC void tcc_run_free(TCCState *s1)
 }
 
 /* launch the compiled program with the given arguments */
-LIBTCCAPI int tcc_run(TCCState *s1, int argc, char **argv)
+LIBTCPPAPI int tcc_run(TCCState *s1, int argc, char **argv)
 {
     int (*prog_main)(int, char **);
 

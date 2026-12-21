@@ -34,7 +34,7 @@ This manual documents version @value{VERSION} of T++ (the Tiny C++ Compiler).
 * asm::                         Assembler syntax.
 * linker::                      Output file generation and supported targets.
 * Bounds::                      Automatic bounds-checking of C code.
-* Libtcc::                      The libtcc library.
+* Libtcc::                      The libtc++ library.
 * devel::                       Guide for Developers.
 @end menu
 
@@ -60,7 +60,7 @@ TCC can also automatically generate memory and bound checks
 (@pxref{Bounds}) while allowing all C pointers operations. TCC can do
 these checks even if non patched libraries are used.
 
-With @code{libtcc}, you can use TCC as a backend for dynamic code
+With @code{libtc++}, you can use TCC as a backend for dynamic code
 generation (@pxref{Libtcc}).
 
 TCC mainly supports the i386 target on Linux and Windows. There are alpha
@@ -350,7 +350,7 @@ Generate additional support code to check
 memory allocations and array/pointer bounds. @option{-g} is implied. Note
 that the generated code is slower and bigger in this case.
 
-Note: @option{-b} is only available on i386 when using libtcc for the moment.
+Note: @option{-b} is only available on i386 when using libtc++ for the moment.
 
 @item -bt N
 Display N callers in stack traces. This is useful with @option{-g} or
@@ -924,16 +924,16 @@ Here are some examples of caught errors:
 @end table
 
 @node Libtcc
-@chapter The @code{libtcc} library
+@chapter The @code{libtc++} library
 
-The @code{libtcc} library enables you to use TCC as a backend for
+The @code{libtc++} library enables you to use TCC as a backend for
 dynamic code generation. 
 
-Read the @file{libtcc.h} to have an overview of the API. Read
-@file{libtcc_test.c} to have a very simple example.
+Read the @file{libtc++.h} to have an overview of the API. Read
+@file{libtc++_test.c} to have a very simple example.
 
 The idea consists in giving a C string containing the program you want
-to compile directly to @code{libtcc}. Then you can access to any global
+to compile directly to @code{libtc++}. Then you can access to any global
 symbol (function or variable) defined.
 
 @node devel

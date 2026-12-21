@@ -25,7 +25,7 @@ A complete "everyday C++" toolchain — classes, templates, exceptions, RTTI, na
 
 ```sh
 ./configure
-make            # builds tcc (the T++ driver) and libtcc1.a
+make            # builds tcc (the T++ driver) and libtc++1.a
 ```
 
 ```sh

@@ -23,7 +23,7 @@ programs directly - all in a single small package:
     load".
   * Tiny footprint: the whole toolchain is only a few megabytes.
   * Self-hosting: T++ can compile itself.
-  * libtcc: embed the compiler into your own programs.
+  * libtc++: embed the compiler into your own programs.
   * C interpreted mode: run C scripts with '#!/usr/bin/tcc -run' style
     shebangs and the -run option.
 
@@ -286,7 +286,7 @@ C++ purity (phase 3): tests, examples and libraries
   * tests/tests2: C-only feature tests deleted (enum conversions,
     VLA labels/continue, flexible arrays, unprototyped declarators,
     struct compound literals); remaining tests made const-correct
-  * lib/libtcc1.c, lib/bcheck.c and include/stddef.h are C++-valid
+  * lib/libtc++1.c, lib/bcheck.c and include/stddef.h are C++-valid
   * regression proof: the pruned tcctest.c compiled by T++ and run as
     a binary produces output byte-identical to the GCC reference build
     (727 lines, 'test4 -- Object/Dynamic Auto Test OK').  The -run

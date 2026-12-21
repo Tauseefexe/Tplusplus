@@ -393,7 +393,7 @@ ST_FUNC int put_elf_sym(Section *s, addr_t value, unsigned long size,
     ElfW(Sym) *sym;
     Section *hs;
 
-    sym = (Elf64_Sym*)section_ptr_add(s, sizeof(ElfW(Sym)));
+    sym = (ElfW(Sym)*)section_ptr_add(s, sizeof(ElfW(Sym)));
     if (name && name[0])
         name_offset = put_elf_str(s->link, name);
     else
@@ -472,7 +472,7 @@ ST_FUNC addr_t get_elf_sym_addr(TCCState *s, const char *name, int err)
 }
 
 /* return elf symbol value */
-LIBTCCAPI void *tcc_get_symbol(TCCState *s, const char *name)
+LIBTCPPAPI void *tcc_get_symbol(TCCState *s, const char *name)
 {
     return (void*)(uintptr_t)get_elf_sym_addr(s, name, 0);
 }
@@ -593,7 +593,7 @@ ST_FUNC void put_elf_reloca(Section *symtab, Section *s, unsigned long offset,
         sr->sh_info = s->sh_num;
         s->reloc = sr;
     }
-    rel = (Elf64_Rela*)section_ptr_add(sr, sizeof(ElfW_Rel));
+    rel = (ElfW_Rel*)section_ptr_add(sr, sizeof(ElfW_Rel));
     rel->r_offset = offset;
     rel->r_info = ELFW(R_INFO)(symbol, type);
 #if SHT_RELX == SHT_RELA
@@ -727,7 +727,7 @@ static void sort_syms(TCCState *s1, Section *s)
     int type, sym_index;
 
     nb_syms = s->data_offset / sizeof(ElfW(Sym));
-    new_syms = (Elf64_Sym*)tcc_malloc(nb_syms * sizeof(ElfW(Sym)));
+    new_syms = (ElfW(Sym)*)tcc_malloc(nb_syms * sizeof(ElfW(Sym)));
     old_to_new_syms = (int*)tcc_malloc(nb_syms * sizeof(int));
 
     /* first pass for local symbols */
@@ -1111,7 +1111,7 @@ ST_FUNC void build_got_entries(TCCState *s1)
 static void put_dt(Section *dynamic, int dt, addr_t val)
 {
     ElfW(Dyn) *dyn;
-    dyn = (Elf64_Dyn*)section_ptr_add(dynamic, sizeof(ElfW(Dyn)));
+    dyn = (ElfW(Dyn)*)section_ptr_add(dynamic, sizeof(ElfW(Dyn)));
     dyn->d_tag = dt;
     dyn->d_un.d_val = val;
 }
@@ -1162,12 +1162,12 @@ ST_FUNC void tcc_add_bcheck(TCCState *s1)
     if (0 == s1->do_bounds_check)
         return;
     /* XXX: add an object file to do that */
-    ptr = (Elf64_Addr*)section_ptr_add(bounds_section, sizeof(*ptr));
+    ptr = (addr_t*)section_ptr_add(bounds_section, sizeof(*ptr));
     *ptr = 0;
     set_elf_sym(symtab_section, 0, 0,
                 ELFW(ST_INFO)(STB_GLOBAL, STT_NOTYPE), 0,
                 bounds_section->sh_num, "__bounds_start");
-    /* pull bcheck.o from libtcc1.a */
+    /* pull bcheck.o from libtc++1.a */
     sym_index = set_elf_sym(symtab_section, 0, 0,
                 ELFW(ST_INFO)(STB_GLOBAL, STT_NOTYPE), 0,
                 SHN_UNDEF, "__bound_init");
@@ -1200,7 +1200,7 @@ ST_FUNC void tcc_add_runtime(TCCState *s1)
                 tcc_add_dll(s1, TCC_LIBGCC, 0);
         }
 #endif
-        tcc_add_support(s1, TCC_LIBTCC1);
+        tcc_add_support(s1, TCC_LIBTCPP1);
         /* add crt end if not memory output */
         if (s1->output_type != TCC_OUTPUT_MEMORY)
             tcc_add_crt(s1, "crtn.o");
@@ -2171,7 +2171,7 @@ static int elf_output_file(TCCState *s1, const char *filename)
         phnum = 5;
 
     /* allocate program segment headers */
-    phdr = (Elf64_Phdr*)tcc_mallocz(phnum * sizeof(ElfW(Phdr)));
+    phdr = (ElfW(Phdr)*)tcc_mallocz(phnum * sizeof(ElfW(Phdr)));
 
     /* compute number of sections */
     shnum = s1->nb_sections;
@@ -2230,7 +2230,7 @@ static int elf_output_file(TCCState *s1, const char *filename)
     return ret;
 }
 
-LIBTCCAPI int tcc_output_file(TCCState *s, const char *filename)
+LIBTCPPAPI int tcc_output_file(TCCState *s, const char *filename)
 {
     int ret;
 #ifdef TCC_TARGET_PE
@@ -2310,7 +2310,7 @@ ST_FUNC int tcc_load_object_file(TCCState *s1,
         return -1;
     }
     /* read sections */
-    shdr = (Elf64_Shdr*)load_data(fd, file_offset + ehdr.e_shoff,
+    shdr = (ElfW(Shdr)*)load_data(fd, file_offset + ehdr.e_shoff,
                      sizeof(ElfW(Shdr)) * ehdr.e_shnum);
     sm_table = (SectionMergeInfo*)tcc_mallocz(sizeof(SectionMergeInfo) * ehdr.e_shnum);
 
@@ -2334,7 +2334,7 @@ ST_FUNC int tcc_load_object_file(TCCState *s1,
                 goto the_end;
             }
             nb_syms = sh->sh_size / sizeof(ElfW(Sym));
-            symtab = (Elf64_Sym*)load_data(fd, file_offset + sh->sh_offset, sh->sh_size);
+            symtab = (ElfW(Sym)*)load_data(fd, file_offset + sh->sh_offset, sh->sh_size);
             sm_table[i].s = symtab_section;
 
             /* now load strtab */
@@ -2709,7 +2709,7 @@ ST_FUNC int tcc_load_dll(TCCState *s1, int fd, const char *filename, int level)
     }
 
     /* read sections */
-    shdr = (Elf64_Shdr*)load_data(fd, ehdr.e_shoff, sizeof(ElfW(Shdr)) * ehdr.e_shnum);
+    shdr = (ElfW(Shdr)*)load_data(fd, ehdr.e_shoff, sizeof(ElfW(Shdr)) * ehdr.e_shnum);
 
     /* load dynamic section and dynamic symbols */
     nb_syms = 0;
@@ -2721,11 +2721,11 @@ ST_FUNC int tcc_load_dll(TCCState *s1, int fd, const char *filename, int level)
         switch(sh->sh_type) {
         case SHT_DYNAMIC:
             nb_dts = sh->sh_size / sizeof(ElfW(Dyn));
-            dynamic = (Elf64_Dyn*)load_data(fd, sh->sh_offset, sh->sh_size);
+            dynamic = (ElfW(Dyn)*)load_data(fd, sh->sh_offset, sh->sh_size);
             break;
         case SHT_DYNSYM:
             nb_syms = sh->sh_size / sizeof(ElfW(Sym));
-            dynsym = (Elf64_Sym*)load_data(fd, sh->sh_offset, sh->sh_size);
+            dynsym = (ElfW(Sym)*)load_data(fd, sh->sh_offset, sh->sh_size);
             sh1 = &shdr[sh->sh_link];
             dynstr = (unsigned char*)load_data(fd, sh1->sh_offset, sh1->sh_size);
             break;

@@ -18,7 +18,7 @@ Bugs:
 - finish varargs.h support (gcc 3.2 testsuite issue)
 - fix static functions declared inside block
 - fix multiple unions init
-- make libtcc fully reentrant (except for the compilation stage itself).
+- make libtc++ fully reentrant (except for the compilation stage itself).
 - struct/union/enum definitions in nested scopes (see also Debian bug #770657)
 - __STDC_IEC_559__: float f(void) { static float x = 0.0 / 0.0; return x; }
 - memory may be leaked after errors (longjmp).
@@ -94,7 +94,7 @@ Fixed (probably):
 - function pointers/lvalues in ? : (linux kernel net/core/dev.c)
 - win32: add __stdcall, check GetModuleHandle for dlls.
 - macro substitution with nested definitions (ShangHongzhang)
-- with "-run" and libtcc, a PLT is now built.
+- with "-run" and libtc++, a PLT is now built.
 - '-E' option was improved
 - packed attribute is now supported
 - ARM and ARM64 code generators have been added.

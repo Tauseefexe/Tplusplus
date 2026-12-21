@@ -1,5 +1,5 @@
 #
-# T++ (Tiny C++ Compiler) Makefile for libtcc1.a
+# T++ (Tiny C++ Compiler) Makefile for libtc++1.a
 #
 
 TOP = ..
@@ -7,7 +7,7 @@ include $(TOP)/Makefile
 VPATH = $(TOPSRC)/lib $(TOPSRC)/win32/lib
 T = $(or $(CROSS_TARGET),$(NATIVE_TARGET),unknown)
 X = $(if $(CROSS_TARGET),$(CROSS_TARGET)-)
-BIN = $(TOP)/$(X)libtcc1.a
+BIN = $(TOP)/$(X)libtc++1.a
 
 XTCC ?= $(TOP)/$(X)tcc$(EXESUF)
 XCC = $(XTCC)
@@ -17,10 +17,10 @@ XFLAGS-win = -B$(TOPSRC)/win32 -I$(TOPSRC)/include
 XFLAGS = $(XFLAGS$(XCFG))
 XCFG = $(or $(findstring -win,$T),-unx)
 
-# in order to use gcc, tyoe: make <target>-libtcc1-usegcc=yes
-arm-libtcc1-usegcc ?= no
+# in order to use gcc, tyoe: make <target>-libtc++1-usegcc=yes
+arm-libtc++1-usegcc ?= no
 
-ifeq "$($(T)-libtcc1-usegcc)" "yes"
+ifeq "$($(T)-libtc++1-usegcc)" "yes"
  XCC = $(CC)
  XAR = $(AR)
  XFLAGS = $(CFLAGS) -fPIC
@@ -37,9 +37,9 @@ ifdef CONFIG_OSX
  XFLAGS += -D_ANSI_SOURCE
 endif
 
-I386_O = libtcc1.o alloca86.o alloca86-bt.o
-X86_64_O = libtcc1.o alloca86_64.o alloca86_64-bt.o
-ARM_O = libtcc1.o armeabi.o alloca-arm.o armflush.o
+I386_O = libtc++1.o alloca86.o alloca86-bt.o
+X86_64_O = libtc++1.o alloca86_64.o alloca86_64-bt.o
+ARM_O = libtc++1.o armeabi.o alloca-arm.o armflush.o
 ARM64_O = lib-arm64.o
 WIN_O = crt1.o crt1w.o wincrt1.o wincrt1w.o dllcrt1.o dllmain.o
 

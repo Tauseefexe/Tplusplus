@@ -120,7 +120,7 @@ static void tcc_add_systemdir(TCCState *s)
 }
 #endif
 
-#ifdef LIBTCC_AS_DLL
+#ifdef LIBTCPP_AS_DLL
 BOOL WINAPI DllMain (HINSTANCE hDll, DWORD dwReason, LPVOID lpReserved)
 {
     if (DLL_PROCESS_ATTACH == dwReason)
@@ -518,7 +518,7 @@ static void error1(TCCState *s1, int is_warning, const char *fmt, va_list ap)
         s1->nb_errors++;
 }
 
-LIBTCCAPI void tcc_set_error_func(TCCState *s, void *error_opaque,
+LIBTCPPAPI void tcc_set_error_func(TCCState *s, void *error_opaque,
                         void (*error_func)(void *opaque, const char *msg))
 {
     s->error_opaque = error_opaque;
@@ -665,7 +665,7 @@ static int tcc_compile(TCCState *s1)
     return s1->nb_errors != 0 ? -1 : 0;
 }
 
-LIBTCCAPI int tcc_compile_string(TCCState *s, const char *str)
+LIBTCPPAPI int tcc_compile_string(TCCState *s, const char *str)
 {
     int len, ret;
 
@@ -678,7 +678,7 @@ LIBTCCAPI int tcc_compile_string(TCCState *s, const char *str)
 }
 
 /* define a preprocessor symbol. A value can also be provided with the '=' operator */
-LIBTCCAPI void tcc_define_symbol(TCCState *s1, const char *sym, const char *value)
+LIBTCPPAPI void tcc_define_symbol(TCCState *s1, const char *sym, const char *value)
 {
     int len1, len2;
     /* default value */
@@ -700,7 +700,7 @@ LIBTCCAPI void tcc_define_symbol(TCCState *s1, const char *sym, const char *valu
 }
 
 /* undefine a preprocessor symbol */
-LIBTCCAPI void tcc_undefine_symbol(TCCState *s1, const char *sym)
+LIBTCPPAPI void tcc_undefine_symbol(TCCState *s1, const char *sym)
 {
     TokenSym *ts;
     Sym *s;
@@ -726,7 +726,7 @@ static void tcc_cleanup(void)
     sym_free_first = NULL;
 }
 
-LIBTCCAPI TCCState *tcc_new(void)
+LIBTCPPAPI TCCState *tcc_new(void)
 {
     TCCState *s;
 
@@ -902,7 +902,7 @@ LIBTCCAPI TCCState *tcc_new(void)
     return s;
 }
 
-LIBTCCAPI void tcc_delete(TCCState *s1)
+LIBTCPPAPI void tcc_delete(TCCState *s1)
 {
     tcc_cleanup();
 
@@ -941,7 +941,7 @@ LIBTCCAPI void tcc_delete(TCCState *s1)
         tcc_memcheck();
 }
 
-LIBTCCAPI int tcc_set_output_type(TCCState *s, int output_type)
+LIBTCPPAPI int tcc_set_output_type(TCCState *s, int output_type)
 {
     s->output_type = output_type;
 
@@ -992,13 +992,13 @@ LIBTCCAPI int tcc_set_output_type(TCCState *s, int output_type)
     return 0;
 }
 
-LIBTCCAPI int tcc_add_include_path(TCCState *s, const char *pathname)
+LIBTCPPAPI int tcc_add_include_path(TCCState *s, const char *pathname)
 {
     tcc_split_path(s, &s->include_paths, &s->nb_include_paths, pathname);
     return 0;
 }
 
-LIBTCCAPI int tcc_add_sysinclude_path(TCCState *s, const char *pathname)
+LIBTCPPAPI int tcc_add_sysinclude_path(TCCState *s, const char *pathname)
 {
     tcc_split_path(s, &s->sysinclude_paths, &s->nb_sysinclude_paths, pathname);
     return 0;
@@ -1077,7 +1077,7 @@ ST_FUNC int tcc_add_file_internal(TCCState *s1, const char *filename, int flags)
     return ret;
 }
 
-LIBTCCAPI int tcc_add_file(TCCState *s, const char *filename)
+LIBTCPPAPI int tcc_add_file(TCCState *s, const char *filename)
 {
     int filetype = s->filetype;
     int flags = AFF_PRINT_ERROR;
@@ -1107,7 +1107,7 @@ LIBTCCAPI int tcc_add_file(TCCState *s, const char *filename)
     return tcc_add_file_internal(s, filename, flags);
 }
 
-LIBTCCAPI int tcc_add_library_path(TCCState *s, const char *pathname)
+LIBTCPPAPI int tcc_add_library_path(TCCState *s, const char *pathname)
 {
     tcc_split_path(s, &s->library_paths, &s->nb_library_paths, pathname);
     return 0;
@@ -1144,7 +1144,7 @@ ST_FUNC int tcc_add_crt(TCCState *s, const char *filename)
 }
 
 /* the library name is the same as the argument of the '-l' option */
-LIBTCCAPI int tcc_add_library(TCCState *s, const char *libraryname)
+LIBTCPPAPI int tcc_add_library(TCCState *s, const char *libraryname)
 {
 #if defined TCC_TARGET_PE
     const char *libs[] = { "%s/%s.def", "%s/lib%s.def", "%s/%s.dll", "%s/lib%s.dll", "%s/lib%s.a", NULL };
@@ -1181,7 +1181,7 @@ ST_FUNC void tcc_add_pragma_libs(TCCState *s1)
         tcc_add_library_err(s1, s1->pragma_libs[i]);
 }
 
-LIBTCCAPI int tcc_add_symbol(TCCState *s, const char *name, const void *val)
+LIBTCPPAPI int tcc_add_symbol(TCCState *s, const char *name, const void *val)
 {
 #ifdef TCC_TARGET_PE
     /* On x86_64 'val' might not be reachable with a 32bit offset.
@@ -1195,7 +1195,7 @@ LIBTCCAPI int tcc_add_symbol(TCCState *s, const char *name, const void *val)
     return 0;
 }
 
-LIBTCCAPI void tcc_set_lib_path(TCCState *s, const char *path)
+LIBTCPPAPI void tcc_set_lib_path(TCCState *s, const char *path)
 {
     tcc_free(s->tcc_lib_path);
     s->tcc_lib_path = tcc_strdup(path);
@@ -1970,7 +1970,7 @@ unsupported_option:
     return OPT_HELP;
 }
 
-LIBTCCAPI void tcc_set_options(TCCState *s, const char *r)
+LIBTCPPAPI void tcc_set_options(TCCState *s, const char *r)
 {
     char **argv = NULL;
     int argc = 0;

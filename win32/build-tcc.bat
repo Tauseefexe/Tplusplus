@@ -49,13 +49,13 @@ exit /B 1
 :cleanup
 set LOG=echo
 %LOG% removing files:
-for %%f in (*tcc.exe libtcc.dll lib\*.a) do call :del_file %%f
+for %%f in (*tcc.exe libtc++.dll lib\*.a) do call :del_file %%f
 for %%f in (..\config.h ..\config.texi) do call :del_file %%f
 for %%f in (include\*.h) do @if exist ..\%%f call :del_file %%f
-for %%f in (include\tcclib.h examples\libtcc_test.c) do call :del_file %%f
+for %%f in (include\tcclib.h examples\libtc++_test.c) do call :del_file %%f
 for %%f in (*.o *.obj *.def *.pdb *.lib *.exp *.ilk) do call :del_file %%f
 %LOG% removing directories:
-for %%f in (doc libtcc) do call :del_dir %%f
+for %%f in (doc libtc++) do call :del_dir %%f
 %LOG% done.
 exit /B 0
 :del_file
@@ -112,35 +112,35 @@ goto :p3
 :config.h
 echo>..\config.h #define TCC_VERSION "%VERSION%"
 echo>> ..\config.h #ifdef TCC_TARGET_X86_64
-echo>> ..\config.h #define TCC_LIBTCC1 "libtcc1-64.a"
+echo>> ..\config.h #define TCC_LIBTCPP1 "libtc++1-64.a"
 echo>> ..\config.h #else
-echo>> ..\config.h #define TCC_LIBTCC1 "libtcc1-32.a"
+echo>> ..\config.h #define TCC_LIBTCPP1 "libtc++1-32.a"
 echo>> ..\config.h #endif
 
-for %%f in (*tcc.exe *tcc.dll) do @del %%f
+for %%f in (*tcc.exe *tc++.dll) do @del %%f
 
 :compiler
-%CC% -o libtcc.dll -shared ..\libtcc.c %D% -DLIBTCC_AS_DLL
+%CC% -o libtc++.dll -shared ..\libtc++.c %D% -DLIBTCPP_AS_DLL
 @if errorlevel 1 goto :the_end
-%CC% -o tcc.exe ..\tcc.c libtcc.dll %D% -DONE_SOURCE"=0"
+%CC% -o tcc.exe ..\tcc.c libtc++.dll %D% -DONE_SOURCE"=0"
 %CC% -o %PX%-tcc.exe ..\tcc.c %DX%
 
 @if (%EXES_ONLY%)==(yes) goto :files-done
 
-if not exist libtcc mkdir libtcc
+if not exist libtc++ mkdir libtc++
 if not exist doc mkdir doc
 copy>nul ..\include\*.h include
 copy>nul ..\tcclib.h include
-copy>nul ..\libtcc.h libtcc
-copy>nul ..\tests\libtcc_test.c examples
+copy>nul ..\libtc++.h libtc++
+copy>nul ..\tests\libtc++_test.c examples
 copy>nul tcc-win32.txt doc
 
-.\tcc -impdef libtcc.dll -o libtcc\libtcc.def
+.\tcc -impdef libtc++.dll -o libtc++\libtc++.def
 @if errorlevel 1 goto :the_end
 
-:libtcc1.a
-@set O1=libtcc1.o crt1.o crt1w.o wincrt1.o wincrt1w.o dllcrt1.o dllmain.o chkstk.o bcheck.o
-.\tcc -m32 -c ../lib/libtcc1.c
+:libtc++1.a
+@set O1=libtc++1.o crt1.o crt1w.o wincrt1.o wincrt1w.o dllcrt1.o dllmain.o chkstk.o bcheck.o
+.\tcc -m32 -c ../lib/libtc++1.c
 .\tcc -m32 -c lib/crt1.c
 .\tcc -m32 -c lib/crt1w.c
 .\tcc -m32 -c lib/wincrt1.c
@@ -151,9 +151,9 @@ copy>nul tcc-win32.txt doc
 .\tcc -m32 -w -c ../lib/bcheck.c
 .\tcc -m32 -c ../lib/alloca86.S
 .\tcc -m32 -c ../lib/alloca86-bt.S
-.\tcc -m32 -ar lib/libtcc1-32.a %O1% alloca86.o alloca86-bt.o
+.\tcc -m32 -ar lib/libtc++1-32.a %O1% alloca86.o alloca86-bt.o
 @if errorlevel 1 goto :the_end
-.\tcc -m64 -c ../lib/libtcc1.c
+.\tcc -m64 -c ../lib/libtc++1.c
 .\tcc -m64 -c lib/crt1.c
 .\tcc -m64 -c lib/crt1w.c
 .\tcc -m64 -c lib/wincrt1.c
@@ -164,7 +164,7 @@ copy>nul tcc-win32.txt doc
 .\tcc -m64 -w -c ../lib/bcheck.c
 .\tcc -m64 -c ../lib/alloca86_64.S
 .\tcc -m64 -c ../lib/alloca86_64-bt.S
-.\tcc -m64 -ar lib/libtcc1-64.a %O1% alloca86_64.o alloca86_64-bt.o
+.\tcc -m64 -ar lib/libtc++1-64.a %O1% alloca86_64.o alloca86_64-bt.o
 @if errorlevel 1 goto :the_end
 
 :tcc-doc.html
@@ -181,10 +181,10 @@ for %%f in (*.o *.def) do @del %%f
 if not exist %INST% mkdir %INST%
 @if (%BIN%)==() set BIN=%INST%
 if not exist %BIN% mkdir %BIN%
-for %%f in (*tcc.exe *tcc.dll) do @copy>nul %%f %BIN%\%%f
+for %%f in (*tcc.exe *tc++.dll) do @copy>nul %%f %BIN%\%%f
 @if not exist %INST%\lib mkdir %INST%\lib
 for %%f in (lib\*.a lib\*.def) do @copy>nul %%f %INST%\%%f
-for %%f in (include examples libtcc doc) do @xcopy>nul /s/i/q/y %%f %INST%\%%f
+for %%f in (include examples libtc++ doc) do @xcopy>nul /s/i/q/y %%f %INST%\%%f
 
 :the_end
 exit /B %ERRORLEVEL%

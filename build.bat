@@ -96,32 +96,37 @@ del /q tcc.exe 2>nul
 if "%LTO%"=="1" (
     echo Trying link-time optimization build ...
     call build-tcc.bat -c "%CC% %CF% -flto"
-    if exist tcc.exe goto :ok
+    if not errorlevel 1 goto :verify
     echo LTO build failed - retrying without -flto ...
     del /q *.o *.obj 2>nul
 )
 :build_raw
 del /q tcc.exe 2>nul
 call build-tcc.bat -c "%CC% %CF%"
+if errorlevel 1 goto :fail
+:verify
+if errorlevel 1 goto :fail
 if not exist tcc.exe goto :fail
+if not exist "lib\libtc++1-64.a" goto :fail
+if not exist "lib\libtc++1-32.a" goto :fail
 goto :ok
 
 :build_cl
 del /q tcc.exe 2>nul
 call build-tcc.bat -c cl
-if not exist tcc.exe goto :fail
-goto :ok
+if errorlevel 1 goto :fail
+goto :verify
 
 :ok
 copy /y tcc.exe "%~dp0t++.exe" >nul
-if exist libtcc.dll copy /y libtcc.dll "%~dp0libtcc.dll" >nul
+if exist libtc++.dll copy /y libtc++.dll "%~dp0libtc++.dll" >nul
 echo.
 echo ==========================================================
 echo  SUCCESS! Built with maximum safe optimization.
 echo.
 echo    %~dp0t++.exe
 echo.
-echo  Keep libtcc.dll next to t++.exe when you move it around.
+echo  Keep libtc++.dll next to t++.exe when you move it around.
 echo  Try it:   t++.exe -run hello.cpp
 echo ==========================================================
 pause
@@ -136,7 +141,7 @@ exit /b 1
 
 :do_clean
 call build-tcc.bat -clean
-del /q "%~dp0t++.exe" "%~dp0libtcc.dll" 2>nul
+del /q "%~dp0t++.exe" "%~dp0libtc++.dll" 2>nul
 echo Clean done.
 pause
 exit /b 0

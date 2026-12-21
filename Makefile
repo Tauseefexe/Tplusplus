@@ -14,9 +14,9 @@ ifeq (-$(CC)-$(GCC_MAJOR)-$(findstring $(GCC_MINOR),56789)-,-gcc-4--)
  CFLAGS += -D_FORTIFY_SOURCE=0
 endif
 
-LIBTCC = libtcc.a
-LIBTCC1 = libtcc1.a
-LINK_LIBTCC =
+LIBTCPP = libtc++.a
+LIBTCPP1 = libtc++1.a
+LINK_LIBTCPP =
 LIBS =
 CFLAGS += -I$(TOP)
 CFLAGS += $(CPPFLAGS)
@@ -24,8 +24,8 @@ VPATH = $(TOPSRC)
 
 ifdef CONFIG_WIN32
  ifneq ($(CONFIG_static),yes)
-  LIBTCC = libtcc$(DLLSUF)
-  LIBTCCDEF = libtcc.def
+  LIBTCPP = libtc++$(DLLSUF)
+  LIBTCPPDEF = libtc++.def
  endif
  CFGWIN = -win
  NATIVE_TARGET = $(ARCH)-win$(if $(findstring arm,$(ARCH)),ce,32)
@@ -34,12 +34,12 @@ else
  ifneq ($(CONFIG_ldl),no)
   LIBS+=-ldl
  endif
- # make libtcc as static or dynamic library?
+ # make libtc++ as static or dynamic library?
  ifeq ($(CONFIG_static),no)
-  LIBTCC=libtcc$(DLLSUF)
+  LIBTCPP=libtc++$(DLLSUF)
   export LD_LIBRARY_PATH := $(CURDIR)/$(TOP)
   ifneq ($(CONFIG_rpath),no)
-   LINK_LIBTCC += -Wl,-rpath,"$(libdir)"
+   LINK_LIBTCPP += -Wl,-rpath,"$(libdir)"
   endif
  endif
  CFGWIN =-unx
@@ -85,7 +85,7 @@ ifeq ($(INCLUDED),no)
 # running top Makefile
 
 PROGS = tcc$(EXESUF)
-TCCLIBS = $(LIBTCC1) $(LIBTCC) $(LIBTCCDEF)
+TCCLIBS = $(LIBTCPP1) $(LIBTCPP) $(LIBTCPPDEF)
 TCCDOCS = tcc.1 tcc-doc.html tcc-doc.info
 
 all: $(PROGS) $(TCCLIBS) $(TCCDOCS)
@@ -94,17 +94,17 @@ all: $(PROGS) $(TCCLIBS) $(TCCDOCS)
 TCC_X = i386 x86_64 i386-win32 x86_64-win32 x86_64-osx arm arm64 arm-wince c67
 # TCC_X += arm-fpa arm-fpa-ld arm-vfp arm-eabi
 
-# cross libtcc1.a targets to build
-LIBTCC1_X = i386 x86_64 i386-win32 x86_64-win32 x86_64-osx arm arm64 arm-wince
+# cross libtc++1.a targets to build
+LIBTCPP1_X = i386 x86_64 i386-win32 x86_64-win32 x86_64-osx arm arm64 arm-wince
 
 PROGS_CROSS = $(foreach X,$(TCC_X),$X-tcc$(EXESUF))
-LIBTCC1_CROSS = $(foreach X,$(LIBTCC1_X),$X-libtcc1.a)
+LIBTCPP1_CROSS = $(foreach X,$(LIBTCPP1_X),$X-libtc++1.a)
 
 # build cross compilers & libs
-cross: $(LIBTCC1_CROSS) $(PROGS_CROSS)
+cross: $(LIBTCPP1_CROSS) $(PROGS_CROSS)
 
 # build specific cross compiler & lib
-cross-%: %-tcc$(EXESUF) %-libtcc1.a ;
+cross-%: %-tcc$(EXESUF) %-libtc++1.a ;
 
 install: ; @$(MAKE) --no-print-directory install$(CFGWIN)
 install-strip: ; @$(MAKE) --no-print-directory install$(CFGWIN) CONFIG_strip=yes
@@ -144,10 +144,10 @@ DEFINES += $(DEF-$(or $(findstring win,$T),unx))
 
 ifneq ($(X),)
 ifeq ($(CONFIG_WIN32),yes)
-DEF-win += -DTCC_LIBTCC1="\"$(X)libtcc1.a\""
-DEF-unx += -DTCC_LIBTCC1="\"lib/$(X)libtcc1.a\""
+DEF-win += -DTCC_LIBTCPP1="\"$(X)libtc++1.a\""
+DEF-unx += -DTCC_LIBTCPP1="\"lib/$(X)libtc++1.a\""
 else
-DEF-all += -DTCC_LIBTCC1="\"$(X)libtcc1.a\""
+DEF-all += -DTCC_LIBTCPP1="\"$(X)libtc++1.a\""
 DEF-win += -DCONFIG_TCCDIR="\"$(tccdir)/win32\""
 endif
 endif
@@ -155,8 +155,8 @@ endif
 # include custom configuration (see make help)
 -include config-extra.mak
 
-CORE_FILES = tcc.c tcctools.c libtcc.c tccpp.c tccgen.c tccelf.c tccasm.c tccrun.c
-CORE_FILES += tcc.h config.h libtcc.h tcctok.h
+CORE_FILES = tcc.c tcctools.c libtc++.c tccpp.c tccgen.c tccelf.c tccasm.c tccrun.c
+CORE_FILES += tcc.h config.h libtc++.h tcctok.h
 i386_FILES = $(CORE_FILES) i386-gen.c i386-link.c i386-asm.c i386-asm.h i386-tok.h
 i386-win32_FILES = $(i386_FILES) tccpe.c
 x86_64_FILES = $(CORE_FILES) x86_64-gen.c x86_64-link.c i386-asm.c x86_64-asm.h
@@ -167,31 +167,31 @@ arm-wince_FILES = $(arm_FILES) tccpe.c
 arm64_FILES = $(CORE_FILES) arm64-gen.c arm64-link.c
 c67_FILES = $(CORE_FILES) c67-gen.c c67-link.c tcccoff.c
 
-# libtcc sources
-LIBTCC_SRC = $(filter-out tcc.c tcctools.c,$(filter %.c,$($T_FILES)))
+# libtc++ sources
+LIBTCPP_SRC = $(filter-out tcc.c tcctools.c,$(filter %.c,$($T_FILES)))
 
 ifeq ($(ONE_SOURCE),yes)
-LIBTCC_OBJ = $(X)libtcc.o
-LIBTCC_INC = $($T_FILES)
+LIBTCPP_OBJ = $(X)libtc++.o
+LIBTCPP_INC = $($T_FILES)
 TCC_FILES = $(X)tcc.o
 tcc.o : DEFINES += -DONE_SOURCE=0
 else
-LIBTCC_OBJ = $(patsubst %.c,$(X)%.o,$(LIBTCC_SRC))
-LIBTCC_INC = $(filter %.h %-gen.c %-link.c,$($T_FILES))
-TCC_FILES = $(X)tcc.o $(LIBTCC_OBJ)
+LIBTCPP_OBJ = $(patsubst %.c,$(X)%.o,$(LIBTCPP_SRC))
+LIBTCPP_INC = $(filter %.h %-gen.c %-link.c,$($T_FILES))
+TCC_FILES = $(X)tcc.o $(LIBTCPP_OBJ)
 $(TCC_FILES) : DEFINES += -DONE_SOURCE=0
 endif
 
 # target specific object rule
-$(X)%.o : %.c $(LIBTCC_INC)
+$(X)%.o : %.c $(LIBTCPP_INC)
 	$(CC) -o $@ -c $< $(DEFINES) $(CFLAGS)
 
 # additional dependencies
 $(X)tcc.o : tcctools.c
 
 # Host T++ tools
-tcc$(EXESUF): tcc.o $(LIBTCC)
-	$(CC) -o $@ $^ $(LIBS) $(LDFLAGS) $(LINK_LIBTCC)
+tcc$(EXESUF): tcc.o $(LIBTCPP)
+	$(CC) -o $@ $^ $(LIBS) $(LDFLAGS) $(LINK_LIBTCPP)
 
 # Cross T++ toolchains
 %-tcc$(EXESUF): FORCE
@@ -204,36 +204,36 @@ $(CROSS_TARGET)-tcc$(EXESUF): $(TCC_FILES)
 tcc_p$(EXESUF): $($T_FILES)
 	$(CC) -o $@ $< $(DEFINES) $(CFLAGS_P) $(LIBS_P) $(LDFLAGS_P)
 
-# static libtcc library
-libtcc.a: $(LIBTCC_OBJ)
+# static libtc++ library
+libtc++.a: $(LIBTCPP_OBJ)
 	$(AR) rcs $@ $^
 
-# dynamic libtcc library
-libtcc.so: $(LIBTCC_OBJ)
+# dynamic libtc++ library
+libtc++.so: $(LIBTCPP_OBJ)
 	$(CC) -shared -Wl,-soname,$@ -o $@ $^ $(LDFLAGS)
 
-libtcc.so: CFLAGS+=-fPIC
-libtcc.so: LDFLAGS+=-fPIC
+libtc++.so: CFLAGS+=-fPIC
+libtc++.so: LDFLAGS+=-fPIC
 
-# windows dynamic libtcc library
-libtcc.dll : $(LIBTCC_OBJ)
+# windows dynamic libtc++ library
+libtc++.dll : $(LIBTCPP_OBJ)
 	$(CC) -shared -o $@ $^ $(LDFLAGS)
-libtcc.dll : DEFINES += -DLIBTCC_AS_DLL
+libtc++.dll : DEFINES += -DLIBTCPP_AS_DLL
 
-# import file for windows libtcc.dll
-libtcc.def : libtcc.dll tcc$(EXESUF)
+# import file for windows libtc++.dll
+libtc++.def : libtc++.dll tcc$(EXESUF)
 	$(XTCC) -impdef $< -o $@
 XTCC ?= ./tcc$(EXESUF)
 
 # T++ runtime libraries
-libtcc1.a : tcc$(EXESUF) FORCE
+libtc++1.a : tcc$(EXESUF) FORCE
 	@$(MAKE) -C lib DEFINES='$(DEF-$T)'
 
-# Cross libtcc1.a
-%-libtcc1.a : %-tcc$(EXESUF) FORCE
+# Cross libtc++1.a
+%-libtc++1.a : %-tcc$(EXESUF) FORCE
 	@$(MAKE) -C lib DEFINES='$(DEF-$*)' CROSS_TARGET=$*
 
-.PRECIOUS: %-libtcc1.a
+.PRECIOUS: %-libtc++1.a
 FORCE:
 
 # --------------------------------------------------------------------------
@@ -256,8 +256,8 @@ INSTALL = install -m644
 INSTALLBIN = install -m755 $(STRIP_$(CONFIG_strip))
 STRIP_yes = -s
 
-LIBTCC1_W = $(filter %-win32-libtcc1.a %-wince-libtcc1.a,$(LIBTCC1_CROSS))
-LIBTCC1_U = $(filter-out $(LIBTCC1_W),$(LIBTCC1_CROSS))
+LIBTCPP1_W = $(filter %-win32-libtc++1.a %-wince-libtc++1.a,$(LIBTCPP1_CROSS))
+LIBTCPP1_U = $(filter-out $(LIBTCPP1_W),$(LIBTCPP1_CROSS))
 IB = $(if $1,mkdir -p $2 && $(INSTALLBIN) $1 $2)
 IBw = $(call IB,$(wildcard $1),$2)
 IF = $(if $1,mkdir -p $2 && $(INSTALL) $1 $2)
@@ -267,15 +267,15 @@ IR = mkdir -p $2 && cp -r $1/. $2
 # install progs & libs
 install-unx:
 	$(call IBw,$(PROGS) $(PROGS_CROSS),"$(bindir)")
-	$(call IFw,$(LIBTCC1) $(LIBTCC1_U),"$(tccdir)")
+	$(call IFw,$(LIBTCPP1) $(LIBTCPP1_U),"$(tccdir)")
 	$(call IF,$(TOPSRC)/include/*.h $(TOPSRC)/tcclib.h,"$(tccdir)/include")
-	$(call $(if $(findstring .so,$(LIBTCC)),IBw,IFw),$(LIBTCC),"$(libdir)")
-	$(call IF,$(TOPSRC)/libtcc.h,"$(includedir)")
+	$(call $(if $(findstring .so,$(LIBTCPP)),IBw,IFw),$(LIBTCPP),"$(libdir)")
+	$(call IF,$(TOPSRC)/libtc++.h,"$(includedir)")
 	$(call IFw,tcc.1,"$(mandir)/man1")
 	$(call IFw,tcc-doc.info,"$(infodir)")
 	$(call IFw,tcc-doc.html,"$(docdir)")
-ifneq "$(wildcard $(LIBTCC1_W))" ""
-	$(call IFw,$(TOPSRC)/win32/lib/*.def $(LIBTCC1_W),"$(tccdir)/win32/lib")
+ifneq "$(wildcard $(LIBTCPP1_W))" ""
+	$(call IFw,$(TOPSRC)/win32/lib/*.def $(LIBTCPP1_W),"$(tccdir)/win32/lib")
 	$(call IR,$(TOPSRC)/win32/include,"$(tccdir)/win32/include")
 	$(call IF,$(TOPSRC)/include/*.h $(TOPSRC)/tcclib.h,"$(tccdir)/win32/include")
 endif
@@ -283,24 +283,24 @@ endif
 # uninstall
 uninstall-unx:
 	@rm -fv $(foreach P,$(PROGS) $(PROGS_CROSS),"$(bindir)/$P")
-	@rm -fv "$(libdir)/libtcc.a" "$(libdir)/libtcc.so" "$(includedir)/libtcc.h"
+	@rm -fv "$(libdir)/libtc++.a" "$(libdir)/libtc++.so" "$(includedir)/libtc++.h"
 	@rm -fv "$(mandir)/man1/tcc.1" "$(infodir)/tcc-doc.info"
 	@rm -fv "$(docdir)/tcc-doc.html"
 	rm -r "$(tccdir)"
 
 # install progs & libs on windows
 install-win:
-	$(call IBw,$(PROGS) $(PROGS_CROSS) $(subst libtcc.a,,$(LIBTCC)),"$(bindir)")
+	$(call IBw,$(PROGS) $(PROGS_CROSS) $(subst libtc++.a,,$(LIBTCPP)),"$(bindir)")
 	$(call IF,$(TOPSRC)/win32/lib/*.def,"$(tccdir)/lib")
-	$(call IFw,libtcc1.a $(LIBTCC1_W),"$(tccdir)/lib")
+	$(call IFw,libtc++1.a $(LIBTCPP1_W),"$(tccdir)/lib")
 	$(call IF,$(TOPSRC)/include/*.h $(TOPSRC)/tcclib.h,"$(tccdir)/include")
 	$(call IR,$(TOPSRC)/win32/include,"$(tccdir)/include")
 	$(call IR,$(TOPSRC)/win32/examples,"$(tccdir)/examples")
-	$(call IF,$(TOPSRC)/tests/libtcc_test.c,"$(tccdir)/examples")
-	$(call IFw,$(TOPSRC)/libtcc.h $(subst .dll,.def,$(LIBTCC)),"$(libdir)")
+	$(call IF,$(TOPSRC)/tests/libtc++_test.c,"$(tccdir)/examples")
+	$(call IFw,$(TOPSRC)/libtc++.h $(subst .dll,.def,$(LIBTCPP)),"$(libdir)")
 	$(call IFw,$(TOPSRC)/win32/tcc-win32.txt tcc-doc.html,"$(docdir)")
-ifneq "$(wildcard $(LIBTCC1_U))" ""
-	$(call IFw,$(LIBTCC1_U),"$(tccdir)/lib")
+ifneq "$(wildcard $(LIBTCPP1_U))" ""
+	$(call IFw,$(LIBTCPP1_U),"$(tccdir)/lib")
 	$(call IF,$(TOPSRC)/include/*.h $(TOPSRC)/tcclib.h,"$(tccdir)/lib/include")
 endif
 
@@ -312,9 +312,9 @@ endif
 
 # uninstall on windows
 uninstall-win:
-	@rm -fv $(foreach P,$(PROGS) $(PROGS_CROSS) libtcc.dll,"$(bindir)/$P")
+	@rm -fv $(foreach P,$(PROGS) $(PROGS_CROSS) libtc++.dll,"$(bindir)/$P")
 	@rm -fv $(foreach F,tcc-doc.html tcc-win32.txt,"$(docdir)/$F")
-	@rm -fv $(foreach F,libtcc.h libtcc.def libtcc.a,"$(libdir)/$F")
+	@rm -fv $(foreach F,libtc++.h libtc++.def libtc++.a,"$(libdir)/$F")
 	rm -r "$(tccdir)"
 
 # --------------------------------------------------------------------------

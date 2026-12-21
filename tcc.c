@@ -21,7 +21,7 @@
 
 #include "tcc.h"
 #if ONE_SOURCE
-# include "libtcc.c"
+# include "libtc++.c"
 #endif
 #include "tcctools.c"
 
@@ -184,7 +184,7 @@ static void print_search_dirs(TCCState *s)
     /* print_dirs("programs", NULL, 0); */
     print_dirs("include", s->sysinclude_paths, s->nb_sysinclude_paths);
     print_dirs("libraries", s->library_paths, s->nb_library_paths);
-    printf("libtcc1:\n  %s/" TCC_LIBTCC1 "\n", s->tcc_lib_path);
+    printf("libtc++1:\n  %s/" TCC_LIBTCPP1 "\n", s->tcc_lib_path);
 #ifndef TCC_TARGET_PE
     print_dirs("crt", s->crt_paths, s->nb_crt_paths);
     printf("elfinterp:\n  %s\n",  DEFAULT_ELFINTERP(s));
@@ -397,7 +397,7 @@ redo:
     argc = argc0, argv = argv0;
     s = tcc_new();
     /* T++: when run from the build tree, use the directory of the
-       executable as private lib dir if it contains libtcc1.a */
+       executable as private lib dir if it contains libtc++1.a */
     {
         const char *p, *slash = NULL;
         char tpp_dir[1024];

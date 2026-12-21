@@ -1,13 +1,13 @@
 /*
- * Simple Test program for libtcc
+ * Simple Test program for libtc++
  *
- * libtcc can be useful to use tcc as a "backend" for a code generator.
+ * libtc++ can be useful to use tcc as a "backend" for a code generator.
  */
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
-#include "libtcc.h"
+#include "libtc++.h"
 
 /* this function is called by the generated code */
 int add(int a, int b)
@@ -53,7 +53,7 @@ int main(int argc, char **argv)
         exit(1);
     }
 
-    /* if tcclib.h and libtcc1.a are not installed, where can we find them */
+    /* if tcclib.h and libtc++1.a are not installed, where can we find them */
     for (i = 1; i < argc; ++i) {
         char *a = argv[i];
         if (a[0] == '-') {

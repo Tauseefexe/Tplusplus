@@ -1612,7 +1612,7 @@ void gfunc_epilog(void)
         Sym *sym_data;
 
         /* add end of table info */
-        bounds_ptr = (Elf64_Addr*)section_ptr_add(lbounds_section, sizeof(addr_t));
+        bounds_ptr = (addr_t*)section_ptr_add(lbounds_section, sizeof(addr_t));
         *bounds_ptr = 0;
 
         /* generate bound local allocation */

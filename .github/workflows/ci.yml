@@ -15,7 +15,7 @@ jobs:
         run: |
           ./configure
           make
-          make libtcc1.a
+          make libtc++1.a
 
       - name: TCC test suite (incl. g++ self-build)
         run: make -C tests test

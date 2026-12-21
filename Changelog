@@ -38,7 +38,7 @@ Version 1.0.0 "T++" (2026-12-14)  Tauseef Ahmad Umar:
   using-directives, qualified names), function and class templates with
   argument deduction, operator overloading (member and non-member),
   exceptions (try/catch/throw/rethrow, setjmp-based runtime in
-  libtcc1.c), RTTI (typeid, .name(), dynamic_cast on the vtable RTTI
+  libtc++1.c), RTTI (typeid, .name(), dynamic_cast on the vtable RTTI
   chain), and a mini-STL (tpp_stl.hpp: vector, pair, out_of_range,
   min/max/swap)
 - Speed (2026-12-19): built with -Ofast -march=native -flto; ties or
@@ -74,7 +74,7 @@ Platforms:
    (Thomas Preud'homme, Daniel Glöckner)
 - provide a runtime library for ARM (Thomas Preud'homme)
 - many x86_64 ABI fixes incl. XMM register passing and tests (James Lyon)
-- ABI tests with native compiler using libtcc (James Lyon)
+- ABI tests with native compiler using libtc++ (James Lyon)
 - UNICODE startup code supports wmain and wWinMain (YX Hao)
 - shared libraries for x86_64 (Michael Matz)
 - Bootstrap native Windows 32/64 compiler using Cygwin+gcc (Christian Jullien)
@@ -104,7 +104,7 @@ User interface:
 - -pthread option (same as -D_REENTRANT -lpthread) (Henry Kroll III)
 - -m32/-m64 to re-exec cross compiler (Henry Kroll III)
 - -Wl, Mimic all GNU -option forms supported by ld (Kirill Smelkov)
-- new LIBTCCAPI tcc_set_options() (grischka)
+- new LIBTCPPAPI tcc_set_options() (grischka)
 
 Platforms:
 - Many improvements for x86-64 target (Shinichiro Hamaji, Michael Matz, grischka)
@@ -129,7 +129,7 @@ version 0.9.25:
 
 - first support for x86-64 target (Shinichiro Hamaji)
 - support µClibc
-- split tcc.c into tcc.h libtcc.c tccpp.c tccgen.c tcc.c
+- split tcc.c into tcc.h libtc++.c tccpp.c tccgen.c tcc.c
 - improved preprocess output with linenumbers and spaces preserved
 - tcc_relocate now copies code into user buffer
 - fix bitfields with non-int types and in unions
@@ -182,7 +182,7 @@ version 0.9.24:
   458: Fix global compound literals (in unary: case '&':) (Andrew Johnson)
   456: Use return code from tcc_output_file in main() (Michael Somos)
   442: Fix indirections with function pointers (***fn)() (grischka)
-  441: Fix LL left shift in libtcc1.c:__shldi3 (grischka)
+  441: Fix LL left shift in libtc++1.c:__shldi3 (grischka)
   440: Pass structures and function ptrs through ?: (grischka)
   439: Keep rvalue in bit assignment (bit2 = bit1 = x) (grischka)
   438: Degrade nonportable pointer assignment to warning (grischka)
@@ -364,7 +364,7 @@ version 0.9.12:
 - force '#endif' to be in same file as matching '#if'
 - #include file optimization with '#ifndef #endif' construct detection
 - macro handling optimization
-- added tcc_relocate() and tcc_get_symbol() in libtcc.
+- added tcc_relocate() and tcc_get_symbol() in libtc++.
 
 version 0.9.11:
 
@@ -431,7 +431,7 @@ version 0.9.8:
 
 version 0.9.7:
 
-- added library API for easy dynamic compilation (see libtcc.h - first
+- added library API for easy dynamic compilation (see libtc++.h - first
   draft).
 - fixed long long register spill bug.
 - fixed '? :' register spill bug.
