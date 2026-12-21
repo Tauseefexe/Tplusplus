@@ -754,7 +754,7 @@ static struct import_symbol *pe_add_import(struct pe_info *pe, int sym_index)
         p = pe->imp_info[i];
         goto found_dll;
     }
-    p = (pe_import_info*)tcc_mallocz(sizeof *p);
+    p = (struct pe_import_info*)tcc_mallocz(sizeof *p);
     p->dll_index = dll_index;
     dynarray_add(&pe->imp_info, &pe->imp_count, p);
 
@@ -763,7 +763,7 @@ found_dll:
     if (-1 != i)
         return p->symbols[i];
 
-    s = (import_symbol*)tcc_mallocz(sizeof *s);
+    s = (struct import_symbol*)tcc_mallocz(sizeof *s);
     dynarray_add(&p->symbols, &p->sym_count, s);
     s->sym_index = sym_index;
     return s;
@@ -912,7 +912,7 @@ static void pe_build_exports(struct pe_info *pe)
         if ((sym->st_other & ST_PE_EXPORT)
             /* export only symbols from actually written sections */
             && pe->s1->sections[sym->st_shndx]->sh_addr) {
-            p = (pe_sort_sym*)tcc_malloc(sizeof *p);
+            p = (struct pe_sort_sym*)tcc_malloc(sizeof *p);
             p->index = sym_index;
             p->name = name;
             dynarray_add(&sorted, &sym_count, p);
@@ -1103,7 +1103,7 @@ static int pe_assign_addresses (struct pe_info *pe)
         }
     }
 
-    pe->sec_info = (section_info*)tcc_mallocz(o * sizeof (struct section_info));
+    pe->sec_info = (struct section_info*)tcc_mallocz(o * sizeof (struct section_info));
     addr = pe->imagebase + 1;
 
     for (i = 0; i < o; ++i)

@@ -21,7 +21,18 @@
  */
 
 #if defined(__GNUC__) && !defined(__TINYC__)
-#include <alloca.h>
+/* T++: use the compiler builtin - <alloca.h> does not exist on some
+   MinGW/clang Windows toolchains (GCC and Clang always have the
+   builtin, with or without the header). */
+#ifndef alloca
+#define alloca __builtin_alloca
+#endif
+#elif defined(_MSC_VER)
+/* MSVC provides _alloca in <malloc.h> */
+#include <malloc.h>
+#ifndef alloca
+#define alloca _alloca
+#endif
 #endif
 
 #ifdef TARGET_DEFS_ONLY

@@ -104,7 +104,7 @@ static void tcc_set_lib_path_w32(TCCState *s)
 {
     char path[1024], *p;
     GetModuleFileNameA(tcc_module, path, sizeof path);
-    p = (char*)tcc_malloc(len + 1), p[len] = 0;
+    p = (char*)tcc_basename(normalize_slashes(strlwr(path)));
     if (p > path)
         --p;
     *p = 0;
