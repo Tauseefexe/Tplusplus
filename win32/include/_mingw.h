@@ -1,7 +1,7 @@
 /*
  * _mingw.h
  *
- *  This file is for TinyCC and not part of the Mingw32 package.
+ *  This file is for Tiny++ and not part of the Mingw32 package.
  *
  *  THIS SOFTWARE IS NOT COPYRIGHTED
  *
@@ -75,7 +75,7 @@
 #define _M_X64 100 /* Visual Studio */
 #define _M_AMD64 100 /* Visual Studio */
 #define USE_MINGW_SETJMP_TWO_ARGS
-#define mingw_getsp tinyc_getbp
+#define mingw_getsp tinypp_getbp
 #define __TRY__
 #else
 #define __stdcall __attribute__((__stdcall__))

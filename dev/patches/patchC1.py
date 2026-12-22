@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # T++ PATCH C1: vtables + dynamic dispatch for virtual methods.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 1) helpers: virt index, vtable build/emit, vptr init ----
 old = "static void tpp_emit_init_list(void)"
@@ -151,7 +151,7 @@ src = src.replace(old, """static void tpp_pre_layout(Sym *cls)
             if (br && br->has_vptr) {
                 reg->has_vptr = 1; /* inherited */
             } else if (reg->base) {
-                tcc_error("T++ v1: the root class of a class hierarchy must declare the first member function (vptr placement)");
+                tpp_error("T++ v1: the root class of a class hierarchy must declare the first member function (vptr placement)");
             } else {
                 struct_add_offset(cls->next, PTR_SIZE);
                 c += PTR_SIZE;
@@ -166,5 +166,5 @@ assert src.count(old) == 1
 src = src.replace(old, """static void struct_add_offset(Sym *s, int offset);
 static void tpp_pre_layout(Sym *cls)""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("C1 part 1 in")

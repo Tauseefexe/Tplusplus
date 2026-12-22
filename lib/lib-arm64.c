@@ -1,5 +1,5 @@
 /*
- *  TCC runtime library for arm64.
+ *  T++ runtime library for arm64.
  *
  *  Copyright (c) 2015 Edmund Grimley Evans
  *
@@ -9,7 +9,7 @@
  * without any warranty.
  */
 
-#ifdef __TINYC__
+#ifdef __TINYPP__
 typedef signed char int8_t;
 typedef unsigned char uint8_t;
 typedef short int16_t;
@@ -56,7 +56,7 @@ static long double f3_NaN(void)
     // ARM's default NaN usually has just the top fraction bit set:
     u128_t x = {  0, 0x7fff800000000000 };
 #else
-    // GCC's library sets all fraction bits:
+    // G++'s library sets all fraction bits:
     u128_t x = { -1, 0x7fffffffffffffff };
 #endif
     memcpy(&f, &x, 16);

@@ -2,7 +2,7 @@
 /*
  *  T++ - Tiny C++ Compiler
  *
- *  tcctools.c - extra tools and and -m32/64 support
+ *  t++tools.c - extra tools and and -m32/64 support
  *
  */
 
@@ -28,7 +28,7 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301, USA.
  */
 
-#include "tcc.h"
+#include "t++.h"
 
 //#define ARMAG  "!<arch>\n"
 #define ARFMAG "`\n"
@@ -66,7 +66,7 @@ static int ar_usage(int ret) {
     return ret;
 }
 
-ST_FUNC int tcc_tool_ar(TCCState *s1, int argc, char **argv)
+ST_FUNC int tpp_tool_ar(TPPState *s1, int argc, char **argv)
 {
     /* char-list initializers: exact-width fields, valid in C and C++ */
     static ArHdr arhdr = {
@@ -119,19 +119,19 @@ ST_FUNC int tcc_tool_ar(TCCState *s1, int argc, char **argv)
 
     if ((fh = fopen(argv[i_lib], "wb")) == NULL)
     {
-        fprintf(stderr, "tcc: ar: can't open file %s \n", argv[i_lib]);
+        fprintf(stderr, "t++: ar: can't open file %s \n", argv[i_lib]);
         goto the_end;
     }
 
     sprintf(tfile, "%s.tmp", argv[i_lib]);
     if ((fo = fopen(tfile, "wb+")) == NULL)
     {
-        fprintf(stderr, "tcc: ar: can't create temporary file %s\n", tfile);
+        fprintf(stderr, "t++: ar: can't create temporary file %s\n", tfile);
         goto the_end;
     }
 
     funcmax = 250;
-    afpos = (int*)tcc_realloc(NULL, funcmax * sizeof *afpos); // 250 func
+    afpos = (int*)tpp_realloc(NULL, funcmax * sizeof *afpos); // 250 func
     memcpy(&arhdro.ar_mode, "100666", 6);
 
     // i_obj = first input object file
@@ -142,7 +142,7 @@ ST_FUNC int tcc_tool_ar(TCCState *s1, int argc, char **argv)
             continue;
         }
         if ((fi = fopen(argv[i_obj], "rb")) == NULL) {
-            fprintf(stderr, "tcc: ar: can't open file %s \n", argv[i_obj]);
+            fprintf(stderr, "t++: ar: can't open file %s \n", argv[i_obj]);
             goto the_end;
         }
         if (verbose)
@@ -151,7 +151,7 @@ ST_FUNC int tcc_tool_ar(TCCState *s1, int argc, char **argv)
         fseek(fi, 0, SEEK_END);
         fsize = ftell(fi);
         fseek(fi, 0, SEEK_SET);
-        buf = (char*)tcc_malloc(fsize + 1);
+        buf = (char*)tpp_malloc(fsize + 1);
         fread(buf, fsize, 1, fi);
         fclose(fi);
 
@@ -159,7 +159,7 @@ ST_FUNC int tcc_tool_ar(TCCState *s1, int argc, char **argv)
         ehdr = (ElfW(Ehdr) *)buf;
         if (ehdr->e_ident[4] != ELFCLASSW)
         {
-            fprintf(stderr, "tcc: ar: Unsupported Elf Class: %s\n", argv[i_obj]);
+            fprintf(stderr, "t++: ar: Unsupported Elf Class: %s\n", argv[i_obj]);
             goto the_end;
         }
 
@@ -199,12 +199,12 @@ ST_FUNC int tcc_tool_ar(TCCState *s1, int argc, char **argv)
                     )) {
                     //printf("symtab: %2Xh %4Xh %2Xh %s\n", sym->st_info, sym->st_size, sym->st_shndx, strtab + sym->st_name);
                     istrlen = strlen(strtab + sym->st_name)+1;
-                    anames = (char*)tcc_realloc(anames, strpos+istrlen);
+                    anames = (char*)tpp_realloc(anames, strpos+istrlen);
                     strcpy(anames + strpos, strtab + sym->st_name);
                     strpos += istrlen;
                     if (++funccnt >= funcmax) {
                         funcmax += 250;
-                        afpos = (int*)tcc_realloc(afpos, funcmax * sizeof *afpos); // 250 func more
+                        afpos = (int*)tpp_realloc(afpos, funcmax * sizeof *afpos); // 250 func more
                     }
                     afpos[funccnt] = fpos;
                 }
@@ -225,7 +225,7 @@ ST_FUNC int tcc_tool_ar(TCCState *s1, int argc, char **argv)
         memcpy(&arhdro.ar_size, stmp, 10);
         fwrite(&arhdro, sizeof(arhdro), 1, fo);
         fwrite(buf, fsize, 1, fo);
-        tcc_free(buf);
+        tpp_free(buf);
         i_obj++;
         fpos += (fsize + sizeof(arhdro));
     }
@@ -249,16 +249,16 @@ ST_FUNC int tcc_tool_ar(TCCState *s1, int argc, char **argv)
     fseek(fo, 0, SEEK_END);
     fsize = ftell(fo);
     fseek(fo, 0, SEEK_SET);
-    buf = (char*)tcc_malloc(fsize + 1);
+    buf = (char*)tpp_malloc(fsize + 1);
     fread(buf, fsize, 1, fo);
     fwrite(buf, fsize, 1, fh);
-    tcc_free(buf);
+    tpp_free(buf);
     ret = 0;
 the_end:
     if (anames)
-        tcc_free(anames);
+        tpp_free(anames);
     if (afpos)
-        tcc_free(afpos);
+        tpp_free(afpos);
     if (fh)
         fclose(fh);
     if (fo)
@@ -288,9 +288,9 @@ the_end:
  * Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
  */
 
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
 
-ST_FUNC int tcc_tool_impdef(TCCState *s1, int argc, char **argv)
+ST_FUNC int tpp_tool_impdef(TPPState *s1, int argc, char **argv)
 {
     int ret, v, i;
     char infile[260];
@@ -337,7 +337,7 @@ usage:
     }
 
     if (0 == outfile[0]) {
-        strcpy(outfile, tcc_basename(infile));
+        strcpy(outfile, tpp_basename(infile));
         q = strrchr(outfile, '.');
         if (NULL == q)
             q = strchr(outfile, 0);
@@ -349,9 +349,9 @@ usage:
     if (SearchPath(NULL, file, ".dll", sizeof path, path, NULL))
         file = path;
 #endif
-    ret = tcc_get_dllexports(file, &p);
+    ret = tpp_get_dllexports(file, &p);
     if (ret || !p) {
-        fprintf(stderr, "tcc: impdef: %s '%s'\n",
+        fprintf(stderr, "t++: impdef: %s '%s'\n",
             ret == -1 ? "can't find file" :
             ret ==  1 ? "can't read symbols" :
             ret ==  0 ? "no symbols found in" :
@@ -365,11 +365,11 @@ usage:
 
     op = fopen(outfile, "wb");
     if (NULL == op) {
-        fprintf(stderr, "tcc: impdef: could not create output file: %s\n", outfile);
+        fprintf(stderr, "t++: impdef: could not create output file: %s\n", outfile);
         goto the_end;
     }
 
-    fprintf(op, "LIBRARY %s\n\nEXPORTS\n", tcc_basename(file));
+    fprintf(op, "LIBRARY %s\n\nEXPORTS\n", tpp_basename(file));
     for (q = p, i = 0; *q; ++i) {
         fprintf(op, "%s\n", q);
         q += strlen(q) + 1;
@@ -381,10 +381,10 @@ usage:
     ret = 0;
 
 the_end:
-    /* cannot free memory received from tcc_get_dllexports
+    /* cannot free memory received from tpp_get_dllexports
        if it came from a dll */
     /* if (p)
-        tcc_free(p); */
+        tpp_free(p); */
     if (fp)
         fclose(fp);
     if (op)
@@ -392,7 +392,7 @@ the_end:
     return ret;
 }
 
-#endif /* TCC_TARGET_PE */
+#endif /* TPP_TARGET_PE */
 
 /* -------------------------------------------------------------- */
 /*
@@ -416,13 +416,13 @@ the_end:
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-/* re-execute the i386/x86_64 cross-compilers with tcc -m32/-m64: */
+/* re-execute the i386/x86_64 cross-compilers with t++ -m32/-m64: */
 
-#if !defined TCC_TARGET_I386 && !defined TCC_TARGET_X86_64
+#if !defined TPP_TARGET_I386 && !defined TPP_TARGET_X86_64
 
-ST_FUNC void tcc_tool_cross(TCCState *s, char **argv, int option)
+ST_FUNC void tpp_tool_cross(TPPState *s, char **argv, int option)
 {
-    tcc_error("-m%d not implemented.", option);
+    tpp_error("-m%d not implemented.", option);
 }
 
 #else
@@ -438,7 +438,7 @@ static char *str_replace(const char *str, const char *p, const char *r)
     sl = strlen(str);
     pl = strlen(p);
     rl = strlen(r);
-    for (d0 = NULL;; d0 = tcc_malloc(sl + 1)) {
+    for (d0 = NULL;; d0 = tpp_malloc(sl + 1)) {
         for (d = d0, s = str; s0 = s, s = strstr(s, p), s; s += pl) {
             if (d) {
                 memcpy(d, s0, sl = s - s0), d += sl;
@@ -469,18 +469,18 @@ static int execvp_win32(const char *prog, char **argv)
 #define execvp execvp_win32
 #endif /* _WIN32 */
 
-ST_FUNC void tcc_tool_cross(TCCState *s, char **argv, int target)
+ST_FUNC void tpp_tool_cross(TPPState *s, char **argv, int target)
 {
     char program[4096];
     char *a0 = argv[0];
-    int prefix = tcc_basename(a0) - a0;
+    int prefix = tpp_basename(a0) - a0;
 
     snprintf(program, sizeof program,
         "%.*s%s"
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
         "-win32"
 #endif
-        "-tcc"
+        "-t++"
 #ifdef _WIN32
         ".exe"
 #endif
@@ -488,12 +488,12 @@ ST_FUNC void tcc_tool_cross(TCCState *s, char **argv, int target)
 
     if (strcmp(a0, program))
         execvp(argv[0] = program, argv);
-    tcc_error("could not run '%s'", program);
+    tpp_error("could not run '%s'", program);
 }
 
-#endif /* TCC_TARGET_I386 && TCC_TARGET_X86_64 */
+#endif /* TPP_TARGET_I386 && TPP_TARGET_X86_64 */
 /* -------------------------------------------------------------- */
-/* enable commandline wildcard expansion (tcc -o x.exe *.c) */
+/* enable commandline wildcard expansion (t++ -o x.exe *.c) */
 
 #ifdef _WIN32
 int _CRT_glob = 1;
@@ -505,7 +505,7 @@ int _dowildcard = 1;
 /* -------------------------------------------------------------- */
 /* generate xxx.d file */
 
-ST_FUNC void gen_makedeps(TCCState *s, const char *target, const char *filename)
+ST_FUNC void gen_makedeps(TPPState *s, const char *target, const char *filename)
 {
     FILE *depout;
     char buf[1024];
@@ -514,7 +514,7 @@ ST_FUNC void gen_makedeps(TCCState *s, const char *target, const char *filename)
     if (!filename) {
         /* compute filename automatically: dir/file.o -> dir/file.d */
         snprintf(buf, sizeof buf, "%.*s.d",
-            (int)(tcc_fileextension(target) - target), target);
+            (int)(tpp_fileextension(target) - target), target);
         filename = buf;
     }
 
@@ -524,7 +524,7 @@ ST_FUNC void gen_makedeps(TCCState *s, const char *target, const char *filename)
     /* XXX return err codes instead of error() ? */
     depout = fopen(filename, "w");
     if (!depout)
-        tcc_error("could not open '%s'", filename);
+        tpp_error("could not open '%s'", filename);
 
     fprintf(depout, "%s: \\\n", target);
     for (i=0; i<s->nb_target_deps; ++i)

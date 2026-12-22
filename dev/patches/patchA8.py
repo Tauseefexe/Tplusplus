@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # T++ PATCH A8: fix delete stack accounting, `new T(x)` '(' ambiguity,
 # unqualified static member fallback (lazy sym creation).
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 1) delete: consume the pointer properly, leave a void value ----
 old = """    if (op == TOK_DELETE) {
@@ -19,14 +19,14 @@ old = """    if (op == TOK_DELETE) {
         unary();
         type = vtop->type;
         if ((type.t & VT_BTYPE) != VT_PTR)
-            tcc_error("'delete' needs a pointer");
+            tpp_error("'delete' needs a pointer");
         obj = *vtop;
         reg = tpp_class_find(pointed_type(&type)->ref);
         dtor = ((pointed_type(&type)->t & VT_BTYPE) == VT_STRUCT && reg)
             ? reg->dtor : NULL;
         if (dtor) {
             if (is_arr)
-                tcc_error("'delete[]' of a class with destructor is not supported (no element count)");
+                tpp_error("'delete[]' of a class with destructor is not supported (no element count)");
             {
                 SValue t = obj;
                 vsetc(&t.type, t.r, &t.c);
@@ -64,14 +64,14 @@ src = src.replace(old, """    if (op == TOK_DELETE) {
         unary();
         type = vtop->type;
         if ((type.t & VT_BTYPE) != VT_PTR)
-            tcc_error("'delete' needs a pointer");
+            tpp_error("'delete' needs a pointer");
         obj = *vtop;
         reg = tpp_class_find(pointed_type(&type)->ref);
         dtor = ((pointed_type(&type)->t & VT_BTYPE) == VT_STRUCT && reg)
             ? reg->dtor : NULL;
         if (dtor) {
             if (is_arr)
-                tcc_error("'delete[]' of a class with destructor is not supported (no element count)");
+                tpp_error("'delete[]' of a class with destructor is not supported (no element count)");
             /* call dtor(obj): stack has [obj] */
             vset(&dtor->type, dtor->r, dtor->sc.c);
             vtop->sym = dtor;
@@ -126,5 +126,5 @@ src = src.replace(old, """            {
                     s = st->sym;
                 } else {""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("A8 in")

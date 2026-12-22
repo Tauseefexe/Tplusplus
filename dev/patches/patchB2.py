@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # T++ PATCH B2+B3: member initializer lists + automatic destructor calls.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 1) support code: dtor registry, emitter, init lists ----
 old = "/* Method call: stack holds [func-value][this-pointer-value], tok at '('."
@@ -15,7 +15,7 @@ static int tpp_loop_depth;
 
 static void tpp_dtor_add(Sym *o)
 {
-    tpp_dtor_objs = tcc_realloc(tpp_dtor_objs,
+    tpp_dtor_objs = tpp_realloc(tpp_dtor_objs,
                                 (nb_tpp_dtor_objs + 1) * sizeof(Sym *));
     tpp_dtor_objs[nb_tpp_dtor_objs++] = o;
 }
@@ -68,7 +68,7 @@ static void tpp_emit_init_list(void)
         Sym *owner, *f;
         int tailv;
         if (!ts)
-            tcc_error("T++ v1: initializer list outside a constructor");
+            tpp_error("T++ v1: initializer list outside a constructor");
         if (reg && reg->base &&
             it->name == ((reg->base->v & ~(SYM_FIELD|SYM_STRUCT)))) {
             /* base-class constructor: Base(args...) */
@@ -112,7 +112,7 @@ static void tpp_emit_init_list(void)
         /* field: this->name = expr */
         f = tpp_find_field2(cur_class_sym, it->name, &owner);
         if (!f)
-            tcc_error("T++ v1: unknown member '%s' in initializer list",
+            tpp_error("T++ v1: unknown member '%s' in initializer list",
                       get_tok_str(it->name, NULL));
         vset(&ts->type, ts->r, ts->sc.c);
         vtop->sym = ts;
@@ -151,7 +151,7 @@ src = src.replace(old, """    cur_text_section = text_section;
             TppInitItem *it;
             if (tok < TOK_IDENT)
                 expect("member or base name in initializer list");
-            it = (TppInitItem*)tcc_mallocz(sizeof(TppInitItem));
+            it = (TppInitItem*)tpp_mallocz(sizeof(TppInitItem));
             it->name = tok;
             next();
             if (tok != '(')
@@ -252,13 +252,13 @@ src = src.replace(old, """    } else if (tok == TOK_RETURN) {
 old = """    } else if (tok == TOK_BREAK) {
         /* compute jump */
         if (!bsym)
-            tcc_error("cannot break");
+            tpp_error("cannot break");
         *bsym = gjmp(*bsym);"""
 assert src.count(old) == 1
 src = src.replace(old, """    } else if (tok == TOK_BREAK) {
         /* compute jump */
         if (!bsym)
-            tcc_error("cannot break");
+            tpp_error("cannot break");
         if (tpp_loop_depth > 0)
             tpp_dtor_emit_from(tpp_loop_marks[tpp_loop_depth - 1]);
         *bsym = gjmp(*bsym);""")
@@ -266,13 +266,13 @@ src = src.replace(old, """    } else if (tok == TOK_BREAK) {
 old = """    } else if (tok == TOK_CONTINUE) {
         /* compute jump */
         if (!csym)
-            tcc_error("cannot continue");
+            tpp_error("cannot continue");
         *csym = gjmp(*csym);"""
 assert src.count(old) == 1
 src = src.replace(old, """    } else if (tok == TOK_CONTINUE) {
         /* compute jump */
         if (!csym)
-            tcc_error("cannot continue");
+            tpp_error("cannot continue");
         if (tpp_loop_depth > 0)
             tpp_dtor_emit_from(tpp_cont_marks[tpp_loop_depth - 1]);
         *csym = gjmp(*csym);""")
@@ -320,5 +320,5 @@ src = src.replace(old, """    if (tok == TOK_DO) {
         block(&a, &b, 0);
         tpp_loop_depth--;""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("B2+B3 core in (for-loop + goto + alloc hook next)")

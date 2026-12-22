@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # T++ PATCH C1 part 2: vtable emission at class close, ctor vptr init,
 # virtual dispatch at call sites.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 4) class close: min size + vtable emission ----
 old = """            skip('}');
@@ -54,7 +54,7 @@ old = """                if (fn) {
                     if (fn->a.cppvis >= TPP_VIS_PRIVATE &&
                         cur_class_sym != owner &&
                         !(fn->a.cppvis == TPP_VIS_PROTECTED && tpp_is_derived(owner, cur_class_sym)))
-                        tcc_error("member '%s' is %s in '%s'",
+                        tpp_error("member '%s' is %s in '%s'",
                                   get_tok_str(tok, NULL),
                                   fn->a.cppvis == TPP_VIS_PRIVATE ? "private" : "protected",
                                   tpp_class_name(owner));
@@ -65,7 +65,7 @@ src = src.replace(old, """                if (fn) {
                     if (fn->a.cppvis >= TPP_VIS_PRIVATE &&
                         cur_class_sym != owner &&
                         !(fn->a.cppvis == TPP_VIS_PROTECTED && tpp_is_derived(owner, cur_class_sym)))
-                        tcc_error("member '%s' is %s in '%s'",
+                        tpp_error("member '%s' is %s in '%s'",
                                   get_tok_str(tok, NULL),
                                   fn->a.cppvis == TPP_VIS_PRIVATE ? "private" : "protected",
                                   tpp_class_name(owner));
@@ -83,7 +83,7 @@ old = """                    next(); /* consume method name */
                     tpp_do_call(fn);
                     continue;
                 }
-                tcc_error("field not found: %s",  get_tok_str(tok & ~SYM_FIELD, &tokc));"""
+                tpp_error("field not found: %s",  get_tok_str(tok & ~SYM_FIELD, &tokc));"""
 assert src.count(old) == 1
 src = src.replace(old, """                    next(); /* consume method name */
                     {
@@ -123,7 +123,7 @@ src = src.replace(old, """                    next(); /* consume method name */
                     tpp_do_call(fn);
                     continue;
                 }
-                tcc_error("field not found: %s",  get_tok_str(tok & ~SYM_FIELD, &tokc));""")
+                tpp_error("field not found: %s",  get_tok_str(tok & ~SYM_FIELD, &tokc));""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("C1 part 2 in")

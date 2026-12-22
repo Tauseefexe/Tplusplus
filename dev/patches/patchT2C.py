@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # T++ Tier 2 Phase C: templates — registry, substitution, instantiation.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ================= 1. registry + helpers =================
 old = """static TokenString *tpp_capture(int stop1, int stop2);
@@ -286,7 +286,7 @@ static int tpp_deduce_type(CType *param, CType *arg, int nmark,
 
 static void tpp_tpl_queue(TokenString *text)
 {
-    TppTplJob *j = tcc_mallocz(sizeof(TppTplJob)), **q = &tpp_tpl_jobs;
+    TppTplJob *j = tpp_mallocz(sizeof(TppTplJob)), **q = &tpp_tpl_jobs;
     j->text = text;
     while (*q)
         q = &(*q)->next;
@@ -482,7 +482,7 @@ static void tpp_tpl_use_class(int name_tok, CType *type)
         return;
     nargs = tpp_parse_tpl_args(args, TPP_TPL_MAXP);
     if (nargs != t->nparams)
-        tcc_error("T++: wrong number of template arguments");
+        tpp_error("T++: wrong number of template arguments");
     snprintf(buf, sizeof buf, "%s",
              (char *)get_tok_str(name_tok, NULL));
     for (i = 0; i < nargs; i++) {
@@ -526,5 +526,5 @@ static void tpp_tpl_use_class(int name_tok, CType *type)
     type->ref = type1.ref;
 }
 """)
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("T2C part 1 (helpers) applied")

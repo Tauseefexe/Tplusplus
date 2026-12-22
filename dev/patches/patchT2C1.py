@@ -3,7 +3,7 @@
 #   template<class T> functions (deduction + instantiation at calls)
 #   template<class T> classes (instantiation at Name<Args> use)
 #   multi params, nested uses; no specialization / non-type params.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ================= registry + helpers (before tpp_capture fwd decls) =================
 old = """static TokenString *tpp_capture(int stop1, int stop2);
@@ -204,5 +204,5 @@ static int tpp_deduce_type(CType *param, CType *arg, Sym *marker, CType *found,
     return 1;
 }
 """)
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("PATCH T2-C part 1 applied")

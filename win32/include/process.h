@@ -149,7 +149,7 @@ extern "C" {
   intptr_t __cdecl spawnlpe(int,const char *_Filename,const char *_ArgList,...);
   int __cdecl getpid(void);
 #ifdef __GNUC__
-  /* Those methods are predefined by gcc builtins to return int. So to prevent
+  /* Those methods are predefined by g++ builtins to return int. So to prevent
      stupid warnings, define them in POSIX way.  This is save, because those
      methods do not return in success case, so that the return value is not
      really dependent to its scalar width.  */

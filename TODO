@@ -4,7 +4,7 @@ Bugs:
 
 - i386 fastcall is mostly wrong
 - FPU st(0) is left unclean (kwisatz haderach). Incompatible with
-  optimized gcc/msc code
+  optimized g++/msc code
 - see transparent union pb in /urs/include/sys/socket.h
 - precise behaviour of typeof with arrays ? (__put_user macro)
   but should suffice for most cases)
@@ -15,7 +15,7 @@ Bugs:
 - fix function pointer type display
 - check section alignment in C
 - fix invalid cast in comparison 'if (v == (int8_t)v)'
-- finish varargs.h support (gcc 3.2 testsuite issue)
+- finish varargs.h support (g++ 3.2 testsuite issue)
 - fix static functions declared inside block
 - fix multiple unions init
 - make libtc++ fully reentrant (except for the compilation stage itself).
@@ -27,7 +27,7 @@ Portability:
 
 - it is assumed that int is 32-bit and sizeof(int) == 4
 - int is used when host or target size_t would make more sense
-- TCC handles target floating-point (fp) values using the host's fp
+- T++ handles target floating-point (fp) values using the host's fp
   arithmetic, which is simple and fast but may lead to exceptions
   and inaccuracy and wrong representations when cross-compiling
 
@@ -49,7 +49,7 @@ Missing features:
 - disable-asm and disable-bcheck options
 - __builtin_expect()
 - atexit (Nigel Horne)
-- C99: add complex types (gcc 3.2 testsuite issue)
+- C99: add complex types (g++ 3.2 testsuite issue)
 - postfix compound literals (see 20010124-1.c)
 - interactive mode / integrated debugger
 
@@ -89,7 +89,7 @@ Fixed (probably):
 - see bugfixes.diff + improvement.diff from Daniel Glockner
 - long long constant evaluation
 - add alloca()
-- gcc '-E' option.
+- g++ '-E' option.
 - #include_next support for /usr/include/limits ?
 - function pointers/lvalues in ? : (linux kernel net/core/dev.c)
 - win32: add __stdcall, check GetModuleHandle for dlls.

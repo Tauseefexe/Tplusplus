@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # T++ PATCH B3 tail: forward decls, DO marks, FOR marks, goto guard, alloc hook.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- forward decls for capture/replay (used by init lists earlier) ----
 old = "static void tpp_dtor_add(Sym *o)"
@@ -77,7 +77,7 @@ old = """    if (tok == TOK_GOTO) {
 assert src.count(old) == 1
 src = src.replace(old, """    if (tok == TOK_GOTO) {
         if (nb_tpp_dtor_objs > tpp_fn_dtor_mark)
-            tcc_error("T++ v1: 'goto' across an object with a destructor is not supported");
+            tpp_error("T++ v1: 'goto' across an object with a destructor is not supported");
         next();
         if (tok == '*' && gnu_ext) {""")
 
@@ -94,5 +94,5 @@ src = src.replace(old, """            sym = sym_push(v, type, r, addr);
                     tpp_dtor_add(sym);
             }""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("B3 tail in")

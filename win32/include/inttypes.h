@@ -28,7 +28,7 @@ typedef struct {
  * 
  * MS runtime does not yet understand C9x standard "ll"
  * length specifier. It appears to treat "ll" as "l".
- * The non-standard I64 length specifier causes warning in GCC,
+ * The non-standard I64 length specifier causes warning in G++,
  * but understood by MS runtime functions.
  */
 

@@ -1,5 +1,5 @@
 /*
- *  ARMv4 code generator for TCC
+ *  ARMv4 code generator for T++
  *
  *  Copyright (c) 2003 Daniel Glöckner
  *  Copyright (c) 2012 Thomas Preud'homme
@@ -23,19 +23,19 @@
 
 #ifdef TARGET_DEFS_ONLY
 
-#if defined(TCC_ARM_EABI) && !defined(TCC_ARM_VFP)
-#error "Currently TinyCC only supports float computation with VFP instructions"
+#if defined(TPP_ARM_EABI) && !defined(TPP_ARM_VFP)
+#error "Currently Tiny++ only supports float computation with VFP instructions"
 #endif
 
 /* number of available registers */
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
 #define NB_REGS            13
 #else
 #define NB_REGS             9
 #endif
 
-#ifndef TCC_CPU_VERSION
-# define TCC_CPU_VERSION 5
+#ifndef TPP_CPU_VERSION
+# define TPP_CPU_VERSION 5
 #endif
 
 /* a register can belong to several classes. The classes must be
@@ -52,7 +52,7 @@
 #define RC_F1      0x0100
 #define RC_F2      0x0200
 #define RC_F3      0x0400
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
 #define RC_F4      0x0800
 #define RC_F5      0x1000
 #define RC_F6      0x2000
@@ -73,7 +73,7 @@ enum {
     TREG_F1,
     TREG_F2,
     TREG_F3,
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
     TREG_F4,
     TREG_F5,
     TREG_F6,
@@ -83,7 +83,7 @@ enum {
     TREG_LR,
 };
 
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
 #define T2CPR(t) (((t) & VT_BTYPE) != VT_FLOAT ? 0x100 : 0)
 #endif
 
@@ -92,7 +92,7 @@ enum {
 #define REG_LRET TREG_R1 /* second word return register (for long long) */
 #define REG_FRET TREG_F0 /* float return register */
 
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
 #define TOK___divdi3 TOK___aeabi_ldivmod
 #define TOK___moddi3 TOK___aeabi_ldivmod
 #define TOK___udivdi3 TOK___aeabi_uldivmod
@@ -110,7 +110,7 @@ enum {
 #define PTR_SIZE 4
 
 /* long double size and alignment, in bytes */
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
 #define LDOUBLE_SIZE  8
 #endif
 
@@ -118,7 +118,7 @@ enum {
 #define LDOUBLE_SIZE  8
 #endif
 
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
 #define LDOUBLE_ALIGN 8
 #else
 #define LDOUBLE_ALIGN 4
@@ -132,7 +132,7 @@ enum {
 /******************************************************/
 #else /* ! TARGET_DEFS_ONLY */
 /******************************************************/
-#include "tcc.h"
+#include "t++.h"
 
 enum float_abi float_abi;
 
@@ -146,7 +146,7 @@ ST_DATA const int reg_classes[NB_REGS] = {
     /* f1 */ RC_FLOAT | RC_F1,
     /* f2 */ RC_FLOAT | RC_F2,
     /* f3 */ RC_FLOAT | RC_F3,
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
  /* d4/s8 */ RC_FLOAT | RC_F4,
 /* d5/s10 */ RC_FLOAT | RC_F5,
 /* d6/s12 */ RC_FLOAT | RC_F6,
@@ -157,9 +157,9 @@ ST_DATA const int reg_classes[NB_REGS] = {
 static int func_sub_sp_offset, last_itod_magic;
 static int leaffunc;
 
-#if defined(TCC_ARM_EABI) && defined(TCC_ARM_VFP)
+#if defined(TPP_ARM_EABI) && defined(TPP_ARM_VFP)
 static CType float_type, double_type, func_float_type, func_double_type;
-ST_FUNC void arm_init(struct TCCState *s)
+ST_FUNC void arm_init(struct TPPState *s)
 {
     float_type.t = VT_FLOAT;
     double_type.t = VT_DOUBLE;
@@ -169,23 +169,23 @@ ST_FUNC void arm_init(struct TCCState *s)
     func_double_type.ref = sym_push(SYM_FIELD, &double_type, FUNC_CDECL, FUNC_OLD);
 
     float_abi = s->float_abi;
-#ifndef TCC_ARM_HARDFLOAT
-    tcc_warning("soft float ABI currently not supported: default to softfp");
+#ifndef TPP_ARM_HARDFLOAT
+    tpp_warning("soft float ABI currently not supported: default to softfp");
 #endif
 }
 #else
 #define func_float_type func_asm_type
 #define func_double_type func_asm_type
 #define func_ldouble_type func_asm_type
-ST_FUNC void arm_init(struct TCCState *s)
+ST_FUNC void arm_init(struct TPPState *s)
 {
 #if 0
-#if !defined (TCC_ARM_VFP)
-    tcc_warning("Support for FPA is deprecated and will be removed in next"
+#if !defined (TPP_ARM_VFP)
+    tpp_warning("Support for FPA is deprecated and will be removed in next"
                 " release");
 #endif
-#if !defined (TCC_ARM_EABI)
-    tcc_warning("Support for OABI is deprecated and will be removed in next"
+#if !defined (TPP_ARM_EABI)
+    tpp_warning("Support for OABI is deprecated and will be removed in next"
                 " release");
 #endif
 #endif
@@ -202,8 +202,8 @@ static int regmask(int r) {
 
 /******************************************************/
 
-#if defined(TCC_ARM_EABI) && !defined(CONFIG_TCC_ELFINTERP)
-const char *default_elfinterp(struct TCCState *s)
+#if defined(TPP_ARM_EABI) && !defined(CONFIG_TPP_ELFINTERP)
+const char *default_elfinterp(struct TPPState *s)
 {
     if (s->float_abi == ARM_HARD_FLOAT)
         return "/lib/ld-linux-armhf.so.3";
@@ -220,7 +220,7 @@ void o(uint32_t i)
     return;
   ind1 = ind + 4;
   if (!cur_text_section)
-    tcc_error("compiler error! This happens f.ex. if the compiler\n"
+    tpp_error("compiler error! This happens f.ex. if the compiler\n"
          "can't evaluate constant expressions outside of a function.");
   if (ind1 > cur_text_section->data_allocated)
     section_realloc(cur_text_section, ind1);
@@ -349,7 +349,7 @@ uint32_t encbranch(int pos, int addr, int fail)
   addr/=4;
   if(addr>=0x1000000 || addr<-0x1000000) {
     if(fail)
-      tcc_error("FIXME: function bigger than 32MB");
+      tpp_error("FIXME: function bigger than 32MB");
     return 0;
   }
   return 0x0A000000|(addr&0xffffff);
@@ -387,18 +387,18 @@ void gsym(int t)
   gsym_addr(t, ind);
 }
 
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
 static uint32_t vfpr(int r)
 {
   if(r<TREG_F0 || r>TREG_F7)
-    tcc_error("compiler error! register %i is no vfp register",r);
+    tpp_error("compiler error! register %i is no vfp register",r);
   return r - TREG_F0;
 }
 #else
 static uint32_t fpr(int r)
 {
   if(r<TREG_F0 || r>TREG_F3)
-    tcc_error("compiler error! register %i is no fpa register",r);
+    tpp_error("compiler error! register %i is no fpa register",r);
   return r - TREG_F0;
 }
 #endif
@@ -411,7 +411,7 @@ static uint32_t intr(int r)
     return r - TREG_R0;
   if (r >= TREG_SP && r <= TREG_LR)
     return r + (13 - TREG_SP);
-  tcc_error("compiler error! register %i is no int register",r);
+  tpp_error("compiler error! register %i is no int register",r);
 }
 
 static void calcaddr(uint32_t *base, int *off, int *sgn, int maxoff, unsigned shift)
@@ -441,12 +441,12 @@ static void calcaddr(uint32_t *base, int *off, int *sgn, int maxoff, unsigned sh
   }
 }
 
-static uint32_t mapcc(int cc)
+static uint32_t mappp(int pp)
 {
-  switch(cc)
+  switch(pp)
   {
     case TOK_ULT:
-      return 0x30000000; /* CC/LO */
+      return 0x30000000; /* ++/LO */
     case TOK_UGE:
       return 0x20000000; /* CS/HS */
     case TOK_EQ:
@@ -470,13 +470,13 @@ static uint32_t mapcc(int cc)
     case TOK_GT:
       return 0xC0000000; /* GT */
   }
-  tcc_error("unexpected condition code");
+  tpp_error("unexpected condition code");
   return 0xE0000000; /* AL */
 }
 
-static int negcc(int cc)
+static int negpp(int pp)
 {
-  switch(cc)
+  switch(pp)
   {
     case TOK_ULT:
       return TOK_UGE;
@@ -503,7 +503,7 @@ static int negcc(int cc)
     case TOK_GT:
       return TOK_LE;
   }
-  tcc_error("unexpected condition code");
+  tpp_error("unexpected condition code");
   return TOK_NE;
 }
 
@@ -553,7 +553,7 @@ void load(int r, SValue *sv)
     if(v == VT_LOCAL) {
       if(is_float(ft)) {
 	calcaddr(&base,&fc,&sign,1020,2);
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
         op=0xED100A00; /* flds */
         if(!sign)
           op|=0x800000;
@@ -622,8 +622,8 @@ void load(int r, SValue *sv)
 	o(op);
       return;
     } else if(v == VT_CMP) {
-      o(mapcc(sv->c.i)|0x3A00001|(intr(r)<<12));
-      o(mapcc(negcc(sv->c.i))|0x3A00000|(intr(r)<<12));
+      o(mappp(sv->c.i)|0x3A00001|(intr(r)<<12));
+      o(mappp(negpp(sv->c.i))|0x3A00000|(intr(r)<<12));
       return;
     } else if (v == VT_JMP || v == VT_JMPI) {
       int t;
@@ -635,7 +635,7 @@ void load(int r, SValue *sv)
       return;
     } else if (v < VT_CONST) {
       if(is_float(ft))
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
         o(0xEEB00A40|(vfpr(r)<<12)|vfpr(v)|T2CPR(ft)); /* fcpyX */
 #else
 	o(0xEE008180|(fpr(r)<<12)|fpr(v));
@@ -645,7 +645,7 @@ void load(int r, SValue *sv)
       return;
     }
   }
-  tcc_error("load unimplemented!");
+  tpp_error("load unimplemented!");
 }
 
 /* store register 'r' in lvalue 'v' */
@@ -686,7 +686,7 @@ void store(int r, SValue *sv)
     if(v == VT_LOCAL) {
        if(is_float(ft)) {
 	calcaddr(&base,&fc,&sign,1020,2);
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
         op=0xED000A00; /* fsts */
         if(!sign)
           op|=0x800000;
@@ -727,7 +727,7 @@ void store(int r, SValue *sv)
       return;
     }
   }
-  tcc_error("store unimplemented");
+  tpp_error("store unimplemented");
 }
 
 static void gadd_sp(int val)
@@ -853,7 +853,7 @@ int floats_in_core_regs(SValue *sval)
     case TOK___floatundidf:
     case TOK___fixunssfdi:
     case TOK___fixunsdfdi:
-#ifndef TCC_ARM_VFP
+#ifndef TPP_ARM_VFP
     case TOK___fixunsxfdi:
 #endif
     case TOK___floatdisf:
@@ -870,7 +870,7 @@ int floats_in_core_regs(SValue *sval)
 /* Return the number of registers needed to return the struct, or 0 if
    returning via struct pointer. */
 ST_FUNC int gfunc_sret(CType *vt, int variadic, CType *ret, int *ret_align, int *regsize) {
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
     int size, align;
     size = type_size(vt, &align);
     if (float_abi == ARM_HARD_FLOAT && !variadic &&
@@ -944,7 +944,7 @@ struct plan {
 
    Returns the amount of stack space needed for parameter passing
 
-   Note: this function allocated an array in plan->pplans with tcc_malloc. It
+   Note: this function allocated an array in plan->pplans with tpp_malloc. It
    is the responsibility of the caller to free this array once used (ie not
    before copy_params). */
 static int assign_regs(int nb_args, int float_abi, struct plan *plan, int *todo)
@@ -957,7 +957,7 @@ static int assign_regs(int nb_args, int float_abi, struct plan *plan, int *todo)
 
   ncrn = nsaa = 0;
   *todo = 0;
-  plan->pplans = (param_plan*)tcc_malloc(nb_args * sizeof(*plan->pplans));
+  plan->pplans = (param_plan*)tpp_malloc(nb_args * sizeof(*plan->pplans));
   memset(plan->clsplans, 0, sizeof(plan->clsplans));
   for(i = nb_args; i-- ;) {
     int j, start_vfpreg = 0;
@@ -1108,7 +1108,7 @@ again:
             }
           } else {
             if (is_float(pplan->sval->type.t)) {
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
               r = vfpr(gv(RC_FLOAT)) << 12;
               if ((pplan->sval->type.t & VT_BTYPE) == VT_FLOAT)
                 size = 4;
@@ -1178,7 +1178,7 @@ again:
   }
 
   /* second pass to restore registers that were saved on stack by accident.
-     Maybe redundant after the "lvalue_save" patch in tccgen.c:gv() */
+     Maybe redundant after the "lvalue_save" patch in t++gen.c:gv() */
   if (++pass < 2)
     goto again;
 
@@ -1217,7 +1217,7 @@ void gfunc_call(int nb_args)
   int todo;
   struct plan plan;
 
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
   int variadic;
 
   if (float_abi == ARM_HARD_FLOAT) {
@@ -1235,7 +1235,7 @@ void gfunc_call(int nb_args)
 
   args_size = assign_regs(nb_args, float_abi, &plan, &todo);
 
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
   if (args_size & 7) { /* Stack must be 8 byte aligned at fct call for EABI */
     args_size = (args_size + 7) & ~7;
     o(0xE24DD004); /* sub sp, sp, #4 */
@@ -1243,14 +1243,14 @@ void gfunc_call(int nb_args)
 #endif
 
   nb_args += copy_params(nb_args, &plan, todo);
-  tcc_free(plan.pplans);
+  tpp_free(plan.pplans);
 
   /* Move fct SValue on top as required by gcall_or_jmp */
   vrotb(nb_args + 1);
   gcall_or_jmp(0);
   if (args_size)
       gadd_sp(args_size); /* pop all parameters passed on the stack */
-#if defined(TCC_ARM_EABI) && defined(TCC_ARM_VFP)
+#if defined(TPP_ARM_EABI) && defined(TPP_ARM_VFP)
   if(float_abi == ARM_SOFTFP_FLOAT && is_float(vtop->type.ref->type.t)) {
     if((vtop->type.ref->type.t & VT_BTYPE) == VT_FLOAT) {
       o(0xEE000A10); /*vmov s0, r0 */
@@ -1273,7 +1273,7 @@ void gfunc_prolog(CType *func_type)
   int addr, pn, sn; /* pn=core, sn=stack */
   CType ret_type;
 
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
   struct avail_regs avregs = AVAIL_REGS_INITIALIZER;
 #endif
 
@@ -1291,7 +1291,7 @@ void gfunc_prolog(CType *func_type)
   }
   for(sym2 = sym->next; sym2 && (n < 4 || nf < 16); sym2 = sym2->next) {
     size = type_size(&sym2->type, &align);
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
     if (float_abi == ARM_HARD_FLOAT && !func_var &&
         (is_float(sym2->type.t) || is_hgen_float_aggr(&sym2->type))) {
       int tmpnf = assign_vfpreg(&avregs, align, size);
@@ -1308,7 +1308,7 @@ void gfunc_prolog(CType *func_type)
   if (n) {
     if(n>4)
       n=4;
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
     n=(n+1)&-2;
 #endif
     o(0xE92D0000|((1<<n)-1)); /* save r0-r4 on stack if needed */
@@ -1324,7 +1324,7 @@ void gfunc_prolog(CType *func_type)
   func_sub_sp_offset = ind;
   o(0xE1A00000); /* nop, leave space for stack adjustment in epilog */
 
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
   if (float_abi == ARM_HARD_FLOAT) {
     func_vc += nf * 4;
     avregs = AVAIL_REGS_INITIALIZER;
@@ -1337,7 +1337,7 @@ void gfunc_prolog(CType *func_type)
     size = type_size(type, &align);
     size = (size + 3) >> 2;
     align = (align + 3) & ~3;
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
     if (float_abi == ARM_HARD_FLOAT && !func_var && (is_float(sym->type.t)
         || is_hgen_float_aggr(&sym->type))) {
       int fpn = assign_vfpreg(&avregs, align, size << 2);
@@ -1348,7 +1348,7 @@ void gfunc_prolog(CType *func_type)
     } else
 #endif
     if (pn < 4) {
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
         pn = (pn + (align-1)/4) & -(align/4);
 #endif
       addr = (nf + pn) * 4;
@@ -1356,7 +1356,7 @@ void gfunc_prolog(CType *func_type)
       if (!sn && pn > 4)
         sn = (pn - 4);
     } else {
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
 from_stack:
         sn = (sn + (align-1)/4) & -(align/4);
 #endif
@@ -1378,7 +1378,7 @@ void gfunc_epilog(void)
   int diff;
   /* Copy float return value to core register if base standard is used and
      float computation is made with VFP */
-#if defined(TCC_ARM_EABI) && defined(TCC_ARM_VFP)
+#if defined(TPP_ARM_EABI) && defined(TPP_ARM_VFP)
   if ((float_abi == ARM_SOFTFP_FLOAT || func_var) && is_float(func_vt.t)) {
     if((func_vt.t & VT_BTYPE) == VT_FLOAT)
       o(0xEE100A10); /* fmrs r0, s0 */
@@ -1390,7 +1390,7 @@ void gfunc_epilog(void)
 #endif
   o(0xE89BA800); /* restore fp, sp, pc */
   diff = (-loc + 3) & -4;
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
   if(!leaffunc)
     diff = ((diff + 11) & -8) - 4;
 #endif
@@ -1439,7 +1439,7 @@ int gtst(int inv, int t)
   if (nocode_wanted) {
     ;
   } else if (v == VT_CMP) {
-    op=mapcc(inv?negcc(vtop->c.i):vtop->c.i);
+    op=mappp(inv?negpp(vtop->c.i):vtop->c.i);
     op|=encbranch(r,t,1);
     o(op);
     t=r;
@@ -1544,7 +1544,7 @@ void gen_opi(int op)
       c=3;
       break;
     case '%':
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
       func=TOK___aeabi_idivmod;
       retreg=REG_LRET;
 #else
@@ -1553,7 +1553,7 @@ void gen_opi(int op)
       c=3;
       break;
     case TOK_UMOD:
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
       func=TOK___aeabi_uidivmod;
       retreg=REG_LRET;
 #else
@@ -1636,11 +1636,11 @@ done:
       vtop->r = retreg;
       break;
     default:
-      tcc_error("gen_opi %i unimplemented!",op);
+      tpp_error("gen_opi %i unimplemented!",op);
   }
 }
 
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
 static int is_zero(int i)
 {
   if((vtop[i].r & (VT_VALMASK | VT_LVAL | VT_SYM)) != VT_CONST)
@@ -1690,7 +1690,7 @@ void gen_opf(int op)
       break;
     default:
       if(op < TOK_ULT || op > TOK_GT) {
-        tcc_error("unknown fp op %x!",op);
+        tpp_error("unknown fp op %x!",op);
         return;
       }
       if(is_zero(-1)) {
@@ -1885,7 +1885,7 @@ void gen_opf(int op)
 	  case TOK_UGE:
 	  case TOK_ULE:
 	  case TOK_UGT:
-            tcc_error("unsigned comparison on floats?");
+            tpp_error("unsigned comparison on floats?");
 	    break;
 	  case TOK_LT:
             op=TOK_Nset;
@@ -1929,7 +1929,7 @@ void gen_opf(int op)
 	vtop[-1].r = VT_CMP;
 	vtop[-1].c.i = op;
       } else {
-        tcc_error("unknown fp op %x!",op);
+        tpp_error("unknown fp op %x!",op);
 	return;
       }
   }
@@ -1955,11 +1955,11 @@ ST_FUNC void gen_cvt_itof1(int t)
   int bt;
   bt=vtop->type.t & VT_BTYPE;
   if(bt == VT_INT || bt == VT_SHORT || bt == VT_BYTE) {
-#ifndef TCC_ARM_VFP
+#ifndef TPP_ARM_VFP
     uint32_t dsize = 0;
 #endif
     r=intr(gv(RC_INT));
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
     r2=vfpr(vtop->r=get_reg(RC_FLOAT));
     o(0xEE000A10|(r<<12)|(r2<<16)); /* fmsr */
     r2|=r2<<12;
@@ -2026,7 +2026,7 @@ ST_FUNC void gen_cvt_itof1(int t)
       return;
     }
   }
-  tcc_error("unimplemented gen_cvt_itof %x!",vtop->type.t);
+  tpp_error("unimplemented gen_cvt_itof %x!",vtop->type.t);
 }
 
 /* convert fp to int 't' type */
@@ -2038,7 +2038,7 @@ void gen_cvt_ftoi(int t)
   t&=VT_BTYPE;
   r2=vtop->type.t & VT_BTYPE;
   if(t==VT_INT) {
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
     r=vfpr(gv(RC_FLOAT));
     u=u?0:0x10000;
     o(0xEEBC0AC0|(r<<12)|r|T2CPR(r2)|u); /* ftoXizY */
@@ -2086,13 +2086,13 @@ void gen_cvt_ftoi(int t)
     vtop->r = REG_IRET;
     return;
   }
-  tcc_error("unimplemented gen_cvt_ftoi!");
+  tpp_error("unimplemented gen_cvt_ftoi!");
 }
 
 /* convert from one floating point type to another */
 void gen_cvt_ftof(int t)
 {
-#ifdef TCC_ARM_VFP
+#ifdef TPP_ARM_VFP
   if(((vtop->type.t & VT_BTYPE) == VT_FLOAT) != ((t & VT_BTYPE) == VT_FLOAT)) {
     uint32_t r = vfpr(gv(RC_FLOAT));
     o(0xEEB70AC0|(r<<12)|r|T2CPR(vtop->type.t));

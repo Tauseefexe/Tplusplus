@@ -19,7 +19,7 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-#include "tcc.h"
+#include "t++.h"
 
 /********************************************************/
 /* global variables */
@@ -27,62 +27,62 @@
 /* use GNU C extensions */
 ST_DATA int gnu_ext = 1;
 
-/* use TinyCC extensions */
-ST_DATA int tcc_ext = 1;
+/* use Tiny++ extensions */
+ST_DATA int tpp_ext = 1;
 
 /* XXX: get rid of this ASAP */
-ST_DATA struct TCCState *tcc_state;
+ST_DATA struct TPPState *tpp_state;
 
 static int nb_states;
 
 /********************************************************/
 
 #if ONE_SOURCE
-#include "tccpp.c"
-#include "tccgen.c"
-#include "tccelf.c"
-#include "tccrun.c"
-#ifdef TCC_TARGET_I386
+#include "t++pp.c"
+#include "t++gen.c"
+#include "t++elf.c"
+#include "t++run.c"
+#ifdef TPP_TARGET_I386
 #include "i386-gen.c"
 #include "i386-link.c"
 #include "i386-asm.c"
 #endif
-#ifdef TCC_TARGET_ARM
+#ifdef TPP_TARGET_ARM
 #include "arm-gen.c"
 #include "arm-link.c"
 #include "arm-asm.c"
 #endif
-#ifdef TCC_TARGET_ARM64
+#ifdef TPP_TARGET_ARM64
 #include "arm64-gen.c"
 #include "arm64-link.c"
 #endif
-#ifdef TCC_TARGET_C67
+#ifdef TPP_TARGET_C67
 #include "c67-gen.c"
 #include "c67-link.c"
-#include "tcccoff.c"
+#include "t++coff.c"
 #endif
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 #include "x86_64-gen.c"
 #include "x86_64-link.c"
 #include "i386-asm.c"
 #endif
-#ifdef CONFIG_TCC_ASM
-#include "tccasm.c"
+#ifdef CONFIG_TPP_ASM
+#include "t++asm.c"
 #endif
-#ifdef TCC_TARGET_PE
-#include "tccpe.c"
+#ifdef TPP_TARGET_PE
+#include "t++pe.c"
 #endif
 #endif /* ONE_SOURCE */
 
 /********************************************************/
-#ifndef CONFIG_TCC_ASM
+#ifndef CONFIG_TPP_ASM
 ST_FUNC void asm_instr(void)
 {
-    tcc_error("inline asm() not supported");
+    tpp_error("inline asm() not supported");
 }
 ST_FUNC void asm_global_instr(void)
 {
-    tcc_error("inline asm() not supported");
+    tpp_error("inline asm() not supported");
 }
 #endif
 
@@ -97,26 +97,26 @@ ST_FUNC char *normalize_slashes(char *path)
     return path;
 }
 
-static HMODULE tcc_module;
+static HMODULE tpp_module;
 
-/* on win32, we suppose the lib and includes are at the location of 'tcc.exe' */
-static void tcc_set_lib_path_w32(TCCState *s)
+/* on win32, we suppose the lib and includes are at the location of 't++.exe' */
+static void tpp_set_lib_path_w32(TPPState *s)
 {
     char path[1024], *p;
-    GetModuleFileNameA(tcc_module, path, sizeof path);
-    p = (char*)tcc_basename(normalize_slashes(strlwr(path)));
+    GetModuleFileNameA(tpp_module, path, sizeof path);
+    p = (char*)tpp_basename(normalize_slashes(strlwr(path)));
     if (p > path)
         --p;
     *p = 0;
-    tcc_set_lib_path(s, path);
+    tpp_set_lib_path(s, path);
 }
 
-#ifdef TCC_TARGET_PE
-static void tcc_add_systemdir(TCCState *s)
+#ifdef TPP_TARGET_PE
+static void tpp_add_systemdir(TPPState *s)
 {
     char buf[1000];
     GetSystemDirectory(buf, sizeof buf);
-    tcc_add_library_path(s, normalize_slashes(buf));
+    tpp_add_library_path(s, normalize_slashes(buf));
 }
 #endif
 
@@ -124,7 +124,7 @@ static void tcc_add_systemdir(TCCState *s)
 BOOL WINAPI DllMain (HINSTANCE hDll, DWORD dwReason, LPVOID lpReserved)
 {
     if (DLL_PROCESS_ATTACH == dwReason)
-        tcc_module = hDll;
+        tpp_module = hDll;
     return TRUE;
 }
 #endif
@@ -169,7 +169,7 @@ ST_FUNC char *pstrncpy(char *out, const char *in, size_t num)
 }
 
 /* extract the basename of a file */
-PUB_FUNC char *tcc_basename(const char *name)
+PUB_FUNC char *tpp_basename(const char *name)
 {
     char *p = (char*)strchr(name, 0);
     while (p > name && !IS_DIRSEP(p[-1]))
@@ -181,9 +181,9 @@ PUB_FUNC char *tcc_basename(const char *name)
  *
  * (if no extension, return pointer to end-of-string)
  */
-PUB_FUNC char *tcc_fileextension (const char *name)
+PUB_FUNC char *tpp_fileextension (const char *name)
 {
-    char *b = tcc_basename(name);
+    char *b = tpp_basename(name);
     char *e = strrchr(b, '.');
     return e ? e : strchr(b, 0);
 }
@@ -197,46 +197,46 @@ PUB_FUNC char *tcc_fileextension (const char *name)
 
 #ifndef MEM_DEBUG
 
-PUB_FUNC void tcc_free(void *ptr)
+PUB_FUNC void tpp_free(void *ptr)
 {
     free(ptr);
 }
 
-PUB_FUNC void *tcc_malloc(unsigned long size)
+PUB_FUNC void *tpp_malloc(unsigned long size)
 {
     void *ptr;
     ptr = malloc(size);
     if (!ptr && size)
-        tcc_error("memory full (malloc)");
+        tpp_error("memory full (malloc)");
     return ptr;
 }
 
-PUB_FUNC void *tcc_mallocz(unsigned long size)
+PUB_FUNC void *tpp_mallocz(unsigned long size)
 {
     void *ptr;
-    ptr = tcc_malloc(size);
+    ptr = tpp_malloc(size);
     memset(ptr, 0, size);
     return ptr;
 }
 
-PUB_FUNC void *tcc_realloc(void *ptr, unsigned long size)
+PUB_FUNC void *tpp_realloc(void *ptr, unsigned long size)
 {
     void *ptr1;
     ptr1 = realloc(ptr, size);
     if (!ptr1 && size)
-        tcc_error("memory full (realloc)");
+        tpp_error("memory full (realloc)");
     return ptr1;
 }
 
-PUB_FUNC char *tcc_strdup(const char *str)
+PUB_FUNC char *tpp_strdup(const char *str)
 {
     char *ptr;
-    ptr = (char *)tcc_malloc(strlen(str) + 1);
+    ptr = (char *)tpp_malloc(strlen(str) + 1);
     strcpy(ptr, str);
     return ptr;
 }
 
-PUB_FUNC void tcc_memcheck(void)
+PUB_FUNC void tpp_memcheck(void)
 {
 }
 
@@ -286,14 +286,14 @@ static mem_debug_header_t *malloc_check(void *ptr, const char *msg)
     return header;
 }
 
-PUB_FUNC void *tcc_malloc_debug(unsigned long size, const char *file, int line)
+PUB_FUNC void *tpp_malloc_debug(unsigned long size, const char *file, int line)
 {
     int ofs;
     mem_debug_header_t *header;
 
     header = malloc(sizeof(mem_debug_header_t) + size);
     if (!header)
-        tcc_error("memory full (malloc)");
+        tpp_error("memory full (malloc)");
 
     header->magic1 = MEM_DEBUG_MAGIC1;
     header->magic2 = MEM_DEBUG_MAGIC2;
@@ -317,12 +317,12 @@ PUB_FUNC void *tcc_malloc_debug(unsigned long size, const char *file, int line)
     return MEM_USER_PTR(header);
 }
 
-PUB_FUNC void tcc_free_debug(void *ptr)
+PUB_FUNC void tpp_free_debug(void *ptr)
 {
     mem_debug_header_t *header;
     if (!ptr)
         return;
-    header = malloc_check(ptr, "tcc_free");
+    header = malloc_check(ptr, "tpp_free");
     mem_cur_size -= header->size;
     header->size = (unsigned)-1;
     if (header->next)
@@ -334,26 +334,26 @@ PUB_FUNC void tcc_free_debug(void *ptr)
     free(header);
 }
 
-PUB_FUNC void *tcc_mallocz_debug(unsigned long size, const char *file, int line)
+PUB_FUNC void *tpp_mallocz_debug(unsigned long size, const char *file, int line)
 {
     void *ptr;
-    ptr = tcc_malloc_debug(size,file,line);
+    ptr = tpp_malloc_debug(size,file,line);
     memset(ptr, 0, size);
     return ptr;
 }
 
-PUB_FUNC void *tcc_realloc_debug(void *ptr, unsigned long size, const char *file, int line)
+PUB_FUNC void *tpp_realloc_debug(void *ptr, unsigned long size, const char *file, int line)
 {
     mem_debug_header_t *header;
     int mem_debug_chain_update = 0;
     if (!ptr)
-        return tcc_malloc_debug(size, file, line);
-    header = malloc_check(ptr, "tcc_realloc");
+        return tpp_malloc_debug(size, file, line);
+    header = malloc_check(ptr, "tpp_realloc");
     mem_cur_size -= header->size;
     mem_debug_chain_update = (header == mem_debug_chain);
     header = realloc(header, sizeof(mem_debug_header_t) + size);
     if (!header)
-        tcc_error("memory full (realloc)");
+        tpp_error("memory full (realloc)");
     header->size = size;
     MEM_DEBUG_CHECK3(header) = MEM_DEBUG_MAGIC3;
     if (header->next)
@@ -368,15 +368,15 @@ PUB_FUNC void *tcc_realloc_debug(void *ptr, unsigned long size, const char *file
     return MEM_USER_PTR(header);
 }
 
-PUB_FUNC char *tcc_strdup_debug(const char *str, const char *file, int line)
+PUB_FUNC char *tpp_strdup_debug(const char *str, const char *file, int line)
 {
     char *ptr;
-    ptr = (char*)tcc_malloc(strlen(str) + 1);
+    ptr = (char*)tpp_malloc(strlen(str) + 1);
     strcpy(ptr, str);
     return ptr;
 }
 
-PUB_FUNC void tcc_memcheck(void)
+PUB_FUNC void tpp_memcheck(void)
 {
     if (mem_cur_size) {
         mem_debug_header_t *header = mem_debug_chain;
@@ -394,9 +394,9 @@ PUB_FUNC void tcc_memcheck(void)
 }
 #endif /* MEM_DEBUG */
 
-#define free(p) use_tcc_free(p)
-#define malloc(s) use_tcc_malloc(s)
-#define realloc(p, s) use_tcc_realloc(p, s)
+#define free(p) use_tpp_free(p)
+#define malloc(s) use_tpp_malloc(s)
+#define realloc(p, s) use_tpp_realloc(p, s)
 
 /********************************************************/
 /* dynarrays */
@@ -414,7 +414,7 @@ ST_FUNC void dynarray_add(void *ptab, int *nb_ptr, void *data)
             nb_alloc = 1;
         else
             nb_alloc = nb * 2;
-        pp = (void**)tcc_realloc(pp, nb_alloc * sizeof(void *));
+        pp = (void**)tpp_realloc(pp, nb_alloc * sizeof(void *));
         *(void***)ptab = pp;
     }
     pp[nb++] = data;
@@ -426,12 +426,12 @@ ST_FUNC void dynarray_reset(void *pp, int *n)
     void **p;
     for (p = *(void***)pp; *n; ++p, --*n)
         if (*p)
-            tcc_free(*p);
-    tcc_free(*(void**)pp);
+            tpp_free(*p);
+    tpp_free(*(void**)pp);
     *(void**)pp = NULL;
 }
 
-static void tcc_split_path(TCCState *s, void *p_ary, int *p_nb_ary, const char *in)
+static void tpp_split_path(TPPState *s, void *p_ary, int *p_nb_ary, const char *in)
 {
     const char *p;
     do {
@@ -443,14 +443,14 @@ static void tcc_split_path(TCCState *s, void *p_ary, int *p_nb_ary, const char *
             if (c == '{' && p[1] && p[2] == '}') {
                 c = p[1], p += 2;
                 if (c == 'B')
-                    cstr_cat(&str, s->tcc_lib_path, -1);
+                    cstr_cat(&str, s->tpp_lib_path, -1);
             } else {
                 cstr_ccat(&str, c);
             }
         }
         if (str.size) {
             cstr_ccat(&str, '\0');
-            dynarray_add(p_ary, p_nb_ary, tcc_strdup((const char *)str.data));
+            dynarray_add(p_ary, p_nb_ary, tpp_strdup((const char *)str.data));
         }
         cstr_free(&str);
         in = p+1;
@@ -474,7 +474,7 @@ static void strcat_printf(char *buf, int buf_size, const char *fmt, ...)
     va_end(ap);
 }
 
-static void error1(TCCState *s1, int is_warning, const char *fmt, va_list ap)
+static void error1(TPPState *s1, int is_warning, const char *fmt, va_list ap)
 {
     char buf[2048];
     BufferedFile **pf, *f;
@@ -495,7 +495,7 @@ static void error1(TCCState *s1, int is_warning, const char *fmt, va_list ap)
                 f->filename);
         }
     } else {
-        strcat_printf(buf, sizeof(buf), "tcc: ");
+        strcat_printf(buf, sizeof(buf), "t++: ");
     }
     if (is_warning)
         strcat_printf(buf, sizeof(buf), "warning: ");
@@ -505,8 +505,8 @@ static void error1(TCCState *s1, int is_warning, const char *fmt, va_list ap)
 
     if (!s1->error_func) {
         /* default case: stderr */
-        if (s1->output_type == TCC_OUTPUT_PREPROCESS && s1->ppfp == stdout)
-            /* print a newline during tcc -E */
+        if (s1->output_type == TPP_OUTPUT_PREPROCESS && s1->ppfp == stdout)
+            /* print a newline during t++ -E */
             printf("\n"), fflush(stdout);
         fflush(stdout); /* flush -v output */
         fprintf(stderr, "%s\n", buf);
@@ -518,7 +518,7 @@ static void error1(TCCState *s1, int is_warning, const char *fmt, va_list ap)
         s1->nb_errors++;
 }
 
-LIBTCPPAPI void tcc_set_error_func(TCCState *s, void *error_opaque,
+LIBTCPPAPI void tpp_set_error_func(TPPState *s, void *error_opaque,
                         void (*error_func)(void *opaque, const char *msg))
 {
     s->error_opaque = error_opaque;
@@ -526,9 +526,9 @@ LIBTCPPAPI void tcc_set_error_func(TCCState *s, void *error_opaque,
 }
 
 /* error without aborting current compilation */
-PUB_FUNC void tcc_error_noabort(const char *fmt, ...)
+PUB_FUNC void tpp_error_noabort(const char *fmt, ...)
 {
-    TCCState *s1 = tcc_state;
+    TPPState *s1 = tpp_state;
     va_list ap;
 
     va_start(ap, fmt);
@@ -536,9 +536,9 @@ PUB_FUNC void tcc_error_noabort(const char *fmt, ...)
     va_end(ap);
 }
 
-PUB_FUNC void tcc_error(const char *fmt, ...)
+PUB_FUNC void tpp_error(const char *fmt, ...)
 {
-    TCCState *s1 = tcc_state;
+    TPPState *s1 = tpp_state;
     va_list ap;
 
     va_start(ap, fmt);
@@ -553,9 +553,9 @@ PUB_FUNC void tcc_error(const char *fmt, ...)
     }
 }
 
-PUB_FUNC void tcc_warning(const char *fmt, ...)
+PUB_FUNC void tpp_warning(const char *fmt, ...)
 {
-    TCCState *s1 = tcc_state;
+    TPPState *s1 = tpp_state;
     va_list ap;
 
     if (s1->warn_none)
@@ -569,12 +569,12 @@ PUB_FUNC void tcc_warning(const char *fmt, ...)
 /********************************************************/
 /* I/O layer */
 
-ST_FUNC void tcc_open_bf(TCCState *s1, const char *filename, int initlen)
+ST_FUNC void tpp_open_bf(TPPState *s1, const char *filename, int initlen)
 {
     BufferedFile *bf;
     int buflen = initlen ? initlen : IO_BUF_SIZE;
 
-    bf = (BufferedFile*)tcc_mallocz(sizeof(BufferedFile) + buflen);
+    bf = (BufferedFile*)tpp_mallocz(sizeof(BufferedFile) + buflen);
     bf->buf_ptr = bf->buffer;
     bf->buf_end = bf->buffer + initlen;
     bf->buf_end[0] = CH_EOB; /* put eob symbol */
@@ -588,7 +588,7 @@ ST_FUNC void tcc_open_bf(TCCState *s1, const char *filename, int initlen)
     tok_flags = TOK_FLAG_BOL | TOK_FLAG_BOF;
 }
 
-ST_FUNC void tcc_close(void)
+ST_FUNC void tpp_close(void)
 {
     BufferedFile *bf = file;
     if (bf->fd > 0) {
@@ -596,12 +596,12 @@ ST_FUNC void tcc_close(void)
         total_lines += bf->line_num;
     }
     if (bf->true_filename != bf->filename)
-        tcc_free(bf->true_filename);
+        tpp_free(bf->true_filename);
     file = bf->prev;
-    tcc_free(bf);
+    tpp_free(bf);
 }
 
-ST_FUNC int tcc_open(TCCState *s1, const char *filename)
+ST_FUNC int tpp_open(TPPState *s1, const char *filename)
 {
     int fd;
     if (strcmp(filename, "-") == 0)
@@ -613,7 +613,7 @@ ST_FUNC int tcc_open(TCCState *s1, const char *filename)
                (int)(s1->include_stack_ptr - s1->include_stack), "", filename);
     if (fd < 0)
         return -1;
-    tcc_open_bf(s1, filename, 0);
+    tpp_open_bf(s1, filename, 0);
 #ifdef _WIN32
     normalize_slashes(file->filename);
 #endif
@@ -622,7 +622,7 @@ ST_FUNC int tcc_open(TCCState *s1, const char *filename)
 }
 
 /* compile the file opened in 'file'. Return non zero if errors. */
-static int tcc_compile(TCCState *s1)
+static int tpp_compile(TPPState *s1)
 {
     Sym *define_start;
     int filetype, is_asm;
@@ -633,24 +633,24 @@ static int tcc_compile(TCCState *s1)
     /* T++: __cplusplus only for C++ translation units.  Pushed after
        define_start so free_defines() removes it again at end of file. */
     if (filetype == AFF_TYPE_CXX)
-        tcc_define_symbol(s1, "__cplusplus", "199711L");
-    tccelf_begin_file(s1);
+        tpp_define_symbol(s1, "__cplusplus", "199711L");
+    tppelf_begin_file(s1);
 
     if (setjmp(s1->error_jmp_buf) == 0) {
         s1->nb_errors = 0;
         s1->error_set_jmp_enabled = 1;
 
         preprocess_start(s1, is_asm);
-        if (s1->output_type == TCC_OUTPUT_PREPROCESS) {
-            tcc_preprocess(s1);
+        if (s1->output_type == TPP_OUTPUT_PREPROCESS) {
+            tpp_preprocess(s1);
         } else if (is_asm) {
-#ifdef CONFIG_TCC_ASM
-            tcc_assemble(s1, filetype == AFF_TYPE_ASMPP);
+#ifdef CONFIG_TPP_ASM
+            tpp_assemble(s1, filetype == AFF_TYPE_ASMPP);
 #else
-            tcc_error_noabort("asm not supported");
+            tpp_error_noabort("asm not supported");
 #endif
         } else {
-            tccgen_compile(s1);
+            tppgen_compile(s1);
         }
     }
     s1->error_set_jmp_enabled = 0;
@@ -661,24 +661,24 @@ static int tcc_compile(TCCState *s1)
     free_defines(define_start);
     sym_pop(&global_stack, NULL, 0);
     sym_pop(&local_stack, NULL, 0);
-    tccelf_end_file(s1);
+    tppelf_end_file(s1);
     return s1->nb_errors != 0 ? -1 : 0;
 }
 
-LIBTCPPAPI int tcc_compile_string(TCCState *s, const char *str)
+LIBTCPPAPI int tpp_compile_string(TPPState *s, const char *str)
 {
     int len, ret;
 
     len = strlen(str);
-    tcc_open_bf(s, "<string>", len);
+    tpp_open_bf(s, "<string>", len);
     memcpy(file->buffer, str, len);
-    ret = tcc_compile(s);
-    tcc_close();
+    ret = tpp_compile(s);
+    tpp_close();
     return ret;
 }
 
 /* define a preprocessor symbol. A value can also be provided with the '=' operator */
-LIBTCPPAPI void tcc_define_symbol(TCCState *s1, const char *sym, const char *value)
+LIBTCPPAPI void tpp_define_symbol(TPPState *s1, const char *sym, const char *value)
 {
     int len1, len2;
     /* default value */
@@ -688,7 +688,7 @@ LIBTCPPAPI void tcc_define_symbol(TCCState *s1, const char *sym, const char *val
     len2 = strlen(value);
 
     /* init file structure */
-    tcc_open_bf(s1, "<define>", len1 + len2 + 1);
+    tpp_open_bf(s1, "<define>", len1 + len2 + 1);
     memcpy(file->buffer, sym, len1);
     file->buffer[len1] = ' ';
     memcpy(file->buffer + len1 + 1, value, len2);
@@ -696,11 +696,11 @@ LIBTCPPAPI void tcc_define_symbol(TCCState *s1, const char *sym, const char *val
     /* parse with define parser */
     next_nomacro();
     parse_define();
-    tcc_close();
+    tpp_close();
 }
 
 /* undefine a preprocessor symbol */
-LIBTCPPAPI void tcc_undefine_symbol(TCCState *s1, const char *sym)
+LIBTCPPAPI void tpp_undefine_symbol(TPPState *s1, const char *sym)
 {
     TokenSym *ts;
     Sym *s;
@@ -712,30 +712,30 @@ LIBTCPPAPI void tcc_undefine_symbol(TCCState *s1, const char *sym)
 }
 
 /* cleanup all static data used during compilation */
-static void tcc_cleanup(void)
+static void tpp_cleanup(void)
 {
-    if (NULL == tcc_state)
+    if (NULL == tpp_state)
         return;
     while (file)
-        tcc_close();
-    tccpp_delete(tcc_state);
-    tcc_state = NULL;
+        tpp_close();
+    tpppp_delete(tpp_state);
+    tpp_state = NULL;
     /* free sym_pools */
     dynarray_reset(&sym_pools, &nb_sym_pools);
     /* reset symbol stack */
     sym_free_first = NULL;
 }
 
-LIBTCPPAPI TCCState *tcc_new(void)
+LIBTCPPAPI TPPState *tpp_new(void)
 {
-    TCCState *s;
+    TPPState *s;
 
-    tcc_cleanup();
+    tpp_cleanup();
 
-    s = (TCCState*)tcc_mallocz(sizeof(TCCState));
+    s = (TPPState*)tpp_mallocz(sizeof(TPPState));
     if (!s)
         return NULL;
-    tcc_state = s;
+    tpp_state = s;
     ++nb_states;
 
     s->alacarte_link = 1;
@@ -746,20 +746,20 @@ LIBTCPPAPI TCCState *tcc_new(void)
 #ifdef CHAR_IS_UNSIGNED
     s->char_is_unsigned = 1;
 #endif
-#ifdef TCC_TARGET_I386
+#ifdef TPP_TARGET_I386
     s->seg_size = 32;
 #endif
     /* enable this if you want symbols with leading underscore on windows: */
-#if 0 /* def TCC_TARGET_PE */
+#if 0 /* def TPP_TARGET_PE */
     s->leading_underscore = 1;
 #endif
 #ifdef _WIN32
-    tcc_set_lib_path_w32(s);
+    tpp_set_lib_path_w32(s);
 #else
-    tcc_set_lib_path(s, CONFIG_TCCDIR);
+    tpp_set_lib_path(s, CONFIG_TPPDIR);
 #endif
-    tccelf_new(s);
-    tccpp_new(s);
+    tppelf_new(s);
+    tpppp_new(s);
 
     /* we add dummy defines for some special macros to speed up tests
        and to have working defined() */
@@ -769,145 +769,145 @@ LIBTCPPAPI TCCState *tcc_new(void)
     define_push(TOK___TIME__, MACRO_OBJ, NULL, NULL);
     define_push(TOK___COUNTER__, MACRO_OBJ, NULL, NULL);
     {
-        /* define __TINYC__ 92X  */
+        /* define __TINYPP__ 92X  */
         char buffer[32]; int a,b,c;
-        sscanf(TCC_VERSION, "%d.%d.%d", &a, &b, &c);
+        sscanf(TPP_VERSION, "%d.%d.%d", &a, &b, &c);
         sprintf(buffer, "%d", a*10000 + b*100 + c);
-        tcc_define_symbol(s, "__TINYC__", buffer);
+        tpp_define_symbol(s, "__TINYPP__", buffer);
     }
 
     /* standard defines */
-    tcc_define_symbol(s, "__STDC__", NULL);
+    tpp_define_symbol(s, "__STDC__", NULL);
     /* T++ is a C++ compiler.  The legacy 'c_plusplus' macro is defined
        for every translation unit so that headers with keyword clashes
        take their C++-safe paths (e.g. Xlib.h renames the 'class' field
        to 'c_class').  __cplusplus is defined per translation unit for
        C++ sources; __STDC_VERSION__ is deliberately not defined. */
-    tcc_define_symbol(s, "c_plusplus", NULL);
-    tcc_define_symbol(s, "__STDC_HOSTED__", NULL);
+    tpp_define_symbol(s, "c_plusplus", NULL);
+    tpp_define_symbol(s, "__STDC_HOSTED__", NULL);
 
     /* target defines */
-#if defined(TCC_TARGET_I386)
-    tcc_define_symbol(s, "__i386__", NULL);
-    tcc_define_symbol(s, "__i386", NULL);
-    tcc_define_symbol(s, "i386", NULL);
-#elif defined(TCC_TARGET_X86_64)
-    tcc_define_symbol(s, "__x86_64__", NULL);
-#elif defined(TCC_TARGET_ARM)
-    tcc_define_symbol(s, "__ARM_ARCH_4__", NULL);
-    tcc_define_symbol(s, "__arm_elf__", NULL);
-    tcc_define_symbol(s, "__arm_elf", NULL);
-    tcc_define_symbol(s, "arm_elf", NULL);
-    tcc_define_symbol(s, "__arm__", NULL);
-    tcc_define_symbol(s, "__arm", NULL);
-    tcc_define_symbol(s, "arm", NULL);
-    tcc_define_symbol(s, "__APCS_32__", NULL);
-    tcc_define_symbol(s, "__ARMEL__", NULL);
-#if defined(TCC_ARM_EABI)
-    tcc_define_symbol(s, "__ARM_EABI__", NULL);
+#if defined(TPP_TARGET_I386)
+    tpp_define_symbol(s, "__i386__", NULL);
+    tpp_define_symbol(s, "__i386", NULL);
+    tpp_define_symbol(s, "i386", NULL);
+#elif defined(TPP_TARGET_X86_64)
+    tpp_define_symbol(s, "__x86_64__", NULL);
+#elif defined(TPP_TARGET_ARM)
+    tpp_define_symbol(s, "__ARM_ARCH_4__", NULL);
+    tpp_define_symbol(s, "__arm_elf__", NULL);
+    tpp_define_symbol(s, "__arm_elf", NULL);
+    tpp_define_symbol(s, "arm_elf", NULL);
+    tpp_define_symbol(s, "__arm__", NULL);
+    tpp_define_symbol(s, "__arm", NULL);
+    tpp_define_symbol(s, "arm", NULL);
+    tpp_define_symbol(s, "__APCS_32__", NULL);
+    tpp_define_symbol(s, "__ARMEL__", NULL);
+#if defined(TPP_ARM_EABI)
+    tpp_define_symbol(s, "__ARM_EABI__", NULL);
 #endif
-#if defined(TCC_ARM_HARDFLOAT)
+#if defined(TPP_ARM_HARDFLOAT)
     s->float_abi = ARM_HARD_FLOAT;
-    tcc_define_symbol(s, "__ARM_PCS_VFP", NULL);
+    tpp_define_symbol(s, "__ARM_PCS_VFP", NULL);
 #else
     s->float_abi = ARM_SOFTFP_FLOAT;
 #endif
-#elif defined(TCC_TARGET_ARM64)
-    tcc_define_symbol(s, "__aarch64__", NULL);
-#elif defined TCC_TARGET_C67
-    tcc_define_symbol(s, "__C67__", NULL);
+#elif defined(TPP_TARGET_ARM64)
+    tpp_define_symbol(s, "__aarch64__", NULL);
+#elif defined TPP_TARGET_C67
+    tpp_define_symbol(s, "__C67__", NULL);
 #endif
 
-#ifdef TCC_TARGET_PE
-    tcc_define_symbol(s, "_WIN32", NULL);
-# ifdef TCC_TARGET_X86_64
-    tcc_define_symbol(s, "_WIN64", NULL);
+#ifdef TPP_TARGET_PE
+    tpp_define_symbol(s, "_WIN32", NULL);
+# ifdef TPP_TARGET_X86_64
+    tpp_define_symbol(s, "_WIN64", NULL);
 # endif
 #else
-    tcc_define_symbol(s, "__unix__", NULL);
-    tcc_define_symbol(s, "__unix", NULL);
-    tcc_define_symbol(s, "unix", NULL);
+    tpp_define_symbol(s, "__unix__", NULL);
+    tpp_define_symbol(s, "__unix", NULL);
+    tpp_define_symbol(s, "unix", NULL);
 # if defined(__linux__)
-    tcc_define_symbol(s, "__linux__", NULL);
-    tcc_define_symbol(s, "__linux", NULL);
+    tpp_define_symbol(s, "__linux__", NULL);
+    tpp_define_symbol(s, "__linux", NULL);
 # endif
 # if defined(__FreeBSD__)
-    tcc_define_symbol(s, "__FreeBSD__", "__FreeBSD__");
-    /* No 'Thread Storage Local' on FreeBSD with tcc */
-    tcc_define_symbol(s, "__NO_TLS", NULL);
+    tpp_define_symbol(s, "__FreeBSD__", "__FreeBSD__");
+    /* No 'Thread Storage Local' on FreeBSD with t++ */
+    tpp_define_symbol(s, "__NO_TLS", NULL);
 # endif
 # if defined(__FreeBSD_kernel__)
-    tcc_define_symbol(s, "__FreeBSD_kernel__", NULL);
+    tpp_define_symbol(s, "__FreeBSD_kernel__", NULL);
 # endif
 # if defined(__NetBSD__)
-    tcc_define_symbol(s, "__NetBSD__", "__NetBSD__");
+    tpp_define_symbol(s, "__NetBSD__", "__NetBSD__");
 # endif
 # if defined(__OpenBSD__)
-    tcc_define_symbol(s, "__OpenBSD__", "__OpenBSD__");
+    tpp_define_symbol(s, "__OpenBSD__", "__OpenBSD__");
 # endif
 #endif
 
-    /* TinyCC & gcc defines */
+    /* Tiny++ & g++ defines */
 #if PTR_SIZE == 4
     /* 32bit systems. */
-    tcc_define_symbol(s, "__SIZE_TYPE__", "unsigned int");
-    tcc_define_symbol(s, "__PTRDIFF_TYPE__", "int");
-    tcc_define_symbol(s, "__ILP32__", NULL);
+    tpp_define_symbol(s, "__SIZE_TYPE__", "unsigned int");
+    tpp_define_symbol(s, "__PTRDIFF_TYPE__", "int");
+    tpp_define_symbol(s, "__ILP32__", NULL);
 #elif LONG_SIZE == 4
     /* 64bit Windows. */
-    tcc_define_symbol(s, "__SIZE_TYPE__", "unsigned long long");
-    tcc_define_symbol(s, "__PTRDIFF_TYPE__", "long long");
-    tcc_define_symbol(s, "__LLP64__", NULL);
+    tpp_define_symbol(s, "__SIZE_TYPE__", "unsigned long long");
+    tpp_define_symbol(s, "__PTRDIFF_TYPE__", "long long");
+    tpp_define_symbol(s, "__LLP64__", NULL);
 #else
     /* Other 64bit systems. */
-    tcc_define_symbol(s, "__SIZE_TYPE__", "unsigned long");
-    tcc_define_symbol(s, "__PTRDIFF_TYPE__", "long");
-    tcc_define_symbol(s, "__LP64__", NULL);
+    tpp_define_symbol(s, "__SIZE_TYPE__", "unsigned long");
+    tpp_define_symbol(s, "__PTRDIFF_TYPE__", "long");
+    tpp_define_symbol(s, "__LP64__", NULL);
 #endif
 
-#ifdef TCC_TARGET_PE
-    tcc_define_symbol(s, "__WCHAR_TYPE__", "unsigned short");
-    tcc_define_symbol(s, "__WINT_TYPE__", "unsigned short");
+#ifdef TPP_TARGET_PE
+    tpp_define_symbol(s, "__WCHAR_TYPE__", "unsigned short");
+    tpp_define_symbol(s, "__WINT_TYPE__", "unsigned short");
 #else
-    tcc_define_symbol(s, "__WCHAR_TYPE__", "int");
+    tpp_define_symbol(s, "__WCHAR_TYPE__", "int");
     /* wint_t is unsigned int by default, but (signed) int on BSDs
        and unsigned short on windows.  Other OSes might have still
        other conventions, sigh.  */
 # if defined(__FreeBSD__) || defined (__FreeBSD_kernel__) \
   || defined(__NetBSD__) || defined(__OpenBSD__)
-    tcc_define_symbol(s, "__WINT_TYPE__", "int");
+    tpp_define_symbol(s, "__WINT_TYPE__", "int");
 #  ifdef __FreeBSD__
     /* define __GNUC__ to have some useful stuff from sys/cdefs.h
        that are unconditionally used in FreeBSDs other system headers :/ */
-    tcc_define_symbol(s, "__GNUC__", "2");
-    tcc_define_symbol(s, "__GNUC_MINOR__", "7");
-    tcc_define_symbol(s, "__builtin_alloca", "alloca");
+    tpp_define_symbol(s, "__GNUC__", "2");
+    tpp_define_symbol(s, "__GNUC_MINOR__", "7");
+    tpp_define_symbol(s, "__builtin_alloca", "alloca");
 #  endif
 # else
-    tcc_define_symbol(s, "__WINT_TYPE__", "unsigned int");
+    tpp_define_symbol(s, "__WINT_TYPE__", "unsigned int");
     /* glibc defines */
-    tcc_define_symbol(s, "__REDIRECT(name, proto, alias)",
+    tpp_define_symbol(s, "__REDIRECT(name, proto, alias)",
         "name proto __asm__ (#alias)");
-    tcc_define_symbol(s, "__REDIRECT_NTH(name, proto, alias)",
+    tpp_define_symbol(s, "__REDIRECT_NTH(name, proto, alias)",
         "name proto __asm__ (#alias) __THROW");
 # endif
-# if defined(TCC_MUSL)
-    tcc_define_symbol(s, "__DEFINED_va_list", "");
-    tcc_define_symbol(s, "__DEFINED___isoc_va_list", "");
-    tcc_define_symbol(s, "__isoc_va_list", "void *");
-# endif /* TCC_MUSL */
-    /* Some GCC builtins that are simple to express as macros.  */
-    tcc_define_symbol(s, "__builtin_extract_return_addr(x)", "x");
-#endif /* ndef TCC_TARGET_PE */
+# if defined(TPP_MUSL)
+    tpp_define_symbol(s, "__DEFINED_va_list", "");
+    tpp_define_symbol(s, "__DEFINED___isoc_va_list", "");
+    tpp_define_symbol(s, "__isoc_va_list", "void *");
+# endif /* TPP_MUSL */
+    /* Some G++ builtins that are simple to express as macros.  */
+    tpp_define_symbol(s, "__builtin_extract_return_addr(x)", "x");
+#endif /* ndef TPP_TARGET_PE */
     return s;
 }
 
-LIBTCPPAPI void tcc_delete(TCCState *s1)
+LIBTCPPAPI void tpp_delete(TPPState *s1)
 {
-    tcc_cleanup();
+    tpp_cleanup();
 
     /* free sections */
-    tccelf_delete(s1);
+    tppelf_delete(s1);
 
     /* free library paths */
     dynarray_reset(&s1->library_paths, &s1->nb_library_paths);
@@ -919,171 +919,171 @@ LIBTCPPAPI void tcc_delete(TCCState *s1)
     dynarray_reset(&s1->sysinclude_paths, &s1->nb_sysinclude_paths);
     dynarray_reset(&s1->cmd_include_files, &s1->nb_cmd_include_files);
 
-    tcc_free(s1->tcc_lib_path);
-    tcc_free(s1->soname);
-    tcc_free(s1->rpath);
-    tcc_free(s1->init_symbol);
-    tcc_free(s1->fini_symbol);
-    tcc_free(s1->outfile);
-    tcc_free(s1->deps_outfile);
+    tpp_free(s1->tpp_lib_path);
+    tpp_free(s1->soname);
+    tpp_free(s1->rpath);
+    tpp_free(s1->init_symbol);
+    tpp_free(s1->fini_symbol);
+    tpp_free(s1->outfile);
+    tpp_free(s1->deps_outfile);
     dynarray_reset(&s1->files, &s1->nb_files);
     dynarray_reset(&s1->target_deps, &s1->nb_target_deps);
     dynarray_reset(&s1->pragma_libs, &s1->nb_pragma_libs);
     dynarray_reset(&s1->argv, &s1->argc);
 
-#ifdef TCC_IS_NATIVE
+#ifdef TPP_IS_NATIVE
     /* free runtime memory */
-    tcc_run_free(s1);
+    tpp_run_free(s1);
 #endif
 
-    tcc_free(s1);
+    tpp_free(s1);
     if (0 == --nb_states)
-        tcc_memcheck();
+        tpp_memcheck();
 }
 
-LIBTCPPAPI int tcc_set_output_type(TCCState *s, int output_type)
+LIBTCPPAPI int tpp_set_output_type(TPPState *s, int output_type)
 {
     s->output_type = output_type;
 
     /* always elf for objects */
-    if (output_type == TCC_OUTPUT_OBJ)
-        s->output_format = TCC_OUTPUT_FORMAT_ELF;
+    if (output_type == TPP_OUTPUT_OBJ)
+        s->output_format = TPP_OUTPUT_FORMAT_ELF;
 
     if (s->char_is_unsigned)
-        tcc_define_symbol(s, "__CHAR_UNSIGNED__", NULL);
+        tpp_define_symbol(s, "__CHAR_UNSIGNED__", NULL);
 
     if (!s->nostdinc) {
         /* default include paths */
         /* -isystem paths have already been handled */
-        tcc_add_sysinclude_path(s, CONFIG_TCC_SYSINCLUDEPATHS);
+        tpp_add_sysinclude_path(s, CONFIG_TPP_SYSINCLUDEPATHS);
     }
 
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
     if (s->do_bounds_check) {
         /* if bound checking, then add corresponding sections */
-        tccelf_bounds_new(s);
+        tppelf_bounds_new(s);
         /* define symbol */
-        tcc_define_symbol(s, "__BOUNDS_CHECKING_ON", NULL);
+        tpp_define_symbol(s, "__BOUNDS_CHECKING_ON", NULL);
     }
 #endif
     if (s->do_debug) {
         /* add debug sections */
-        tccelf_stab_new(s);
+        tppelf_stab_new(s);
     }
 
-    tcc_add_library_path(s, CONFIG_TCC_LIBPATHS);
+    tpp_add_library_path(s, CONFIG_TPP_LIBPATHS);
 
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
 # ifdef _WIN32
-    if (!s->nostdlib && output_type != TCC_OUTPUT_OBJ)
-        tcc_add_systemdir(s);
+    if (!s->nostdlib && output_type != TPP_OUTPUT_OBJ)
+        tpp_add_systemdir(s);
 # endif
 #else
     /* paths for crt objects */
-    tcc_split_path(s, &s->crt_paths, &s->nb_crt_paths, CONFIG_TCC_CRTPREFIX);
+    tpp_split_path(s, &s->crt_paths, &s->nb_crt_paths, CONFIG_TPP_CRTPREFIX);
     /* add libc crt1/crti objects */
-    if ((output_type == TCC_OUTPUT_EXE || output_type == TCC_OUTPUT_DLL) &&
+    if ((output_type == TPP_OUTPUT_EXE || output_type == TPP_OUTPUT_DLL) &&
         !s->nostdlib) {
-        if (output_type != TCC_OUTPUT_DLL)
-            tcc_add_crt(s, "crt1.o");
-        tcc_add_crt(s, "crti.o");
+        if (output_type != TPP_OUTPUT_DLL)
+            tpp_add_crt(s, "crt1.o");
+        tpp_add_crt(s, "crti.o");
     }
 #endif
     return 0;
 }
 
-LIBTCPPAPI int tcc_add_include_path(TCCState *s, const char *pathname)
+LIBTCPPAPI int tpp_add_include_path(TPPState *s, const char *pathname)
 {
-    tcc_split_path(s, &s->include_paths, &s->nb_include_paths, pathname);
+    tpp_split_path(s, &s->include_paths, &s->nb_include_paths, pathname);
     return 0;
 }
 
-LIBTCPPAPI int tcc_add_sysinclude_path(TCCState *s, const char *pathname)
+LIBTCPPAPI int tpp_add_sysinclude_path(TPPState *s, const char *pathname)
 {
-    tcc_split_path(s, &s->sysinclude_paths, &s->nb_sysinclude_paths, pathname);
+    tpp_split_path(s, &s->sysinclude_paths, &s->nb_sysinclude_paths, pathname);
     return 0;
 }
 
-ST_FUNC int tcc_add_file_internal(TCCState *s1, const char *filename, int flags)
+ST_FUNC int tpp_add_file_internal(TPPState *s1, const char *filename, int flags)
 {
     int ret;
 
     /* open the file */
-    ret = tcc_open(s1, filename);
+    ret = tpp_open(s1, filename);
     if (ret < 0) {
         if (flags & AFF_PRINT_ERROR)
-            tcc_error_noabort("file '%s' not found", filename);
+            tpp_error_noabort("file '%s' not found", filename);
         return ret;
     }
 
     /* update target deps */
     dynarray_add(&s1->target_deps, &s1->nb_target_deps,
-            tcc_strdup(filename));
+            tpp_strdup(filename));
 
     if (flags & AFF_TYPE_BIN) {
         ElfW(Ehdr) ehdr;
         int fd, obj_type;
 
         fd = file->fd;
-        obj_type = tcc_object_type(fd, &ehdr);
+        obj_type = tpp_object_type(fd, &ehdr);
         lseek(fd, 0, SEEK_SET);
 
-#ifdef TCC_TARGET_MACHO
-        if (0 == obj_type && 0 == strcmp(tcc_fileextension(filename), ".dylib"))
+#ifdef TPP_TARGET_MACHO
+        if (0 == obj_type && 0 == strcmp(tpp_fileextension(filename), ".dylib"))
             obj_type = AFF_BINTYPE_DYN;
 #endif
 
         switch (obj_type) {
         case AFF_BINTYPE_REL:
-            ret = tcc_load_object_file(s1, fd, 0);
+            ret = tpp_load_object_file(s1, fd, 0);
             break;
-#ifndef TCC_TARGET_PE
+#ifndef TPP_TARGET_PE
         case AFF_BINTYPE_DYN:
-            if (s1->output_type == TCC_OUTPUT_MEMORY) {
+            if (s1->output_type == TPP_OUTPUT_MEMORY) {
                 ret = 0;
-#ifdef TCC_IS_NATIVE
+#ifdef TPP_IS_NATIVE
                 if (NULL == dlopen(filename, RTLD_GLOBAL | RTLD_LAZY))
                     ret = -1;
 #endif
             } else {
-                ret = tcc_load_dll(s1, fd, filename,
+                ret = tpp_load_dll(s1, fd, filename,
                                    (flags & AFF_REFERENCED_DLL) != 0);
             }
             break;
 #endif
         case AFF_BINTYPE_AR:
-            ret = tcc_load_archive(s1, fd);
+            ret = tpp_load_archive(s1, fd);
             break;
-#ifdef TCC_TARGET_COFF
+#ifdef TPP_TARGET_COFF
         case AFF_BINTYPE_C67:
-            ret = tcc_load_coff(s1, fd);
+            ret = tpp_load_coff(s1, fd);
             break;
 #endif
         default:
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
             ret = pe_load_file(s1, filename, fd);
 #else
             /* as GNU ld, consider it is an ld script if not recognized */
-            ret = tcc_load_ldscript(s1);
+            ret = tpp_load_ldscript(s1);
 #endif
             if (ret < 0)
-                tcc_error_noabort("unrecognized file type");
+                tpp_error_noabort("unrecognized file type");
             break;
         }
     } else {
-        ret = tcc_compile(s1);
+        ret = tpp_compile(s1);
     }
-    tcc_close();
+    tpp_close();
     return ret;
 }
 
-LIBTCPPAPI int tcc_add_file(TCCState *s, const char *filename)
+LIBTCPPAPI int tpp_add_file(TPPState *s, const char *filename)
 {
     int filetype = s->filetype;
     int flags = AFF_PRINT_ERROR;
     if (filetype == 0) {
         /* use a file extension to detect a filetype */
-        const char *ext = tcc_fileextension(filename);
+        const char *ext = tpp_fileextension(filename);
         if (ext[0]) {
             ext++;
             if (!strcmp(ext, "S"))
@@ -1104,16 +1104,16 @@ LIBTCPPAPI int tcc_add_file(TCCState *s, const char *filename)
         }
         s->filetype = filetype;
     }
-    return tcc_add_file_internal(s, filename, flags);
+    return tpp_add_file_internal(s, filename, flags);
 }
 
-LIBTCPPAPI int tcc_add_library_path(TCCState *s, const char *pathname)
+LIBTCPPAPI int tpp_add_library_path(TPPState *s, const char *pathname)
 {
-    tcc_split_path(s, &s->library_paths, &s->nb_library_paths, pathname);
+    tpp_split_path(s, &s->library_paths, &s->nb_library_paths, pathname);
     return 0;
 }
 
-static int tcc_add_library_internal(TCCState *s, const char *fmt,
+static int tpp_add_library_internal(TPPState *s, const char *fmt,
     const char *filename, int flags, char **paths, int nb_paths)
 {
     char buf[1024];
@@ -1121,7 +1121,7 @@ static int tcc_add_library_internal(TCCState *s, const char *fmt,
 
     for(i = 0; i < nb_paths; i++) {
         snprintf(buf, sizeof(buf), fmt, paths[i], filename);
-        if (tcc_add_file_internal(s, buf, flags | AFF_TYPE_BIN) == 0)
+        if (tpp_add_file_internal(s, buf, flags | AFF_TYPE_BIN) == 0)
             return 0;
     }
     return -1;
@@ -1129,27 +1129,27 @@ static int tcc_add_library_internal(TCCState *s, const char *fmt,
 
 /* find and load a dll. Return non zero if not found */
 /* XXX: add '-rpath' option support ? */
-ST_FUNC int tcc_add_dll(TCCState *s, const char *filename, int flags)
+ST_FUNC int tpp_add_dll(TPPState *s, const char *filename, int flags)
 {
-    return tcc_add_library_internal(s, "%s/%s", filename, flags,
+    return tpp_add_library_internal(s, "%s/%s", filename, flags,
         s->library_paths, s->nb_library_paths);
 }
 
-ST_FUNC int tcc_add_crt(TCCState *s, const char *filename)
+ST_FUNC int tpp_add_crt(TPPState *s, const char *filename)
 {
-    if (-1 == tcc_add_library_internal(s, "%s/%s",
+    if (-1 == tpp_add_library_internal(s, "%s/%s",
         filename, 0, s->crt_paths, s->nb_crt_paths))
-        tcc_error_noabort("file '%s' not found", filename);
+        tpp_error_noabort("file '%s' not found", filename);
     return 0;
 }
 
 /* the library name is the same as the argument of the '-l' option */
-LIBTCPPAPI int tcc_add_library(TCCState *s, const char *libraryname)
+LIBTCPPAPI int tpp_add_library(TPPState *s, const char *libraryname)
 {
-#if defined TCC_TARGET_PE
+#if defined TPP_TARGET_PE
     const char *libs[] = { "%s/%s.def", "%s/lib%s.def", "%s/%s.dll", "%s/lib%s.dll", "%s/lib%s.a", NULL };
     const char **pp = s->static_link ? libs + 4 : libs;
-#elif defined TCC_TARGET_MACHO
+#elif defined TPP_TARGET_MACHO
     const char *libs[] = { "%s/lib%s.dylib", "%s/lib%s.a", NULL };
     const char **pp = s->static_link ? libs + 1 : libs;
 #else
@@ -1157,7 +1157,7 @@ LIBTCPPAPI int tcc_add_library(TCCState *s, const char *libraryname)
     const char **pp = s->static_link ? libs + 1 : libs;
 #endif
     while (*pp) {
-        if (0 == tcc_add_library_internal(s, *pp,
+        if (0 == tpp_add_library_internal(s, *pp,
             libraryname, 0, s->library_paths, s->nb_library_paths))
             return 0;
         ++pp;
@@ -1165,25 +1165,25 @@ LIBTCPPAPI int tcc_add_library(TCCState *s, const char *libraryname)
     return -1;
 }
 
-PUB_FUNC int tcc_add_library_err(TCCState *s, const char *libname)
+PUB_FUNC int tpp_add_library_err(TPPState *s, const char *libname)
 {
-    int ret = tcc_add_library(s, libname);
+    int ret = tpp_add_library(s, libname);
     if (ret < 0)
-        tcc_error_noabort("library '%s' not found", libname);
+        tpp_error_noabort("library '%s' not found", libname);
     return ret;
 }
 
 /* handle #pragma comment(lib,) */
-ST_FUNC void tcc_add_pragma_libs(TCCState *s1)
+ST_FUNC void tpp_add_pragma_libs(TPPState *s1)
 {
     int i;
     for (i = 0; i < s1->nb_pragma_libs; i++)
-        tcc_add_library_err(s1, s1->pragma_libs[i]);
+        tpp_add_library_err(s1, s1->pragma_libs[i]);
 }
 
-LIBTCPPAPI int tcc_add_symbol(TCCState *s, const char *name, const void *val)
+LIBTCPPAPI int tpp_add_symbol(TPPState *s, const char *name, const void *val)
 {
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     /* On x86_64 'val' might not be reachable with a 32bit offset.
        So it is handled here as if it were in a DLL. */
     pe_putimport(s, 0, name, (uintptr_t)val);
@@ -1195,10 +1195,10 @@ LIBTCPPAPI int tcc_add_symbol(TCCState *s, const char *name, const void *val)
     return 0;
 }
 
-LIBTCPPAPI void tcc_set_lib_path(TCCState *s, const char *path)
+LIBTCPPAPI void tpp_set_lib_path(TPPState *s, const char *path)
 {
-    tcc_free(s->tcc_lib_path);
-    s->tcc_lib_path = tcc_strdup(path);
+    tpp_free(s->tpp_lib_path);
+    s->tpp_lib_path = tpp_strdup(path);
 }
 
 #define WD_ALL    0x0001 /* warning is activated when using -Wall */
@@ -1219,7 +1219,7 @@ static int no_flag(const char **pp)
     return 1;
 }
 
-ST_FUNC int set_flag(TCCState *s, const FlagDef *flags, const char *name)
+ST_FUNC int set_flag(TPPState *s, const FlagDef *flags, const char *name)
 {
     int value, ret;
     const FlagDef *p;
@@ -1332,11 +1332,11 @@ static void copy_linker_arg(char **pp, const char *s, int sep)
     if (p && sep)
         p[l = strlen(p)] = sep, ++l;
     skip_linker_arg(&q);
-    pstrncpy(l + (*pp = (char*)tcc_realloc(p, q - s + l + 1)), s, q - s);
+    pstrncpy(l + (*pp = (char*)tpp_realloc(p, q - s + l + 1)), s, q - s);
 }
 
 /* set linker options */
-static int tcc_set_linker(TCCState *s, const char *option)
+static int tpp_set_linker(TPPState *s, const char *option)
 {
     while (*option) {
 
@@ -1360,19 +1360,19 @@ static int tcc_set_linker(TCCState *s, const char *option)
             copy_linker_arg(&s->init_symbol, p, 0);
             ignoring = 1;
         } else if (link_option(option, "oformat=", &p)) {
-#if defined(TCC_TARGET_PE)
+#if defined(TPP_TARGET_PE)
             if (strstart("pe-", &p)) {
 #elif PTR_SIZE == 8
             if (strstart("elf64-", &p)) {
 #else
             if (strstart("elf32-", &p)) {
 #endif
-                s->output_format = TCC_OUTPUT_FORMAT_ELF;
+                s->output_format = TPP_OUTPUT_FORMAT_ELF;
             } else if (!strcmp(p, "binary")) {
-                s->output_format = TCC_OUTPUT_FORMAT_BINARY;
-#ifdef TCC_TARGET_COFF
+                s->output_format = TPP_OUTPUT_FORMAT_BINARY;
+#ifdef TPP_TARGET_COFF
             } else if (!strcmp(p, "coff")) {
-                s->output_format = TCC_OUTPUT_FORMAT_COFF;
+                s->output_format = TPP_OUTPUT_FORMAT_COFF;
 #endif
             } else
                 goto err;
@@ -1391,7 +1391,7 @@ static int tcc_set_linker(TCCState *s, const char *option)
             s->section_align = strtoul(p, &end, 16);
         } else if (link_option(option, "soname=", &p)) {
             copy_linker_arg(&s->soname, p, 0);
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
         } else if (link_option(option, "large-address-aware", &p)) {
             s->pe_characteristics |= 0x20;
         } else if (link_option(option, "file-alignment=", &p)) {
@@ -1399,7 +1399,7 @@ static int tcc_set_linker(TCCState *s, const char *option)
         } else if (link_option(option, "stack=", &p)) {
             s->pe_stack_size = strtoul(p, &end, 10);
         } else if (link_option(option, "subsystem=", &p)) {
-#if defined(TCC_TARGET_I386) || defined(TCC_TARGET_X86_64)
+#if defined(TPP_TARGET_I386) || defined(TPP_TARGET_X86_64)
             if (!strcmp(p, "native")) {
                 s->pe_subsystem = 1;
             } else if (!strcmp(p, "console")) {
@@ -1416,7 +1416,7 @@ static int tcc_set_linker(TCCState *s, const char *option)
                 s->pe_subsystem = 12;
             } else if (!strcmp(p, "efirom")) {
                 s->pe_subsystem = 13;
-#elif defined(TCC_TARGET_ARM)
+#elif defined(TPP_TARGET_ARM)
             if (!strcmp(p, "wince")) {
                 s->pe_subsystem = 9;
 #endif
@@ -1429,11 +1429,11 @@ static int tcc_set_linker(TCCState *s, const char *option)
             return 0;
         } else {
     err:
-            tcc_error("unsupported linker option '%s'", option);
+            tpp_error("unsupported linker option '%s'", option);
         }
 
         if (ignoring && s->warn_unsupported)
-            tcc_warning("unsupported linker option '%s'", option);
+            tpp_warning("unsupported linker option '%s'", option);
 
         option = skip_linker_arg(&p);
     }
@@ -1447,168 +1447,168 @@ typedef struct TCCOption {
 } TCCOption;
 
 enum {
-    TCC_OPTION_HELP,
-    TCC_OPTION_HELP2,
-    TCC_OPTION_v,
-    TCC_OPTION_I,
-    TCC_OPTION_D,
-    TCC_OPTION_U,
-    TCC_OPTION_P,
-    TCC_OPTION_L,
-    TCC_OPTION_B,
-    TCC_OPTION_l,
-    TCC_OPTION_bench,
-    TCC_OPTION_bt,
-    TCC_OPTION_b,
-    TCC_OPTION_g,
-    TCC_OPTION_c,
-    TCC_OPTION_dumpversion,
-    TCC_OPTION_d,
-    TCC_OPTION_static,
-    TCC_OPTION_std,
-    TCC_OPTION_shared,
-    TCC_OPTION_soname,
-    TCC_OPTION_o,
-    TCC_OPTION_r,
-    TCC_OPTION_s,
-    TCC_OPTION_traditional,
-    TCC_OPTION_Wl,
-    TCC_OPTION_Wp,
-    TCC_OPTION_W,
-    TCC_OPTION_O,
-    TCC_OPTION_mfloat_abi,
-    TCC_OPTION_m,
-    TCC_OPTION_f,
-    TCC_OPTION_isystem,
-    TCC_OPTION_iwithprefix,
-    TCC_OPTION_include,
-    TCC_OPTION_nostdinc,
-    TCC_OPTION_nostdlib,
-    TCC_OPTION_print_search_dirs,
-    TCC_OPTION_rdynamic,
-    TCC_OPTION_param,
-    TCC_OPTION_pedantic,
-    TCC_OPTION_pthread,
-    TCC_OPTION_run,
-    TCC_OPTION_w,
-    TCC_OPTION_pipe,
-    TCC_OPTION_E,
-    TCC_OPTION_MD,
-    TCC_OPTION_MF,
-    TCC_OPTION_x,
-    TCC_OPTION_ar,
-    TCC_OPTION_impdef
+    TPP_OPTION_HELP,
+    TPP_OPTION_HELP2,
+    TPP_OPTION_v,
+    TPP_OPTION_I,
+    TPP_OPTION_D,
+    TPP_OPTION_U,
+    TPP_OPTION_P,
+    TPP_OPTION_L,
+    TPP_OPTION_B,
+    TPP_OPTION_l,
+    TPP_OPTION_bench,
+    TPP_OPTION_bt,
+    TPP_OPTION_b,
+    TPP_OPTION_g,
+    TPP_OPTION_c,
+    TPP_OPTION_dumpversion,
+    TPP_OPTION_d,
+    TPP_OPTION_static,
+    TPP_OPTION_std,
+    TPP_OPTION_shared,
+    TPP_OPTION_soname,
+    TPP_OPTION_o,
+    TPP_OPTION_r,
+    TPP_OPTION_s,
+    TPP_OPTION_traditional,
+    TPP_OPTION_Wl,
+    TPP_OPTION_Wp,
+    TPP_OPTION_W,
+    TPP_OPTION_O,
+    TPP_OPTION_mfloat_abi,
+    TPP_OPTION_m,
+    TPP_OPTION_f,
+    TPP_OPTION_isystem,
+    TPP_OPTION_iwithprefix,
+    TPP_OPTION_include,
+    TPP_OPTION_nostdinc,
+    TPP_OPTION_nostdlib,
+    TPP_OPTION_print_search_dirs,
+    TPP_OPTION_rdynamic,
+    TPP_OPTION_param,
+    TPP_OPTION_pedantic,
+    TPP_OPTION_pthread,
+    TPP_OPTION_run,
+    TPP_OPTION_w,
+    TPP_OPTION_pipe,
+    TPP_OPTION_E,
+    TPP_OPTION_MD,
+    TPP_OPTION_MF,
+    TPP_OPTION_x,
+    TPP_OPTION_ar,
+    TPP_OPTION_impdef
 };
 
-#define TCC_OPTION_HAS_ARG 0x0001
-#define TCC_OPTION_NOSEP   0x0002 /* cannot have space before option and arg */
+#define TPP_OPTION_HAS_ARG 0x0001
+#define TPP_OPTION_NOSEP   0x0002 /* cannot have space before option and arg */
 
-static const TCCOption tcc_options[] = {
-    { "h", TCC_OPTION_HELP, 0 },
-    { "-help", TCC_OPTION_HELP, 0 },
-    { "?", TCC_OPTION_HELP, 0 },
-    { "hh", TCC_OPTION_HELP2, 0 },
-    { "v", TCC_OPTION_v, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-    { "I", TCC_OPTION_I, TCC_OPTION_HAS_ARG },
-    { "D", TCC_OPTION_D, TCC_OPTION_HAS_ARG },
-    { "U", TCC_OPTION_U, TCC_OPTION_HAS_ARG },
-    { "P", TCC_OPTION_P, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-    { "L", TCC_OPTION_L, TCC_OPTION_HAS_ARG },
-    { "B", TCC_OPTION_B, TCC_OPTION_HAS_ARG },
-    { "l", TCC_OPTION_l, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-    { "bench", TCC_OPTION_bench, 0 },
-#ifdef CONFIG_TCC_BACKTRACE
-    { "bt", TCC_OPTION_bt, TCC_OPTION_HAS_ARG },
+static const TCCOption tpp_options[] = {
+    { "h", TPP_OPTION_HELP, 0 },
+    { "-help", TPP_OPTION_HELP, 0 },
+    { "?", TPP_OPTION_HELP, 0 },
+    { "hh", TPP_OPTION_HELP2, 0 },
+    { "v", TPP_OPTION_v, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+    { "I", TPP_OPTION_I, TPP_OPTION_HAS_ARG },
+    { "D", TPP_OPTION_D, TPP_OPTION_HAS_ARG },
+    { "U", TPP_OPTION_U, TPP_OPTION_HAS_ARG },
+    { "P", TPP_OPTION_P, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+    { "L", TPP_OPTION_L, TPP_OPTION_HAS_ARG },
+    { "B", TPP_OPTION_B, TPP_OPTION_HAS_ARG },
+    { "l", TPP_OPTION_l, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+    { "bench", TPP_OPTION_bench, 0 },
+#ifdef CONFIG_TPP_BACKTRACE
+    { "bt", TPP_OPTION_bt, TPP_OPTION_HAS_ARG },
 #endif
-#ifdef CONFIG_TCC_BCHECK
-    { "b", TCC_OPTION_b, 0 },
+#ifdef CONFIG_TPP_BCHECK
+    { "b", TPP_OPTION_b, 0 },
 #endif
-    { "g", TCC_OPTION_g, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-    { "c", TCC_OPTION_c, 0 },
-    { "dumpversion", TCC_OPTION_dumpversion, 0},
-    { "d", TCC_OPTION_d, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-    { "static", TCC_OPTION_static, 0 },
-    { "std", TCC_OPTION_std, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-    { "shared", TCC_OPTION_shared, 0 },
-    { "soname", TCC_OPTION_soname, TCC_OPTION_HAS_ARG },
-    { "o", TCC_OPTION_o, TCC_OPTION_HAS_ARG },
-    { "-param", TCC_OPTION_param, TCC_OPTION_HAS_ARG },
-    { "pedantic", TCC_OPTION_pedantic, 0},
-    { "pthread", TCC_OPTION_pthread, 0},
-    { "run", TCC_OPTION_run, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-    { "rdynamic", TCC_OPTION_rdynamic, 0 },
-    { "r", TCC_OPTION_r, 0 },
-    { "s", TCC_OPTION_s, 0 },
-    { "traditional", TCC_OPTION_traditional, 0 },
-    { "Wl,", TCC_OPTION_Wl, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-    { "Wp,", TCC_OPTION_Wp, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-    { "W", TCC_OPTION_W, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-    { "O", TCC_OPTION_O, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-#ifdef TCC_TARGET_ARM
-    { "mfloat-abi", TCC_OPTION_mfloat_abi, TCC_OPTION_HAS_ARG },
+    { "g", TPP_OPTION_g, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+    { "c", TPP_OPTION_c, 0 },
+    { "dumpversion", TPP_OPTION_dumpversion, 0},
+    { "d", TPP_OPTION_d, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+    { "static", TPP_OPTION_static, 0 },
+    { "std", TPP_OPTION_std, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+    { "shared", TPP_OPTION_shared, 0 },
+    { "soname", TPP_OPTION_soname, TPP_OPTION_HAS_ARG },
+    { "o", TPP_OPTION_o, TPP_OPTION_HAS_ARG },
+    { "-param", TPP_OPTION_param, TPP_OPTION_HAS_ARG },
+    { "pedantic", TPP_OPTION_pedantic, 0},
+    { "pthread", TPP_OPTION_pthread, 0},
+    { "run", TPP_OPTION_run, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+    { "rdynamic", TPP_OPTION_rdynamic, 0 },
+    { "r", TPP_OPTION_r, 0 },
+    { "s", TPP_OPTION_s, 0 },
+    { "traditional", TPP_OPTION_traditional, 0 },
+    { "Wl,", TPP_OPTION_Wl, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+    { "Wp,", TPP_OPTION_Wp, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+    { "W", TPP_OPTION_W, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+    { "O", TPP_OPTION_O, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+#ifdef TPP_TARGET_ARM
+    { "mfloat-abi", TPP_OPTION_mfloat_abi, TPP_OPTION_HAS_ARG },
 #endif
-    { "m", TCC_OPTION_m, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-    { "f", TCC_OPTION_f, TCC_OPTION_HAS_ARG | TCC_OPTION_NOSEP },
-    { "isystem", TCC_OPTION_isystem, TCC_OPTION_HAS_ARG },
-    { "include", TCC_OPTION_include, TCC_OPTION_HAS_ARG },
-    { "nostdinc", TCC_OPTION_nostdinc, 0 },
-    { "nostdlib", TCC_OPTION_nostdlib, 0 },
-    { "print-search-dirs", TCC_OPTION_print_search_dirs, 0 },
-    { "w", TCC_OPTION_w, 0 },
-    { "pipe", TCC_OPTION_pipe, 0},
-    { "E", TCC_OPTION_E, 0},
-    { "MD", TCC_OPTION_MD, 0},
-    { "MF", TCC_OPTION_MF, TCC_OPTION_HAS_ARG },
-    { "x", TCC_OPTION_x, TCC_OPTION_HAS_ARG },
-    { "ar", TCC_OPTION_ar, 0},
-#ifdef TCC_TARGET_PE
-    { "impdef", TCC_OPTION_impdef, 0},
+    { "m", TPP_OPTION_m, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+    { "f", TPP_OPTION_f, TPP_OPTION_HAS_ARG | TPP_OPTION_NOSEP },
+    { "isystem", TPP_OPTION_isystem, TPP_OPTION_HAS_ARG },
+    { "include", TPP_OPTION_include, TPP_OPTION_HAS_ARG },
+    { "nostdinc", TPP_OPTION_nostdinc, 0 },
+    { "nostdlib", TPP_OPTION_nostdlib, 0 },
+    { "print-search-dirs", TPP_OPTION_print_search_dirs, 0 },
+    { "w", TPP_OPTION_w, 0 },
+    { "pipe", TPP_OPTION_pipe, 0},
+    { "E", TPP_OPTION_E, 0},
+    { "MD", TPP_OPTION_MD, 0},
+    { "MF", TPP_OPTION_MF, TPP_OPTION_HAS_ARG },
+    { "x", TPP_OPTION_x, TPP_OPTION_HAS_ARG },
+    { "ar", TPP_OPTION_ar, 0},
+#ifdef TPP_TARGET_PE
+    { "impdef", TPP_OPTION_impdef, 0},
 #endif
     { NULL, 0, 0 },
 };
 
 static const FlagDef options_W[] = {
     { 0, 0, "all" },
-    { offsetof(TCCState, warn_unsupported), 0, "unsupported" },
-    { offsetof(TCCState, warn_write_strings), 0, "write-strings" },
-    { offsetof(TCCState, warn_error), 0, "error" },
-    { offsetof(TCCState, warn_gcc_compat), 0, "gcc-compat" },
-    { offsetof(TCCState, warn_implicit_function_declaration), WD_ALL,
+    { offsetof(TPPState, warn_unsupported), 0, "unsupported" },
+    { offsetof(TPPState, warn_write_strings), 0, "write-strings" },
+    { offsetof(TPPState, warn_error), 0, "error" },
+    { offsetof(TPPState, warn_gcc_compat), 0, "g++-compat" },
+    { offsetof(TPPState, warn_implicit_function_declaration), WD_ALL,
       "implicit-function-declaration" },
     { 0, 0, NULL }
 };
 
 static const FlagDef options_f[] = {
-    { offsetof(TCCState, char_is_unsigned), 0, "unsigned-char" },
-    { offsetof(TCCState, char_is_unsigned), FD_INVERT, "signed-char" },
-    { offsetof(TCCState, nocommon), FD_INVERT, "common" },
-    { offsetof(TCCState, leading_underscore), 0, "leading-underscore" },
-    { offsetof(TCCState, ms_extensions), 0, "ms-extensions" },
-    { offsetof(TCCState, dollars_in_identifiers), 0, "dollars-in-identifiers" },
+    { offsetof(TPPState, char_is_unsigned), 0, "unsigned-char" },
+    { offsetof(TPPState, char_is_unsigned), FD_INVERT, "signed-char" },
+    { offsetof(TPPState, nocommon), FD_INVERT, "common" },
+    { offsetof(TPPState, leading_underscore), 0, "leading-underscore" },
+    { offsetof(TPPState, ms_extensions), 0, "ms-extensions" },
+    { offsetof(TPPState, dollars_in_identifiers), 0, "dollars-in-identifiers" },
     { 0, 0, NULL }
 };
 
 static const FlagDef options_m[] = {
-    { offsetof(TCCState, ms_bitfields), 0, "ms-bitfields" },
-#ifdef TCC_TARGET_X86_64
-    { offsetof(TCCState, nosse), FD_INVERT, "sse" },
+    { offsetof(TPPState, ms_bitfields), 0, "ms-bitfields" },
+#ifdef TPP_TARGET_X86_64
+    { offsetof(TPPState, nosse), FD_INVERT, "sse" },
 #endif
     { 0, 0, NULL }
 };
 
-static void parse_option_D(TCCState *s1, const char *optarg)
+static void parse_option_D(TPPState *s1, const char *optarg)
 {
-    char *sym = tcc_strdup(optarg);
+    char *sym = tpp_strdup(optarg);
     char *value = strchr(sym, '=');
     if (value)
         *value++ = '\0';
-    tcc_define_symbol(s1, sym, value);
-    tcc_free(sym);
+    tpp_define_symbol(s1, sym, value);
+    tpp_free(sym);
 }
 
-static void args_parser_add_file(TCCState *s, const char* filename, int filetype)
+static void args_parser_add_file(TPPState *s, const char* filename, int filetype)
 {
-    struct filespec *f = (struct filespec *)tcc_malloc(sizeof *f + strlen(filename));
+    struct filespec *f = (struct filespec *)tpp_malloc(sizeof *f + strlen(filename));
     f->type = filetype;
     f->alacarte = s->alacarte_link;
     strcpy(f->name, filename);
@@ -1640,7 +1640,7 @@ static int args_parser_make_argv(const char *r, int *argc, char ***argv)
         }
         cstr_ccat(&str, 0);
         //printf("<%s>\n", str.data), fflush(stdout);
-        dynarray_add(argv, argc, tcc_strdup((const char *)str.data));
+        dynarray_add(argv, argc, tpp_strdup((const char *)str.data));
         cstr_free(&str);
         ++ret;
     }
@@ -1648,7 +1648,7 @@ static int args_parser_make_argv(const char *r, int *argc, char ***argv)
 }
 
 /* read list file */
-static void args_parser_listfile(TCCState *s,
+static void args_parser_listfile(TPPState *s,
     const char *filename, int optind, int *pargc, char ***pargv)
 {
     int fd, i;
@@ -1659,24 +1659,24 @@ static void args_parser_listfile(TCCState *s,
 
     fd = open(filename, O_RDONLY | O_BINARY);
     if (fd < 0)
-        tcc_error("listfile '%s' not found", filename);
+        tpp_error("listfile '%s' not found", filename);
 
     len = lseek(fd, 0, SEEK_END);
-    p = (char *)tcc_malloc(len + 1), p[len] = 0;
+    p = (char *)tpp_malloc(len + 1), p[len] = 0;
     lseek(fd, 0, SEEK_SET), read(fd, p, len), close(fd);
 
     for (i = 0; i < *pargc; ++i)
         if (i == optind)
             args_parser_make_argv(p, &argc, &argv);
         else
-            dynarray_add(&argv, &argc, tcc_strdup((*pargv)[i]));
+            dynarray_add(&argv, &argc, tpp_strdup((*pargv)[i]));
 
-    tcc_free(p);
+    tpp_free(p);
     dynarray_reset(&s->argv, &s->argc);
     *pargc = s->argc = argc, *pargv = s->argv = argv;
 }
 
-PUB_FUNC int tcc_parse_args(TCCState *s, int *pargc, char ***pargv, int optind)
+PUB_FUNC int tpp_parse_args(TPPState *s, int *pargc, char ***pargv, int optind)
 {
     const TCCOption *popt;
     const char *optarg, *r;
@@ -1704,10 +1704,10 @@ PUB_FUNC int tcc_parse_args(TCCState *s, int *pargc, char ***pargv, int optind)
         }
 reparse:
         if (r[0] != '-' || r[1] == '\0') {
-            if (r[0] != '@') /* allow "tcc file(s) -run @ args ..." */
+            if (r[0] != '@') /* allow "t++ file(s) -run @ args ..." */
                 args_parser_add_file(s, r, s->filetype);
             if (run) {
-                tcc_set_options(s, run);
+                tpp_set_options(s, run);
                 arg_start = optind - 1;
                 break;
             }
@@ -1715,20 +1715,20 @@ reparse:
         }
 
         /* find option in table */
-        for(popt = tcc_options; ; ++popt) {
+        for(popt = tpp_options; ; ++popt) {
             const char *p1, *r1;
             p1 = popt->name;
             r1 = r + 1;
             if (p1 == NULL)
-                tcc_error("invalid option -- '%s'", r);
+                tpp_error("invalid option -- '%s'", r);
             if (!strstart(p1, &r1))
                 continue;
             optarg = r1;
-            if (popt->flags & TCC_OPTION_HAS_ARG) {
-                if (*r1 == '\0' && !(popt->flags & TCC_OPTION_NOSEP)) {
+            if (popt->flags & TPP_OPTION_HAS_ARG) {
+                if (*r1 == '\0' && !(popt->flags & TPP_OPTION_NOSEP)) {
                     if (optind >= argc)
                 arg_err:
-                        tcc_error("argument to '%s' is missing", r);
+                        tpp_error("argument to '%s' is missing", r);
                     optarg = argv[optind++];
                 }
             } else if (*r1 != '\0')
@@ -1737,59 +1737,59 @@ reparse:
         }
 
         switch(popt->index) {
-        case TCC_OPTION_HELP:
+        case TPP_OPTION_HELP:
             return OPT_HELP;
-        case TCC_OPTION_HELP2:
+        case TPP_OPTION_HELP2:
             return OPT_HELP2;
-        case TCC_OPTION_I:
-            tcc_add_include_path(s, optarg);
+        case TPP_OPTION_I:
+            tpp_add_include_path(s, optarg);
             break;
-        case TCC_OPTION_D:
+        case TPP_OPTION_D:
             parse_option_D(s, optarg);
             break;
-        case TCC_OPTION_U:
-            tcc_undefine_symbol(s, optarg);
+        case TPP_OPTION_U:
+            tpp_undefine_symbol(s, optarg);
             break;
-        case TCC_OPTION_L:
-            tcc_add_library_path(s, optarg);
+        case TPP_OPTION_L:
+            tpp_add_library_path(s, optarg);
             break;
-        case TCC_OPTION_B:
-            /* set tcc utilities path (mainly for tcc development) */
-            tcc_set_lib_path(s, optarg);
+        case TPP_OPTION_B:
+            /* set t++ utilities path (mainly for t++ development) */
+            tpp_set_lib_path(s, optarg);
             break;
-        case TCC_OPTION_l:
+        case TPP_OPTION_l:
             args_parser_add_file(s, optarg, AFF_TYPE_LIB);
             s->nb_libraries++;
             break;
-        case TCC_OPTION_pthread:
+        case TPP_OPTION_pthread:
             parse_option_D(s, "_REENTRANT");
             s->option_pthread = 1;
             break;
-        case TCC_OPTION_bench:
+        case TPP_OPTION_bench:
             s->do_bench = 1;
             break;
-#ifdef CONFIG_TCC_BACKTRACE
-        case TCC_OPTION_bt:
-            tcc_set_num_callers(atoi(optarg));
+#ifdef CONFIG_TPP_BACKTRACE
+        case TPP_OPTION_bt:
+            tpp_set_num_callers(atoi(optarg));
             break;
 #endif
-#ifdef CONFIG_TCC_BCHECK
-        case TCC_OPTION_b:
+#ifdef CONFIG_TPP_BCHECK
+        case TPP_OPTION_b:
             s->do_bounds_check = 1;
             s->do_debug = 1;
             break;
 #endif
-        case TCC_OPTION_g:
+        case TPP_OPTION_g:
             s->do_debug = 1;
             break;
-        case TCC_OPTION_c:
-            x = TCC_OUTPUT_OBJ;
+        case TPP_OPTION_c:
+            x = TPP_OUTPUT_OBJ;
         set_output_type:
             if (s->output_type)
-                tcc_warning("-%s: overriding compiler action already specified", popt->name);
+                tpp_warning("-%s: overriding compiler action already specified", popt->name);
             s->output_type = x;
             break;
-        case TCC_OPTION_d:
+        case TPP_OPTION_d:
             if (*optarg == 'D')
                 s->dflag = 3;
             else if (*optarg == 'M')
@@ -1801,72 +1801,72 @@ reparse:
             else
                 goto unsupported_option;
             break;
-        case TCC_OPTION_static:
+        case TPP_OPTION_static:
             s->static_link = 1;
             break;
-        case TCC_OPTION_std:
+        case TPP_OPTION_std:
     	    /* silently ignore, a current purpose:
-    	       allow to use a tcc as a reference compiler for "make test" */
+    	       allow to use a t++ as a reference compiler for "make test" */
             break;
-        case TCC_OPTION_shared:
-            x = TCC_OUTPUT_DLL;
+        case TPP_OPTION_shared:
+            x = TPP_OUTPUT_DLL;
             goto set_output_type;
-        case TCC_OPTION_soname:
-            s->soname = tcc_strdup(optarg);
+        case TPP_OPTION_soname:
+            s->soname = tpp_strdup(optarg);
             break;
-        case TCC_OPTION_o:
+        case TPP_OPTION_o:
             if (s->outfile) {
-                tcc_warning("multiple -o option");
-                tcc_free(s->outfile);
+                tpp_warning("multiple -o option");
+                tpp_free(s->outfile);
             }
-            s->outfile = tcc_strdup(optarg);
+            s->outfile = tpp_strdup(optarg);
             break;
-        case TCC_OPTION_r:
+        case TPP_OPTION_r:
             /* generate a .o merging several output files */
             s->option_r = 1;
-            x = TCC_OUTPUT_OBJ;
+            x = TPP_OUTPUT_OBJ;
             goto set_output_type;
-        case TCC_OPTION_isystem:
-            tcc_add_sysinclude_path(s, optarg);
+        case TPP_OPTION_isystem:
+            tpp_add_sysinclude_path(s, optarg);
             break;
-	case TCC_OPTION_include:
+	case TPP_OPTION_include:
 	    dynarray_add(&s->cmd_include_files,
-			 &s->nb_cmd_include_files, tcc_strdup(optarg));
+			 &s->nb_cmd_include_files, tpp_strdup(optarg));
 	    break;
-        case TCC_OPTION_nostdinc:
+        case TPP_OPTION_nostdinc:
             s->nostdinc = 1;
             break;
-        case TCC_OPTION_nostdlib:
+        case TPP_OPTION_nostdlib:
             s->nostdlib = 1;
             break;
-        case TCC_OPTION_run:
-#ifndef TCC_IS_NATIVE
-            tcc_error("-run is not available in a cross compiler");
+        case TPP_OPTION_run:
+#ifndef TPP_IS_NATIVE
+            tpp_error("-run is not available in a cross compiler");
 #endif
             run = optarg;
-            x = TCC_OUTPUT_MEMORY;
+            x = TPP_OUTPUT_MEMORY;
             goto set_output_type;
-        case TCC_OPTION_v:
+        case TPP_OPTION_v:
             do ++s->verbose; while (*optarg++ == 'v');
             ++noaction;
             break;
-        case TCC_OPTION_f:
+        case TPP_OPTION_f:
             if (set_flag(s, options_f, optarg) < 0)
                 goto unsupported_option;
             break;
-#ifdef TCC_TARGET_ARM
-        case TCC_OPTION_mfloat_abi:
-            /* tcc doesn't support soft float yet */
+#ifdef TPP_TARGET_ARM
+        case TPP_OPTION_mfloat_abi:
+            /* t++ doesn't support soft float yet */
             if (!strcmp(optarg, "softfp")) {
                 s->float_abi = ARM_SOFTFP_FLOAT;
-                tcc_undefine_symbol(s, "__ARM_PCS_VFP");
+                tpp_undefine_symbol(s, "__ARM_PCS_VFP");
             } else if (!strcmp(optarg, "hard"))
                 s->float_abi = ARM_HARD_FLOAT;
             else
-                tcc_error("unsupported float abi '%s'", optarg);
+                tpp_error("unsupported float abi '%s'", optarg);
             break;
 #endif
-        case TCC_OPTION_m:
+        case TPP_OPTION_m:
             if (set_flag(s, options_m, optarg) < 0) {
                 if (x = atoi(optarg), x != 32 && x != 64)
                     goto unsupported_option;
@@ -1875,43 +1875,43 @@ reparse:
                 ++noaction;
             }
             break;
-        case TCC_OPTION_W:
+        case TPP_OPTION_W:
             if (set_flag(s, options_W, optarg) < 0)
                 goto unsupported_option;
             break;
-        case TCC_OPTION_w:
+        case TPP_OPTION_w:
             s->warn_none = 1;
             break;
-        case TCC_OPTION_rdynamic:
+        case TPP_OPTION_rdynamic:
             s->rdynamic = 1;
             break;
-        case TCC_OPTION_Wl:
+        case TPP_OPTION_Wl:
             if (linker_arg.size)
                 --linker_arg.size, cstr_ccat(&linker_arg, ',');
             cstr_cat(&linker_arg, optarg, 0);
-            if (tcc_set_linker(s, (const char *)linker_arg.data))
+            if (tpp_set_linker(s, (const char *)linker_arg.data))
                 cstr_free(&linker_arg);
             break;
-	case TCC_OPTION_Wp:
+	case TPP_OPTION_Wp:
 	    r = optarg;
 	    goto reparse;
-        case TCC_OPTION_E:
-            x = TCC_OUTPUT_PREPROCESS;
+        case TPP_OPTION_E:
+            x = TPP_OUTPUT_PREPROCESS;
             goto set_output_type;
-        case TCC_OPTION_P:
+        case TPP_OPTION_P:
             s->Pflag = atoi(optarg) + 1;
             break;
-        case TCC_OPTION_MD:
+        case TPP_OPTION_MD:
             s->gen_deps = 1;
             break;
-        case TCC_OPTION_MF:
-            s->deps_outfile = tcc_strdup(optarg);
+        case TPP_OPTION_MF:
+            s->deps_outfile = tpp_strdup(optarg);
             break;
-        case TCC_OPTION_dumpversion:
-            printf ("%s\n", TCC_VERSION);
+        case TPP_OPTION_dumpversion:
+            printf ("%s\n", TPP_VERSION);
             exit(0);
             break;
-        case TCC_OPTION_x:
+        case TPP_OPTION_x:
             if (*optarg == 'c')
                 s->filetype = AFF_TYPE_C;
             else if (*optarg == 'a')
@@ -1919,40 +1919,40 @@ reparse:
             else if (*optarg == 'n')
                 s->filetype = AFF_TYPE_NONE;
             else
-                tcc_warning("unsupported language '%s'", optarg);
+                tpp_warning("unsupported language '%s'", optarg);
             break;
-        case TCC_OPTION_O:
+        case TPP_OPTION_O:
             last_o = atoi(optarg);
             break;
-        case TCC_OPTION_print_search_dirs:
+        case TPP_OPTION_print_search_dirs:
             x = OPT_PRINT_DIRS;
             goto extra_action;
-        case TCC_OPTION_impdef:
+        case TPP_OPTION_impdef:
             x = OPT_IMPDEF;
             goto extra_action;
-        case TCC_OPTION_ar:
+        case TPP_OPTION_ar:
             x = OPT_AR;
         extra_action:
             arg_start = optind - 1;
             if (arg_start != noaction)
-                tcc_error("cannot parse %s here", r);
+                tpp_error("cannot parse %s here", r);
             tool = x;
             break;
-        case TCC_OPTION_traditional:
-        case TCC_OPTION_pedantic:
-        case TCC_OPTION_pipe:
-        case TCC_OPTION_s:
+        case TPP_OPTION_traditional:
+        case TPP_OPTION_pedantic:
+        case TPP_OPTION_pipe:
+        case TPP_OPTION_s:
             /* ignored */
             break;
         default:
 unsupported_option:
             if (s->warn_unsupported)
-                tcc_warning("unsupported option '%s'", r);
+                tpp_warning("unsupported option '%s'", r);
             break;
         }
     }
     if (last_o > 0)
-        tcc_define_symbol(s, "__OPTIMIZE__", NULL);
+        tpp_define_symbol(s, "__OPTIMIZE__", NULL);
     if (linker_arg.size) {
         r = (const char *)linker_arg.data;
         goto arg_err;
@@ -1970,16 +1970,16 @@ unsupported_option:
     return OPT_HELP;
 }
 
-LIBTCPPAPI void tcc_set_options(TCCState *s, const char *r)
+LIBTCPPAPI void tpp_set_options(TPPState *s, const char *r)
 {
     char **argv = NULL;
     int argc = 0;
     args_parser_make_argv(r, &argc, &argv);
-    tcc_parse_args(s, &argc, &argv, 0);
+    tpp_parse_args(s, &argc, &argv, 0);
     dynarray_reset(&argv, &argc);
 }
 
-PUB_FUNC void tcc_print_stats(TCCState *s, unsigned total_time)
+PUB_FUNC void tpp_print_stats(TPPState *s, unsigned total_time)
 {
     if (total_time < 1)
         total_time = 1;

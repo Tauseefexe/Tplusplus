@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # T++ Tier 2 Phase C part 2: fixes + hooks.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- fix (d): struct_decl forward decl for the template helpers ----
 old = "/* ---------------- templates (T++ Tier 2) ---------------- */"
@@ -80,7 +80,7 @@ src = src.replace(old, """    while (1) {
             int ntp = 0;
             next();
             if (tok != TOK_LT)
-                tcc_error("T++: expected '<' after template");
+                tpp_error("T++: expected '<' after template");
             next();
             while (tok != TOK_GT && tok != TOK_EOF) {
                 if (tok == TOK_CLASS || tok == TOK_TYPENAME) {
@@ -88,9 +88,9 @@ src = src.replace(old, """    while (1) {
                     if (tok == ',' || tok == TOK_GT)
                         continue;
                     if (tok < TOK_IDENT)
-                        tcc_error("T++: template type parameter expected");
+                        tpp_error("T++: template type parameter expected");
                     if (ntp >= TPP_TPL_MAXP)
-                        tcc_error("T++: too many template parameters");
+                        tpp_error("T++: too many template parameters");
                     {
                         CType mt;
                         Sym *m;
@@ -105,11 +105,11 @@ src = src.replace(old, """    while (1) {
                     }
                     next();
                     if (tok == '=')
-                        tcc_error("T++: default template arguments not supported");
+                        tpp_error("T++: default template arguments not supported");
                 } else if (tok == ',') {
                     next();
                 } else {
-                    tcc_error("T++: only type template parameters are supported");
+                    tpp_error("T++: only type template parameters are supported");
                 }
             }
             if (tok != TOK_GT)
@@ -123,15 +123,15 @@ src = src.replace(old, """    while (1) {
                 TppTpl *tpl;
                 next();
                 if (tok < TOK_IDENT)
-                    tcc_error("T++: template class needs a name");
+                    tpp_error("T++: template class needs a name");
                 name_tok = tok;
                 next();
                 if (tok != '{')
-                    tcc_error("T++: template class needs a body");
+                    tpp_error("T++: template class needs a body");
                 body = tpp_capture_thru('}');
                 if (tok == ';')
                     next();
-                tpl = tcc_mallocz(sizeof(TppTpl));
+                tpl = tpp_mallocz(sizeof(TppTpl));
                 tpl->is_class = 1;
                 tpl->kind_kw = kw;
                 tpl->name_tok = name_tok;
@@ -154,10 +154,10 @@ src = src.replace(old, """    while (1) {
                 memset(&ad, 0, sizeof ad);
                 tpp_replay(hdr, tok);
                 if (!parse_btype(&ftype, &ad))
-                    tcc_error("T++: template function needs a return type");
+                    tpp_error("T++: template function needs a return type");
                 type_decl(&ftype, &ad, &v, TYPE_DIRECT);
                 if (!v)
-                    tcc_error("T++: template function needs a name");
+                    tpp_error("T++: template function needs a name");
                 if (tok == '{')
                     body = tpp_capture_thru('}');
                 else {
@@ -169,10 +169,10 @@ src = src.replace(old, """    while (1) {
                     if (tok == ';')
                         next();
                 }
-                tpl = tcc_mallocz(sizeof(TppTpl));
+                tpl = tpp_mallocz(sizeof(TppTpl));
                 tpl->is_class = 0;
                 tpl->name_tok = v;
-                tpl->generic = tcc_mallocz(sizeof(CType));
+                tpl->generic = tpp_mallocz(sizeof(CType));
                 *tpl->generic = ftype;
                 tpl->hdr = hdr;
                 tpl->body = body;
@@ -301,5 +301,5 @@ src = src.replace(old, """            TppOvl *ov = tpp_ovl_by_member(vtop->sym);
                 ov = tpp_ovl_find(NULL, vtop->sym->v & ~(SYM_FIELD | SYM_STRUCT));
             int defer = (ov && (ov->nb >= 2 || ov->tpl));""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("T2C part 2 (hooks) applied")

@@ -1,6 +1,6 @@
 #include <stdio.h>
 
-#if defined _WIN32 && !defined __TINYC__
+#if defined _WIN32 && !defined __TINYPP__
 # define _ "_"
 #else
 # define _
@@ -13,10 +13,10 @@ int x3(void)
 }
 
 /* That callx4 is defined globally (as if ".globl callx4")
-   is a TCC extension.  GCC doesn't behave like this.  */
+   is a T++ extension.  G++ doesn't behave like this.  */
 void callx4(void);
 __asm__(_"callx4: call "_"x4; ret;"
-#ifndef __TINYC__
+#ifndef __TINYPP__
     " .global "_"callx4"
 #endif
 );

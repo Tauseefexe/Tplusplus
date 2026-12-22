@@ -18,24 +18,24 @@
      DEF(TOK_CASE, "case")
 
      DEF(TOK_CONST1, "const")
-     DEF(TOK_CONST2, "__const") /* gcc keyword */
-     DEF(TOK_CONST3, "__const__") /* gcc keyword */
+     DEF(TOK_CONST2, "__const") /* g++ keyword */
+     DEF(TOK_CONST3, "__const__") /* g++ keyword */
      DEF(TOK_VOLATILE1, "volatile")
-     DEF(TOK_VOLATILE2, "__volatile") /* gcc keyword */
-     DEF(TOK_VOLATILE3, "__volatile__") /* gcc keyword */
+     DEF(TOK_VOLATILE2, "__volatile") /* g++ keyword */
+     DEF(TOK_VOLATILE3, "__volatile__") /* g++ keyword */
      DEF(TOK_LONG, "long")
      DEF(TOK_REGISTER, "register")
      DEF(TOK_SIGNED1, "signed")
-     DEF(TOK_SIGNED2, "__signed") /* gcc keyword */
-     DEF(TOK_SIGNED3, "__signed__") /* gcc keyword */
+     DEF(TOK_SIGNED2, "__signed") /* g++ keyword */
+     DEF(TOK_SIGNED3, "__signed__") /* g++ keyword */
      DEF(TOK_AUTO, "auto")
      DEF(TOK_INLINE1, "inline")
-     DEF(TOK_INLINE2, "__inline") /* gcc keyword */
-     DEF(TOK_INLINE3, "__inline__") /* gcc keyword */
+     DEF(TOK_INLINE2, "__inline") /* g++ keyword */
+     DEF(TOK_INLINE3, "__inline__") /* g++ keyword */
      DEF(TOK_RESTRICT1, "restrict")
      DEF(TOK_RESTRICT2, "__restrict")
      DEF(TOK_RESTRICT3, "__restrict__")
-     DEF(TOK_EXTENSION, "__extension__") /* gcc keyword */
+     DEF(TOK_EXTENSION, "__extension__") /* g++ keyword */
 
      DEF(TOK_GENERIC, "_Generic")
 
@@ -86,7 +86,7 @@ DEF(TOK_CATCH, "catch")
 DEF(TOK_TYPEID, "typeid")
 DEF(TOK_OPERATOR, "operator")
 
-#ifdef TCC_TARGET_ARM64
+#ifdef TPP_TARGET_ARM64
      DEF(TOK_UINT128, "__uint128_t")
 #endif
 
@@ -169,18 +169,18 @@ DEF(TOK_OPERATOR, "operator")
      DEF(TOK_builtin_return_address, "__builtin_return_address")
      DEF(TOK_builtin_expect, "__builtin_expect")
      /*DEF(TOK_builtin_va_list, "__builtin_va_list")*/
-#if defined TCC_TARGET_PE && defined TCC_TARGET_X86_64
+#if defined TPP_TARGET_PE && defined TPP_TARGET_X86_64
      DEF(TOK_builtin_va_start, "__builtin_va_start")
-#elif defined TCC_TARGET_X86_64
+#elif defined TPP_TARGET_X86_64
      DEF(TOK_builtin_va_arg_types, "__builtin_va_arg_types")
-#elif defined TCC_TARGET_ARM64
+#elif defined TPP_TARGET_ARM64
      DEF(TOK___va_start, "__va_start")
      DEF(TOK___va_arg, "__va_arg")
 #endif
 
 /* pragma */
      DEF(TOK_pack, "pack")
-#if !defined(TCC_TARGET_I386) && !defined(TCC_TARGET_X86_64)
+#if !defined(TPP_TARGET_I386) && !defined(TPP_TARGET_X86_64)
      /* already defined for assembler */
      DEF(TOK_ASM_push, "push")
      DEF(TOK_ASM_pop, "pop")
@@ -193,7 +193,7 @@ DEF(TOK_OPERATOR, "operator")
      DEF(TOK_option, "option")
 
 /* builtin functions or variables */
-#ifndef TCC_ARM_EABI
+#ifndef TPP_ARM_EABI
      DEF(TOK_memcpy, "memcpy")
      DEF(TOK_memmove, "memmove")
      DEF(TOK_memset, "memset")
@@ -206,7 +206,7 @@ DEF(TOK_OPERATOR, "operator")
      DEF(TOK___ashldi3, "__ashldi3")
      DEF(TOK___floatundisf, "__floatundisf")
      DEF(TOK___floatundidf, "__floatundidf")
-# ifndef TCC_ARM_VFP
+# ifndef TPP_ARM_VFP
      DEF(TOK___floatundixf, "__floatundixf")
      DEF(TOK___fixunsxfdi, "__fixunsxfdi")
 # endif
@@ -214,8 +214,8 @@ DEF(TOK_OPERATOR, "operator")
      DEF(TOK___fixunsdfdi, "__fixunsdfdi")
 #endif
 
-#if defined TCC_TARGET_ARM
-# ifdef TCC_ARM_EABI
+#if defined TPP_TARGET_ARM
+# ifdef TPP_ARM_EABI
      DEF(TOK_memcpy, "__aeabi_memcpy")
      DEF(TOK_memcpy4, "__aeabi_memcpy4")
      DEF(TOK_memcpy8, "__aeabi_memcpy8")
@@ -245,7 +245,7 @@ DEF(TOK_OPERATOR, "operator")
      DEF(TOK___udivsi3, "__udivsi3")
      DEF(TOK___floatdisf, "__floatdisf")
      DEF(TOK___floatdidf, "__floatdidf")
-#  ifndef TCC_ARM_VFP
+#  ifndef TPP_ARM_VFP
      DEF(TOK___floatdixf, "__floatdixf")
      DEF(TOK___fixunssfsi, "__fixunssfsi")
      DEF(TOK___fixunsdfsi, "__fixunsdfsi")
@@ -257,7 +257,7 @@ DEF(TOK_OPERATOR, "operator")
 # endif
 #endif
 
-#if defined TCC_TARGET_C67
+#if defined TPP_TARGET_C67
      DEF(TOK__divi, "_divi")
      DEF(TOK__divu, "_divu")
      DEF(TOK__divf, "_divf")
@@ -266,20 +266,20 @@ DEF(TOK_OPERATOR, "operator")
      DEF(TOK__remu, "_remu")
 #endif
 
-#if defined TCC_TARGET_I386
+#if defined TPP_TARGET_I386
      DEF(TOK___fixsfdi, "__fixsfdi")
      DEF(TOK___fixdfdi, "__fixdfdi")
      DEF(TOK___fixxfdi, "__fixxfdi")
 #endif
 
-#if defined TCC_TARGET_I386 || defined TCC_TARGET_X86_64
+#if defined TPP_TARGET_I386 || defined TPP_TARGET_X86_64
      DEF(TOK_alloca, "alloca")
 #endif
 
-#if defined TCC_TARGET_PE
+#if defined TPP_TARGET_PE
      DEF(TOK___chkstk, "__chkstk")
 #endif
-#ifdef TCC_TARGET_ARM64
+#ifdef TPP_TARGET_ARM64
      DEF(TOK___arm64_clear_cache, "__arm64_clear_cache")
      DEF(TOK___addtf3, "__addtf3")
      DEF(TOK___subtf3, "__subtf3")
@@ -306,7 +306,7 @@ DEF(TOK_OPERATOR, "operator")
 #endif
 
 /* bound checking symbols */
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
      DEF(TOK___bound_ptr_add, "__bound_ptr_add")
      DEF(TOK___bound_ptr_indir1, "__bound_ptr_indir1")
      DEF(TOK___bound_ptr_indir2, "__bound_ptr_indir2")
@@ -317,7 +317,7 @@ DEF(TOK_OPERATOR, "operator")
      DEF(TOK___bound_main_arg, "__bound_main_arg")
      DEF(TOK___bound_local_new, "__bound_local_new")
      DEF(TOK___bound_local_delete, "__bound_local_delete")
-# ifdef TCC_TARGET_PE
+# ifdef TPP_TARGET_PE
      DEF(TOK_malloc, "malloc")
      DEF(TOK_free, "free")
      DEF(TOK_realloc, "realloc")
@@ -359,10 +359,10 @@ DEF(TOK_OPERATOR, "operator")
  DEF_ASMDIR(endr)
  DEF_ASMDIR(org)
  DEF_ASMDIR(quad)
-#if defined(TCC_TARGET_I386)
+#if defined(TPP_TARGET_I386)
  DEF_ASMDIR(code16)
  DEF_ASMDIR(code32)
-#elif defined(TCC_TARGET_X86_64)
+#elif defined(TPP_TARGET_X86_64)
  DEF_ASMDIR(code64)
 #endif
  DEF_ASMDIR(short)
@@ -370,6 +370,6 @@ DEF(TOK_OPERATOR, "operator")
  DEF_ASMDIR(int)
  DEF_ASMDIR(section)            /* must be last directive */
 
-#if defined TCC_TARGET_I386 || defined TCC_TARGET_X86_64
+#if defined TPP_TARGET_I386 || defined TPP_TARGET_X86_64
 #include "i386-tok.h"
 #endif

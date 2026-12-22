@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-# T++ PATCH A9: revert '::' lexing (breaks GCC asm ':::'); detect '::' at
+# T++ PATCH A9: revert '::' lexing (breaks G++ asm ':::'); detect '::' at
 # parse level with unget_tok pushback.
-p = open('tccpp.c').read()
+p = open('t++pp.c').read()
 new = """    case ':':
         PEEKC(c, p);
         if (c == ':') {
@@ -32,10 +32,10 @@ p = p[:start] + """    case ':':
     case '~':
     case '@': /* only used in assembler */
 """ + p[end:]
-open('tccpp.c','w').write(p)
+open('t++pp.c','w').write(p)
 print("lexer reverted")
 
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # unary S:: handler: colon dance
 old = """        s = sym_find(t);
@@ -98,5 +98,5 @@ src = src.replace(old, """        if (tok == ':') {
             }
         }""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("A9 in")

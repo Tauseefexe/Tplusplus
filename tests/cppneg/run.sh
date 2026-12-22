@@ -1,10 +1,10 @@
 #!/bin/bash
 # each case: name | source | expected error fragment
-TCC="/home/user/tinycc/tcc"
+TPP="${TPP:-../../t++}"
 pass=0; fail=0
 neg() {
   printf '%s' "$2" > /tmp/neg_$1.cpp
-  out=$($TCC -c /tmp/neg_$1.cpp -o /tmp/neg_$1.o 2>&1)
+  out=$($TPP -c /tmp/neg_$1.cpp -o /tmp/neg_$1.o 2>&1)
   if [ $? -ne 0 ] && echo "$out" | grep -qiE "$3"; then
     echo "PASS(neg) $1"; pass=$((pass+1))
   else
@@ -13,7 +13,7 @@ neg() {
 }
 pos() {
   printf '%s' "$2" > /tmp/pos_$1.cpp
-  out=$($TCC -c /tmp/pos_$1.cpp -o /tmp/pos_$1.o 2>&1)
+  out=$($TPP -c /tmp/pos_$1.cpp -o /tmp/pos_$1.o 2>&1)
   if [ $? -eq 0 ]; then
     echo "PASS(pos) $1"; pass=$((pass+1))
   else

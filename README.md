@@ -1,6 +1,6 @@
 # T++ — The Tiny C++ Compiler
 
-**T++ is TCC — the legendary Tiny C Compiler — grown into a tiny, blazing-fast C++ compiler.**
+**T++ is T++ — the legendary Tiny C Compiler — grown into a tiny, blazing-fast C++ compiler.**
 Small enough to read in an afternoon. Fast enough to compile 3,600 lines of C++ in 13 ms.
 A complete "everyday C++" toolchain — classes, templates, exceptions, RTTI, namespaces — in a single small codebase.
 
@@ -12,7 +12,7 @@ A complete "everyday C++" toolchain — classes, templates, exceptions, RTTI, na
 
 ## Highlights
 
-- ⚡ **Faster than TCC itself on C** (~25 ms for a 12,000-line file) and **~30x faster than g++** on C++
+- ⚡ **Faster than T++ itself on C** (~25 ms for a 12,000-line file) and **~30x faster than g++** on C++
 - 🧰 **Full "everyday C++"**: classes, inheritance, virtuals, ctors/dtors, references, overloading, `new`/`delete`, casts
 - 🚀 **Tier-2 C++**: namespaces, templates, operator overloading, exceptions, RTTI (`typeid`, `dynamic_cast`)
 - 📦 **Mini-STL**: `std::vector`, `std::pair`, `std::out_of_range`, `std::min/max/swap` (`tpp_stl.hpp`)
@@ -25,7 +25,7 @@ A complete "everyday C++" toolchain — classes, templates, exceptions, RTTI, na
 
 ```sh
 ./configure
-make            # builds tcc (the T++ driver) and libtc++1.a
+make            # builds t++ (the T++ driver) and libtc++1.a
 ```
 
 ```sh
@@ -99,9 +99,9 @@ int main() {
 
 Measured on x86-64 Linux (same machine, same input):
 
-| Workload | T++ | TCC 0.9.27 | gcc / g++ |
+| Workload | T++ | T++ 0.9.27 | g++ / g++ |
 |---|---|---|---|
-| `tccgen.c` — 12,000 lines of C | **23–26 ms** | 25–28 ms | 420 ms |
+| `t++gen.c` — 12,000 lines of C | **23–26 ms** | 25–28 ms | 420 ms |
 | `big.cpp` — 3,600 lines of C++ (classes, templates, exceptions) | **13 ms** | — | 414 ms |
 | warm `-c` rebuild (object cache) | **~3 ms** | — | — |
 
@@ -113,10 +113,10 @@ the compiler on a local disk.
 ## Testing
 
 ```sh
-make -C tests test        # TCC test suite + g++ self-build (memtest)
+make -C tests test        # T++ test suite + g++ self-build (memtest)
 cd tests/cppneg && sh run.sh   # 32 negative C++ checks
 cd tests/cpp2   && sh run.sh   # Tier-2 feature battery (12 tests)
-./tcc demo.cpp -o demo && ./demo   # byte-exact reference output
+./t++ demo.cpp -o demo && ./demo   # byte-exact reference output
 ```
 
 ## Windows
@@ -128,20 +128,20 @@ optimization that cannot change program results (no `-Ofast`/
 
 | Priority | Compiler | Flags |
 |---|---|---|
-| 1 | **gcc** (MSYS2/MinGW) | `-O3 -march=native -fno-strict-aliasing -static-libgcc -s` + `-flto` (auto-fallback) |
+| 1 | **g++** (MSYS2/MinGW) | `-O3 -march=native -fno-strict-aliasing -static-libgcc -s` + `-flto` (auto-fallback) |
 | 2 | **clang** | `-O3 -march=native -fno-strict-aliasing -s` + `-flto` (auto-fallback) |
 | 3 | **MSVC** (`cl`, Developer Prompt) | `/O2 /GL` + link `/LTCG /opt:ref,icf` |
-| 4 | **tcc** (any TCC/T++ on PATH) | stock (tcc has no opt-level tradeoff) |
+| 4 | **t++** (any T++/T++ on PATH) | stock (t++ has no opt-level tradeoff) |
 | 5 | manual | `build.bat -c "your-compiler your-flags"` |
 
 Extra options: `build.bat -nolto` (skip LTO attempt), `build.bat -clean`.
-The underlying builder is `win32\build-tcc.bat` (gcc, MSVC `cl`, or tcc).
+The underlying builder is `win32\build-t++.bat` (g++, MSVC `cl`, or t++).
 
-**Cross build from Linux:** `make cross-x86_64-win32` → `x86_64-win32-tcc.exe`.
+**Cross build from Linux:** `make cross-x86_64-win32` → `x86_64-win32-t++.exe`.
 
 ## License & credits
 
-- TCC and T++ are licensed under the **GNU Lesser General Public License v2.1** — see `COPYING`.
+- T++ and T++ are licensed under the **GNU Lesser General Public License v2.1** — see `COPYING`.
 - TCC is Copyright (c) 2001-2004 **Fabrice Bellard** and contributors.
 - T++ modifications are Copyright (c) 2026 **Tauseef Ahmad Umar**.
 - `RELICENSING` documents the licensing history — nothing was taken away from the original authors.

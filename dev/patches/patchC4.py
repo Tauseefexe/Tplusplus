@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # T++ PATCH C4: vptr/base reserved as hidden members so struct_layout
 # (which re-lays fields from 0) keeps offsets consistent everywhere.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- remove debug prints ----
 old = '                fprintf(stderr, "tpp dbg: local struct r=%x has_init=%d rr=%p\\n", r, has_init, (void*)rr);\n'
@@ -44,7 +44,7 @@ old = """    {
             if (br && br->has_vptr) {
                 reg->has_vptr = 1; /* inherited */
             } else if (reg->base) {
-                tcc_error("T++ v1: the root class of a class hierarchy must declare the first member function (vptr placement)");
+                tpp_error("T++ v1: the root class of a class hierarchy must declare the first member function (vptr placement)");
             } else {
                 struct_add_offset(cls->next, PTR_SIZE);
                 c += PTR_SIZE;
@@ -63,7 +63,7 @@ src = src.replace(old, """    {
             Sym *pad, *arr;
             int bsz = reg->base->sc.c < 0 ? 0 : reg->base->sc.c;
             if (!br || !br->has_vptr)
-                tcc_error("T++ v1: the root class of a class hierarchy must declare the first member function (vptr placement)");
+                tpp_error("T++ v1: the root class of a class hierarchy must declare the first member function (vptr placement)");
             pt.t = VT_BYTE;
             pt.ref = NULL;
             arr = sym_push(SYM_FIELD, &pt, 0, bsz);
@@ -78,7 +78,7 @@ src = src.replace(old, """    {
             if (br && br->has_vptr) {
                 reg->has_vptr = 1; /* inherited */
             } else if (reg->base) {
-                tcc_error("T++ v1: the root class of a class hierarchy must declare the first member function (vptr placement)");
+                tpp_error("T++ v1: the root class of a class hierarchy must declare the first member function (vptr placement)");
             } else {
                 CType pt;
                 Sym *pad, *arr;
@@ -99,7 +99,7 @@ src = src.replace(old, """    {
             if (!(f->v & SYM_FIELD))
                 continue;
             if (f->type.t & VT_BITFIELD)
-                tcc_error("T++ v1: bit-fields not supported in classes with methods");
+                tpp_error("T++ v1: bit-fields not supported in classes with methods");
             size = type_size(&f->type, &align);
             if (size < 0)
                 continue;
@@ -114,5 +114,5 @@ src = src.replace(old, """    {
         return;
     }""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("C4 in")

@@ -19,12 +19,12 @@ programs directly - all in a single small package:
   * A complete compiler toolchain: preprocessor, compiler, assembler
     and linker in one.
   * Blazing fast compilation: T++ compiles several times faster than
-    GCC - it is often said that TCC can compile C "faster than GCC can
+    G++ - it is often said that T++ can compile C "faster than G++ can
     load".
   * Tiny footprint: the whole toolchain is only a few megabytes.
   * Self-hosting: T++ can compile itself.
   * libtc++: embed the compiler into your own programs.
-  * C interpreted mode: run C scripts with '#!/usr/bin/tcc -run' style
+  * C interpreted mode: run C scripts with '#!/usr/bin/t++ -run' style
     shebangs and the -run option.
 
 T++ aims to carry this philosophy into C++: a compiler that is small
@@ -97,12 +97,12 @@ features end to end.
 Speed
 -----
 
-T++ keeps TCC's "blazing fast" identity and adds a compile cache that
-stock TCC does not have:
+T++ keeps T++'s "blazing fast" identity and adds a compile cache that
+stock T++ does not have:
 
   * Measured on x86-64 Linux (same machine, same input):
-      - tccgen.c (12,000 lines of C):  T++ 23 ms, TCC 0.9.27 28 ms,
-        gcc 417 ms  -> T++ is faster than TCC itself and ~18x gcc.
+      - t++gen.c (12,000 lines of C):  T++ 23 ms, T++ 0.9.27 28 ms,
+        g++ 417 ms  -> T++ is faster than T++ itself and ~18x g++.
       - big.cpp (3,600 lines of C++: 240 classes, templates,
         namespaces, exceptions): T++ 13 ms vs g++ 383 ms -> ~29x.
   * Built with maximum optimization: `-Ofast -march=native -flto`.
@@ -118,7 +118,7 @@ stock TCC does not have:
     full source text, so changing flags or code always recompiles.
   * `-run` compiles to memory and executes without writing a binary,
     for both C and C++ (`t++ -run hello.cpp`).  This is instant
-    edit-run feedback; T++ fixes a control-flow bug stock TCC's
+    edit-run feedback; T++ fixes a control-flow bug stock T++'s
     try/catch code path would also be susceptible to (code after a
     try/catch block with a `return` inside a catch clause).
   * Note: running T++ from a network filesystem (NFS/SSHFS/JuiceFS)
@@ -241,7 +241,7 @@ C++ purity (phase 2): the compiler source itself
 
 Every translation unit of T++ -- the driver, the compiler core, the
 assembler, the linker and all eleven backends -- is valid C++ and is
-built both by gcc and by g++ ('make' and 'make CC=g++' are green).
+built both by g++ and by g++ ('make' and 'make ++=g++' are green).
 Highlights of the conversion:
 
   * all implicit void* <-> T* conversions and string-literal ->
@@ -251,7 +251,7 @@ Highlights of the conversion:
     of C tentative definitions
   * NULL is plain '0' in the bundled <stddef.h> (valid in C and C++)
   * '__cplusplus' is defined per translation unit, for C++ sources
-    (.cpp .cc .cxx .c++ .C) only; the legacy 'c_plusplus' macro is
+    (.cpp .++ .cxx .c++ .C) only; the legacy 'c_plusplus' macro is
     defined for every translation unit so keyword-clashing headers
     take their C++-safe paths (e.g. Xlib.h's 'c_class'); 
     '__STDC_VERSION__' is never defined
@@ -262,7 +262,7 @@ Highlights of the conversion:
     was replaced with alloca; the one keyword-named macro parameter
     (arm-gen.c) was renamed
   * T++ can compile its own source: the self-hosting chain in
-    tests/Makefile ('test3' family) compiles tcc.c through nested levels
+    tests/Makefile ('test3' family) compiles t++.c through nested levels
 
 A warning sweep over every TU (-Wall) reports no string-const,
 literal-suffix or keyword-identifier issues.
@@ -279,7 +279,7 @@ C++ purity (phase 3): tests, examples and libraries
 
   * examples/ex1.c - ex5.c are valid C++ (K&R and implicit-int
     constructs modernised)
-  * tests/vla_test.c deleted (VLAs are not valid C++); tests/tcctest.c
+  * tests/vla_test.c deleted (VLAs are not valid C++); tests/t++test.c
     pruned of its C-only sections (K&R, old-style declarators, VLAs,
     compound literals, designators, tentative definitions, anonymous
     aggregates, computed gotos, asm-register variables)
@@ -287,10 +287,10 @@ C++ purity (phase 3): tests, examples and libraries
     VLA labels/continue, flexible arrays, unprototyped declarators,
     struct compound literals); remaining tests made const-correct
   * lib/libtc++1.c, lib/bcheck.c and include/stddef.h are C++-valid
-  * regression proof: the pruned tcctest.c compiled by T++ and run as
-    a binary produces output byte-identical to the GCC reference build
+  * regression proof: the pruned t++test.c compiled by T++ and run as
+    a binary produces output byte-identical to the G++ reference build
     (727 lines, 'test4 -- Object/Dynamic Auto Test OK').  The -run
-    segfault in test1/test3 is the pre-existing 0.9.27 tccrun defect
+    segfault in test1/test3 is the pre-existing 0.9.27 t++run defect
     with weak/asm sections and is not a gate
 
 
@@ -308,5 +308,5 @@ License
 
 T++ is distributed under the GNU Lesser General Public License
 version 2.1 (LGPL v2.1) - see COPYING - the same license as the
-original TCC. The T++ modifications are Copyright (C) 2026
+original T++. The T++ modifications are Copyright (C) 2026
 Tauseef Ahmad Umar.

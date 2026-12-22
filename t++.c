@@ -19,14 +19,14 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-#include "tcc.h"
+#include "t++.h"
 #if ONE_SOURCE
 # include "libtc++.c"
 #endif
-#include "tcctools.c"
+#include "t++tools.c"
 
 static const char help[] =
-    "T++ " TCC_VERSION" - The Tiny C++ Compiler, by Tauseef Ahmad Umar\n"
+    "T++ " TPP_VERSION" - The Tiny C++ Compiler, by Tauseef Ahmad Umar\n"
     "Based on TCC - Copyright (C) 2001-2006 Fabrice Bellard\n *  T++ modifications Copyright (C) 2026 Tauseef Ahmad Umar\n"
     "Usage: t++ [options...] [-o outfile] [-c] infile(s)...\n"
     "       t++ [options...] -run infile [arguments...]\n"
@@ -57,10 +57,10 @@ static const char help[] =
     "  -Wl,-opt[=val]  set linker option (see t++ -hh)\n"
     "Debugger options:\n"
     "  -g          generate runtime debug info\n"
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
     "  -b          compile with built-in memory and bounds checker (implies -g)\n"
 #endif
-#ifdef CONFIG_TCC_BACKTRACE
+#ifdef CONFIG_TPP_BACKTRACE
     "  -bt N       show N callers in stack traces\n"
 #endif
     "Misc. options:\n"
@@ -73,13 +73,13 @@ static const char help[] =
     "  -m32/64     defer to i386/x86_64 cross compiler\n"
     "Tools:\n"
     "  create library  : t++ -ar [rcsv] lib.a files\n"
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     "  create def file : t++ -impdef lib.dll [-v] [-o lib.def]\n"
 #endif
     ;
 
 static const char help2[] =
-    "T++ " TCC_VERSION" - The Tiny C++ Compiler - More Options\n"
+    "T++ " TPP_VERSION" - The Tiny C++ Compiler - More Options\n"
     "Special options:\n"
     "  -P -P1                        with -E: no/alternative #line output\n"
     "  -dD -dM                       with -E: output #define directives\n"
@@ -109,10 +109,10 @@ static const char help2[] =
     "  dollars-in-identifiers        allow '$' in C symbols\n"
     "-m... target specific options:\n"
     "  ms-bitfields                  use MSVC bitfield layout\n"
-#ifdef TCC_TARGET_ARM
+#ifdef TPP_TARGET_ARM
     "  float-abi                     hard/softfp on arm\n"
 #endif
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     "  no-sse                        disable floats on x86_64\n"
 #endif
     "-Wl,... linker options:\n"
@@ -121,7 +121,7 @@ static const char help2[] =
     "  -export-all-symbols           same as -rdynamic\n"
     "  -image-base= -Ttext=          set base address of executable\n"
     "  -section-alignment=           set section alignment in executable\n"
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     "  -file-alignment=              set PE file alignment\n"
     "  -stack=                       set PE stack reserve\n"
     "  -large-address-aware          set related PE option\n"
@@ -143,24 +143,24 @@ static const char help2[] =
     ;
 
 static const char version[] =
-    "T++ version " TCC_VERSION" ("
-#ifdef TCC_TARGET_I386
+    "T++ version " TPP_VERSION" ("
+#ifdef TPP_TARGET_I386
         "i386"
-#elif defined TCC_TARGET_X86_64
+#elif defined TPP_TARGET_X86_64
         "x86_64"
-#elif defined TCC_TARGET_C67
+#elif defined TPP_TARGET_C67
         "C67"
-#elif defined TCC_TARGET_ARM
+#elif defined TPP_TARGET_ARM
         "ARM"
-#elif defined TCC_TARGET_ARM64
+#elif defined TPP_TARGET_ARM64
         "AArch64"
 #endif
-#ifdef TCC_ARM_HARDFLOAT
+#ifdef TPP_ARM_HARDFLOAT
         " Hard Float"
 #endif
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
         " Windows"
-#elif defined(TCC_TARGET_MACHO)
+#elif defined(TPP_TARGET_MACHO)
         " Darwin"
 #elif defined(__FreeBSD__) || defined(__FreeBSD_kernel__)
         " FreeBSD"
@@ -178,64 +178,64 @@ static void print_dirs(const char *msg, char **paths, int nb_paths)
         printf("  %s\n", paths[i]);
 }
 
-static void print_search_dirs(TCCState *s)
+static void print_search_dirs(TPPState *s)
 {
-    printf("install: %s\n", s->tcc_lib_path);
+    printf("install: %s\n", s->tpp_lib_path);
     /* print_dirs("programs", NULL, 0); */
     print_dirs("include", s->sysinclude_paths, s->nb_sysinclude_paths);
     print_dirs("libraries", s->library_paths, s->nb_library_paths);
-    printf("libtc++1:\n  %s/" TCC_LIBTCPP1 "\n", s->tcc_lib_path);
-#ifndef TCC_TARGET_PE
+    printf("libtc++1:\n  %s/" TPP_LIBTCPP1 "\n", s->tpp_lib_path);
+#ifndef TPP_TARGET_PE
     print_dirs("crt", s->crt_paths, s->nb_crt_paths);
     printf("elfinterp:\n  %s\n",  DEFAULT_ELFINTERP(s));
 #endif
 }
 
-static void set_environment(TCCState *s)
+static void set_environment(TPPState *s)
 {
     char * path;
 
     path = getenv("C_INCLUDE_PATH");
     if(path != NULL) {
-        tcc_add_sysinclude_path(s, path);
+        tpp_add_sysinclude_path(s, path);
     }
     path = getenv("CPATH");
     if(path != NULL) {
-        tcc_add_include_path(s, path);
+        tpp_add_include_path(s, path);
     }
     path = getenv("LIBRARY_PATH");
     if(path != NULL) {
-        tcc_add_library_path(s, path);
+        tpp_add_library_path(s, path);
     }
 }
 
-static char *default_outputfile(TCCState *s, const char *first_file)
+static char *default_outputfile(TPPState *s, const char *first_file)
 {
     char buf[1024];
     char *ext;
     const char *name = "a";
 
     if (first_file && strcmp(first_file, "-"))
-        name = tcc_basename(first_file);
+        name = tpp_basename(first_file);
     snprintf(buf, sizeof(buf), "%s", name);
-    ext = tcc_fileextension(buf);
-#ifdef TCC_TARGET_PE
-    if (s->output_type == TCC_OUTPUT_DLL)
+    ext = tpp_fileextension(buf);
+#ifdef TPP_TARGET_PE
+    if (s->output_type == TPP_OUTPUT_DLL)
         strcpy(ext, ".dll");
     else
-    if (s->output_type == TCC_OUTPUT_EXE)
+    if (s->output_type == TPP_OUTPUT_EXE)
         strcpy(ext, ".exe");
     else
 #endif
-    if (s->output_type == TCC_OUTPUT_OBJ && !s->option_r && *ext)
+    if (s->output_type == TPP_OUTPUT_OBJ && !s->option_r && *ext)
         strcpy(ext, ".o");
     else
         strcpy(buf, "a.out");
-    return tcc_strdup(buf);
+    return tpp_strdup(buf);
 }
 
 /* ------------------------------------------------------------------ */
-/* T++: persistent object-file cache (ccache-style).  Stock TCC has no
+/* T++: persistent object-file cache (ccache-style).  Stock T++ has no
    compile cache; T++ hashes the source and the driver arguments and on
    a hit copies the cached object instead of recompiling.  Disable with
    TPP_CACHE=0; override the location with TPP_CACHE=<dir>. */
@@ -311,7 +311,7 @@ static unsigned long long tpp_cache_key(const char *srcfile, int argc, char **ar
     char buf[16384];
     int i, len;
     /* compiler identity + every argument (not argv[0]: it is the path of
-       the tcc binary itself and may legitimately differ across runs) */
+       the t++ binary itself and may legitimately differ across runs) */
     h = tpp_fvnh(h, "TPPOBJ1", 8);
     for (i = 1; i < argc; ++i)
         h = tpp_fvnh(h, argv[i], (int)strlen(argv[i]) + 1);
@@ -384,7 +384,7 @@ static unsigned getclock_ms(void)
 
 int main(int argc0, char **argv0)
 {
-    TCCState *s;
+    TPPState *s;
     int ret, opt, n = 0, t = 0;
     unsigned start_time = 0;
     unsigned long long cache_key = 0;
@@ -395,7 +395,7 @@ int main(int argc0, char **argv0)
 
 redo:
     argc = argc0, argv = argv0;
-    s = tcc_new();
+    s = tpp_new();
     /* T++: when run from the build tree, use the directory of the
        executable as private lib dir if it contains libtc++1.a */
     {
@@ -414,15 +414,15 @@ redo:
             if (f) {
                 fclose(f);
                 tpp_dir[tpp_len] = 0;
-                tcc_set_lib_path(s, tpp_dir);
+                tpp_set_lib_path(s, tpp_dir);
                 /* also expose our own include/ dir (stddef.h, stdarg.h ...) */
                 strcpy(tpp_dir + tpp_len, "/include");
-                tcc_add_sysinclude_path(s, tpp_dir);
+                tpp_add_sysinclude_path(s, tpp_dir);
                 tpp_dir[tpp_len] = 0;
             }
         }
     }
-    opt = tcc_parse_args(s, &argc, &argv, 1);
+    opt = tpp_parse_args(s, &argc, &argv, 1);
 
     if ((n | t) == 0) {
         if (opt == OPT_HELP)
@@ -430,40 +430,40 @@ redo:
         if (opt == OPT_HELP2)
             return printf(help2), 1;
         if (opt == OPT_M32 || opt == OPT_M64)
-            tcc_tool_cross(s, argv, opt); /* never returns */
+            tpp_tool_cross(s, argv, opt); /* never returns */
         if (s->verbose)
             printf(version);
         if (opt == OPT_AR)
-            return tcc_tool_ar(s, argc, argv);
-#ifdef TCC_TARGET_PE
+            return tpp_tool_ar(s, argc, argv);
+#ifdef TPP_TARGET_PE
         if (opt == OPT_IMPDEF)
-            return tcc_tool_impdef(s, argc, argv);
+            return tpp_tool_impdef(s, argc, argv);
 #endif
         if (opt == OPT_V)
             return 0;
         if (opt == OPT_PRINT_DIRS) {
             /* initialize search dirs */
             set_environment(s);
-            tcc_set_output_type(s, TCC_OUTPUT_MEMORY);
+            tpp_set_output_type(s, TPP_OUTPUT_MEMORY);
             print_search_dirs(s);
             return 0;
         }
 
         n = s->nb_files;
         if (n == 0)
-            tcc_error("no input files\n");
+            tpp_error("no input files\n");
 
-        if (s->output_type == TCC_OUTPUT_PREPROCESS) {
+        if (s->output_type == TPP_OUTPUT_PREPROCESS) {
             if (s->outfile) {
                 ppfp = fopen(s->outfile, "w");
                 if (!ppfp)
-                    tcc_error("could not write '%s'", s->outfile);
+                    tpp_error("could not write '%s'", s->outfile);
             }
-        } else if (s->output_type == TCC_OUTPUT_OBJ && !s->option_r) {
+        } else if (s->output_type == TPP_OUTPUT_OBJ && !s->option_r) {
             if (s->nb_libraries)
-                tcc_error("cannot specify libraries with -c");
+                tpp_error("cannot specify libraries with -c");
             if (n > 1 && s->outfile)
-                tcc_error("cannot specify output file with -c many files");
+                tpp_error("cannot specify output file with -c many files");
             /* T++ object cache: single C/C++ source -> .o */
             if (n == 1 && !s->gen_deps
                 && tpp_cache_dir(cache_dir, sizeof cache_dir)) {
@@ -480,13 +480,13 @@ redo:
                 if (cache_key && tpp_cache_lookup(cache_dir, cache_key,
                         s->outfile ? s->outfile
                                    : default_outputfile(s, srcf))) {
-                    tcc_delete(s);
+                    tpp_delete(s);
                     return 0;
                 }
             }
         } else {
             if (s->option_pthread)
-                tcc_set_options(s, "-lpthread");
+                tpp_set_options(s, "-lpthread");
         }
 
         if (s->do_bench)
@@ -495,12 +495,12 @@ redo:
 
     set_environment(s);
     if (s->output_type == 0)
-        s->output_type = TCC_OUTPUT_EXE;
-    tcc_set_output_type(s, s->output_type);
+        s->output_type = TPP_OUTPUT_EXE;
+    tpp_set_output_type(s, s->output_type);
     s->ppfp = ppfp;
 
-    if ((s->output_type == TCC_OUTPUT_MEMORY
-      || s->output_type == TCC_OUTPUT_PREPROCESS) && (s->dflag & 16))
+    if ((s->output_type == TPP_OUTPUT_MEMORY
+      || s->output_type == TPP_OUTPUT_PREPROCESS) && (s->dflag & 16))
         s->dflag |= t ? 32 : 0, s->run_test = ++t, n = s->nb_files;
 
     /* compile or add each files or library */
@@ -509,36 +509,36 @@ redo:
         s->filetype = f->type;
         s->alacarte_link = f->alacarte;
         if (f->type == AFF_TYPE_LIB) {
-            if (tcc_add_library_err(s, f->name) < 0)
+            if (tpp_add_library_err(s, f->name) < 0)
                 ret = 1;
         } else {
             if (1 == s->verbose)
                 printf("-> %s\n", f->name);
             if (!first_file)
                 first_file = f->name;
-            if (tcc_add_file(s, f->name) < 0)
+            if (tpp_add_file(s, f->name) < 0)
                 ret = 1;
         }
         s->filetype = 0;
         s->alacarte_link = 1;
         if (--n == 0 || ret
-            || (s->output_type == TCC_OUTPUT_OBJ && !s->option_r))
+            || (s->output_type == TPP_OUTPUT_OBJ && !s->option_r))
             break;
     }
 
     if (s->run_test) {
         t = 0;
-    } else if (s->output_type == TCC_OUTPUT_PREPROCESS) {
+    } else if (s->output_type == TPP_OUTPUT_PREPROCESS) {
         ;
     } else if (0 == ret) {
-        if (s->output_type == TCC_OUTPUT_MEMORY) {
-#ifdef TCC_IS_NATIVE
-            ret = tcc_run(s, argc, argv);
+        if (s->output_type == TPP_OUTPUT_MEMORY) {
+#ifdef TPP_IS_NATIVE
+            ret = tpp_run(s, argc, argv);
 #endif
         } else {
             if (!s->outfile)
                 s->outfile = default_outputfile(s, first_file);
-            if (tcc_output_file(s, s->outfile))
+            if (tpp_output_file(s, s->outfile))
                 ret = 1;
             else {
                 if (cache_key)
@@ -550,8 +550,8 @@ redo:
     }
 
     if (s->do_bench && (n | t | ret) == 0)
-        tcc_print_stats(s, getclock_ms() - start_time);
-    tcc_delete(s);
+        tpp_print_stats(s, getclock_ms() - start_time);
+    tpp_delete(s);
     if (ret == 0 && n)
         goto redo; /* compile more files with -c */
     if (t)

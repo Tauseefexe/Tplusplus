@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # T++ Tier 2 Phase B1: operator overloading machinery + expression hooks
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ===================== helper block after tpp_ovl_finish =====================
 old = """/* the zero-argument constructor of a class, or NULL */
@@ -141,7 +141,7 @@ static void tpp_pre_call(TppOvl *ov, int nreal, int nb_extra, const char *ctx)
                     sa = sa->next;
             }
             if (sa)
-                tcc_error("too few arguments to %s", ctx);
+                tpp_error("too few arguments to %s", ctx);
         }
     } else {
         fn = (vtop - nb)->sym;
@@ -234,7 +234,7 @@ static int tpp_try_binop(int op)
     TppOvl *ov;
     int ntok;
     SValue rhs, lhs;
-    if (tcc_state->filetype != AFF_TYPE_CXX)
+    if (tpp_state->filetype != AFF_TYPE_CXX)
         return 0;
     lc = tpp_cls_of(&vtop[-1].type);
     rc = tpp_cls_of(&vtop->type);
@@ -288,7 +288,7 @@ static int tpp_try_unaryop(int op, int dummy)
     TppOvl *ov;
     int ntok;
     SValue lhs;
-    if (tcc_state->filetype != AFF_TYPE_CXX)
+    if (tpp_state->filetype != AFF_TYPE_CXX)
         return 0;
     c = tpp_cls_of(&vtop->type);
     if (!c)
@@ -338,7 +338,7 @@ static int tpp_try_compound(int t)
     TppOvl *ov;
     int ntok;
     SValue lhs, rhs;
-    if (tcc_state->filetype != AFF_TYPE_CXX)
+    if (tpp_state->filetype != AFF_TYPE_CXX)
         return 0;
     c = tpp_cls_of(&vtop->type);
     if (!c)
@@ -401,7 +401,7 @@ static int tpp_try_assign(void)
     TppOvl *ov;
     int ntok;
     SValue lhs, rhs;
-    if (tcc_state->filetype != AFF_TYPE_CXX)
+    if (tpp_state->filetype != AFF_TYPE_CXX)
         return 0;
     c = tpp_cls_of(&vtop[-1].type);
     if (!c)
@@ -459,7 +459,7 @@ static int tpp_try_subscript(void)
     Sym *c, *m;
     TppOvl *ov;
     SValue obj, idx;
-    if (tcc_state->filetype != AFF_TYPE_CXX)
+    if (tpp_state->filetype != AFF_TYPE_CXX)
         return 0;
     c = tpp_cls_of(&vtop->type);
     if (!c)
@@ -515,7 +515,7 @@ static int tpp_try_fncall(void)  /* operator()(args...) on a class object */
     SValue obj;
     int nreal = 0;
     TppOvl *ov;
-    if (tcc_state->filetype != AFF_TYPE_CXX)
+    if (tpp_state->filetype != AFF_TYPE_CXX)
         return 0;
     c = tpp_cls_of(&vtop->type);
     if (!c)
@@ -597,13 +597,13 @@ ST_FUNC void gen_op(int op)
 
 # ===================== gen_op hook =====================
 old = """    if (bt1 == VT_STRUCT || bt2 == VT_STRUCT) {
-        tcc_error("operation on a struct");
+        tpp_error("operation on a struct");
     } else if (bt1 == VT_FUNC || bt2 == VT_FUNC) {"""
 assert src.count(old) == 1
 src = src.replace(old, """    if (bt1 == VT_STRUCT || bt2 == VT_STRUCT) {
         if (tpp_try_binop(op))
             return;
-        tcc_error("operation on a struct");
+        tpp_error("operation on a struct");
     } else if (bt1 == VT_FUNC || bt2 == VT_FUNC) {""")
 
 # ===================== unary '-' hook =====================
@@ -726,5 +726,5 @@ src = src.replace(old, """        test_lvalue();
         }
         vstore();""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("PATCH T2-B1 applied")

@@ -2,7 +2,7 @@
 # T++ PATCH D: function overloading.
 # Overload sets keyed (class-or-NULL, name tok); only sets are mangled
 # with Itanium-style parameter codes; per-argument resolution at calls.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---------------------------------------------------------------- machinery
 old = "/* C++-style mangle: _ZN<len>Class<len>nameE ; ctor: _ZN<len>ClassC1E ;"
@@ -29,7 +29,7 @@ static TppOvl *tpp_ovl_get(Sym *cls, int name_tok)
         if (tpp_ovls[i]->cls == cls && tpp_ovls[i]->name_tok == name_tok)
             return tpp_ovls[i];
     {
-        TppOvl *ov = (TppOvl*)tcc_malloc(sizeof(TppOvl));
+        TppOvl *ov = (TppOvl*)tpp_malloc(sizeof(TppOvl));
         ov->cls = cls;
         ov->name_tok = name_tok;
         ov->nb = 0;
@@ -204,10 +204,10 @@ static Sym *tpp_ovl_add(TppOvl *ov, Sym *fn, CType *ftype)
         int b1 = ftype->ref->type.t & VT_BTYPE;
         int b2 = ov->fns[0]->type.ref->type.t & VT_BTYPE;
         if (b1 != b2)
-            tcc_error("T++ v1: overloaded functions must share a return type");
+            tpp_error("T++ v1: overloaded functions must share a return type");
     }
     if (ov->nb >= TPP_OVL_MAX)
-        tcc_error("T++ v1: too many overloads of '%s'",
+        tpp_error("T++ v1: too many overloads of '%s'",
                   get_tok_str(ov->name_tok, NULL));
     ov->fns[ov->nb++] = fn;
     if (ov->nb == 2) {
@@ -324,9 +324,9 @@ static Sym *tpp_ovl_resolve(TppOvl *ov, SValue *args, int nreal, const char *ctx
         }
     }
     if (best_i < 0)
-        tcc_error("no matching function for call to '%s'", ctx);
+        tpp_error("no matching function for call to '%s'", ctx);
     if (nbest > 1)
-        tcc_error("call to overloaded '%s' is ambiguous", ctx);
+        tpp_error("call to overloaded '%s' is ambiguous", ctx);
     return ov->fns[best_i];
 }
 
@@ -364,7 +364,7 @@ static Sym *tpp_ovl_finish(TppOvl *ov, int nreal, int *nb_args,
             sa = sa->next;
     }
     if (sa)
-        tcc_error("too few arguments to %s", ctx);
+        tpp_error("too few arguments to %s", ctx);
     return best;
 }
 
@@ -397,7 +397,7 @@ static Sym *tpp_ovl_free_sym(int v, CType *type, AttributeDef *ad, int r,
 {
     TppOvl *ov;
     Sym *s;
-    if (tcc_state->filetype != AFF_TYPE_CXX ||
+    if (tpp_state->filetype != AFF_TYPE_CXX ||
         (type->t & VT_BTYPE) != VT_FUNC)
         return is_def ? external_global_sym(v, type, 0)
                       : external_sym(v, type, r, ad);
@@ -485,10 +485,10 @@ src = src.replace(old, """    /* the mangled method is an ordinary global functi
         TppOvl *ov = tpp_ovl_get(cls, is_dtor ? -1 : (is_ctor ? 0 : name_v));
         if (tpp_ovl_find_sig(ov, &ftype)) {
             if (is_dtor)
-                tcc_error("destructor already defined");
+                tpp_error("destructor already defined");
             if (is_ctor)
-                tcc_error("constructor already defined");
-            tcc_error("member function already defined");
+                tpp_error("constructor already defined");
+            tpp_error("member function already defined");
         }
         if (ov->nb == 0) {
             fn = external_global_sym(mtok, &ftype, 0);
@@ -517,7 +517,7 @@ src = src.replace(old, """    /* the mangled method is an ordinary global functi
 old = """    if (is_ctor) {
         TppClass *reg = tpp_class_get(cls);
         if (reg->ctor && reg->ctor != fn)
-            tcc_error("constructor already defined");
+            tpp_error("constructor already defined");
         reg->ctor = fn;
     }"""
 assert src.count(old) == 1, "ctor bookkeeping"
@@ -570,7 +570,7 @@ old = """    ctor = reg->ctor;
 assert src.count(old) == 1, "default construct"
 src = src.replace(old, """    ctor = tpp_default_ctor(cls);
     if (!ctor && tpp_ovl_find(cls, 0))
-        tcc_error("no default constructor for '%s'", tpp_class_name(cls));
+        tpp_error("no default constructor for '%s'", tpp_class_name(cls));
     if (ctor) {
         vset(&obj->type, obj->r, obj->sc.c);""")
 
@@ -579,7 +579,7 @@ old = """        s = sym_find(t);
         if (tok == ':') {"""
 assert src.count(old) == 1, "tok_identifier"
 src = src.replace(old, """        s = sym_find(t);
-        if (!s && tcc_state->filetype == AFF_TYPE_CXX) {
+        if (!s && tpp_state->filetype == AFF_TYPE_CXX) {
             /* overload-set member was renamed (e.g. _Z1fi) */
             TppOvl *ovl_ = tpp_ovl_find(NULL, t);
             if (ovl_)
@@ -606,13 +606,13 @@ old = """            if (tok != ')') {
                     sa = sa->next;
             }
             if (sa)
-                tcc_error("too few arguments to function");
+                tpp_error("too few arguments to function");
             skip(')');
             gfunc_call(nb_args);"""
 assert src.count(old) == 1, "free call"
 src = src.replace(old, """            {
                 /* overload sets: resolve after the arguments are parsed */
-                TppOvl *ov = (tcc_state->filetype == AFF_TYPE_CXX && vtop->sym)
+                TppOvl *ov = (tpp_state->filetype == AFF_TYPE_CXX && vtop->sym)
                              ? tpp_ovl_by_member(vtop->sym) : NULL;
                 int defer = (ov && ov->nb >= 2);
                 int nfix = nb_args;
@@ -645,7 +645,7 @@ src = src.replace(old, """            {
                             sa = sa->next;
                     }
                     if (sa)
-                        tcc_error("too few arguments to function");
+                        tpp_error("too few arguments to function");
                 }
                 skip(')');
                 if (defer) {
@@ -675,13 +675,13 @@ old = """    sa = fn->type.ref->next->next; /* parameters after hidden 'this' */
             sa = sa->next;
     }
     if (sa)
-        tcc_error("too few arguments to method call");
+        tpp_error("too few arguments to method call");
     skip(')');
     gfunc_call(nb_args);"""
 assert src.count(old) == 1, "tpp_do_call"
 src = src.replace(old, """    sa = fn->type.ref->next->next; /* parameters after hidden 'this' */
     {
-        TppOvl *ov = (tcc_state->filetype == AFF_TYPE_CXX)
+        TppOvl *ov = (tpp_state->filetype == AFF_TYPE_CXX)
                      ? tpp_ovl_by_member(fn) : NULL;
         int defer = (ov && ov->nb >= 2);
         if (defer) {
@@ -717,7 +717,7 @@ src = src.replace(old, """    sa = fn->type.ref->next->next; /* parameters after
                     sa = sa->next;
             }
             if (sa)
-                tcc_error("too few arguments to method call");
+                tpp_error("too few arguments to method call");
         }
     }
     skip(')');
@@ -766,7 +766,7 @@ src = src.replace(old, """            Sym *sa = ctor->type.ref->next->next;
                 vtop->r2 = t.r2;
             }
             {
-                TppOvl *ov = (tcc_state->filetype == AFF_TYPE_CXX)
+                TppOvl *ov = (tpp_state->filetype == AFF_TYPE_CXX)
                              ? tpp_ovl_by_member(ctor) : NULL;
                 int defer = (ov && ov->nb >= 2);
                 if (defer) {
@@ -810,5 +810,5 @@ assert src.count(old) == 1, "decl0 decl"
 src = src.replace(old, """                        type.t |= VT_EXTERN;
                         sym = tpp_ovl_free_sym(v, &type, &ad, r, 0);""")
 
-open('tccgen.c', 'w').write(src)
+open('t++gen.c', 'w').write(src)
 print("PATCH D applied")

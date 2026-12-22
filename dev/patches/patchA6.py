@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # T++ PATCH A part 6: postfix static/vis checks; decl0 qualified defs.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 1) reset qualifier at type_decl entry ----
 old = "static CType *type_decl(CType *type, AttributeDef *ad, int *v, int td)\n{\n"
@@ -24,7 +24,7 @@ old = """\t    s = find_field(&vtop->type, tok);
                     tpp_do_call(fn);
                     continue;
                 }
-                tcc_error("field not found: %s",  get_tok_str(tok & ~SYM_FIELD, &tokc));
+                tpp_error("field not found: %s",  get_tok_str(tok & ~SYM_FIELD, &tokc));
             }"""
 assert src.count(old) == 1
 src = src.replace(old, """            {
@@ -43,7 +43,7 @@ src = src.replace(old, """            {
                     int vis = st->vis;
                     if (vis >= TPP_VIS_PRIVATE && cur_class_sym != cls0 &&
                         !(vis == TPP_VIS_PROTECTED && tpp_is_derived(cls0, cur_class_sym)))
-                        tcc_error("member '%s' is %s in '%s'",
+                        tpp_error("member '%s' is %s in '%s'",
                                   get_tok_str(tok, NULL),
                                   vis == TPP_VIS_PRIVATE ? "private" : "protected",
                                   tpp_class_name(cls0));
@@ -60,7 +60,7 @@ src = src.replace(old, """            {
                     if (fn->a.cppvis >= TPP_VIS_PRIVATE &&
                         cur_class_sym != owner &&
                         !(fn->a.cppvis == TPP_VIS_PROTECTED && tpp_is_derived(owner, cur_class_sym)))
-                        tcc_error("member '%s' is %s in '%s'",
+                        tpp_error("member '%s' is %s in '%s'",
                                   get_tok_str(tok, NULL),
                                   fn->a.cppvis == TPP_VIS_PRIVATE ? "private" : "protected",
                                   tpp_class_name(owner));
@@ -87,7 +87,7 @@ src = src.replace(old, """            {
                     tpp_do_call(fn);
                     continue;
                 }
-                tcc_error("field not found: %s",  get_tok_str(tok & ~SYM_FIELD, &tokc));
+                tpp_error("field not found: %s",  get_tok_str(tok & ~SYM_FIELD, &tokc));
             }""")
 
 # NOTE: in the static-method branch above we already consumed tok with next(),
@@ -96,7 +96,7 @@ old = """                if (fn) {
                     if (fn->a.cppvis >= TPP_VIS_PRIVATE &&
                         cur_class_sym != owner &&
                         !(fn->a.cppvis == TPP_VIS_PROTECTED && tpp_is_derived(owner, cur_class_sym)))
-                        tcc_error("member '%s' is %s in '%s'",
+                        tpp_error("member '%s' is %s in '%s'",
                                   get_tok_str(tok, NULL),
                                   fn->a.cppvis == TPP_VIS_PRIVATE ? "private" : "protected",
                                   tpp_class_name(owner));
@@ -119,7 +119,7 @@ src = src.replace(old, """                if (fn) {
                     if (fn->a.cppvis >= TPP_VIS_PRIVATE &&
                         cur_class_sym != owner &&
                         !(fn->a.cppvis == TPP_VIS_PROTECTED && tpp_is_derived(owner, cur_class_sym)))
-                        tcc_error("member '%s' is %s in '%s'",
+                        tpp_error("member '%s' is %s in '%s'",
                                   get_tok_str(tok, NULL),
                                   fn->a.cppvis == TPP_VIS_PRIVATE ? "private" : "protected",
                                   tpp_class_name(owner));
@@ -148,7 +148,7 @@ src = src.replace(old, """            type_decl(&type, &ad, &v, TYPE_DIRECT);
                 tpp_decl_qual_tok = 0;
                 qcls = tpp_class_by_name_tok(q);
                 if (!qcls)
-                    tcc_error("T++ v1: '%s' is not a class/struct", get_tok_str(q, NULL));
+                    tpp_error("T++ v1: '%s' is not a class/struct", get_tok_str(q, NULL));
                 if ((type.t & VT_BTYPE) == VT_FUNC) {
                     st = tpp_static_find(qcls, v);
                     if (st && st->is_method)
@@ -159,7 +159,7 @@ src = src.replace(old, """            type_decl(&type, &ad, &v, TYPE_DIRECT);
                 }
                 st = tpp_static_find(qcls, v);
                 if (!st)
-                    tcc_error("T++ v1: static member '%s' not declared in '%s'",
+                    tpp_error("T++ v1: static member '%s' not declared in '%s'",
                               get_tok_str(v, NULL), tpp_class_name(qcls));
                 v = tpp_mangled_tok_of(qcls, v, 0);
             }
@@ -173,5 +173,5 @@ src = src.replace(old, """    fn = external_global_sym(mtok, &ftype, 0);
     if (!fn->a.cppvis)
         fn->a.cppvis = vis_m;""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("A6 in")

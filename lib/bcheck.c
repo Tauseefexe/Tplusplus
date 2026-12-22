@@ -47,7 +47,7 @@
 /* #define BOUND_STATIC */
 
 /* use malloc hooks. Currently the code cannot be reliable if no hooks */
-#define CONFIG_TCC_MALLOC_HOOKS
+#define CONFIG_TPP_MALLOC_HOOKS
 #define HAVE_MEMALIGN
 
 #if defined(__FreeBSD__) \
@@ -58,13 +58,13 @@
  || defined(__dietlibc__) \
  || defined(_WIN32)
 //#warning Bound checking does not support malloc (etc.) in this environment.
-#undef CONFIG_TCC_MALLOC_HOOKS
+#undef CONFIG_TPP_MALLOC_HOOKS
 #undef HAVE_MEMALIGN
 #endif
 
 /* T++: glibc >= 2.34 removed the __malloc_hook family entirely */
 #if defined(__GLIBC__) && (__GLIBC__ > 2 || (__GLIBC__ == 2 && __GLIBC_MINOR__ >= 34))
-#undef CONFIG_TCC_MALLOC_HOOKS
+#undef CONFIG_TPP_MALLOC_HOOKS
 #endif
 
 #define BOUND_T1_BITS 13
@@ -114,16 +114,16 @@ static void libc_free(void *ptr);
 static void install_malloc_hooks(void);
 static void restore_malloc_hooks(void);
 
-#ifdef CONFIG_TCC_MALLOC_HOOKS
+#ifdef CONFIG_TPP_MALLOC_HOOKS
 static void *saved_malloc_hook;
 static void *saved_free_hook;
 static void *saved_realloc_hook;
 static void *saved_memalign_hook;
 #endif
 
-/* TCC definitions */
+/* T++ definitions */
 extern char __bounds_start; /* start of static bounds table */
-/* error message, just for TCC */
+/* error message, just for T++ */
 const char *__bound_error_msg;
 
 /* runtime error output */
@@ -249,11 +249,11 @@ BOUND_PTR_INDIR(16)
 
 #if defined(__GNUC__) && (__GNUC__ >= 6)
 /*
- * At least gcc 6.2 complains when __builtin_frame_address is used with
+ * At least g++ 6.2 complains when __builtin_frame_address is used with
  * nonzero argument.
  */
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wframe-address"
+#pragma G++ diagnostic push
+#pragma G++ diagnostic ignored "-Wframe-address"
 #endif
 
 /* return the frame pointer of the caller */
@@ -297,7 +297,7 @@ void FASTCALL __bound_local_delete(void *p1)
 }
 
 #if defined(__GNUC__) && (__GNUC__ >= 6)
-#pragma GCC diagnostic pop
+#pragma G++ diagnostic pop
 #endif
 
 static BoundEntry *__bound_new_page(void)
@@ -440,13 +440,13 @@ void __bound_init(void)
     size = BOUND_T23_SIZE;
     mark_invalid(start, size);
 
-#if defined(CONFIG_TCC_MALLOC_HOOKS)
+#if defined(CONFIG_TPP_MALLOC_HOOKS)
     /* malloc zone is also marked invalid. can only use that with
      * hooks because all libs should use the same malloc. The solution
-     * would be to build a new malloc for tcc.
+     * would be to build a new malloc for t++.
      *
      * usually heap (= malloc zone) comes right after bss, i.e. after _end, but
-     * not always - either if we are running from under `tcc -b -run`, or if
+     * not always - either if we are running from under `t++ -b -run`, or if
      * address space randomization is turned on(a), heap start will be separated
      * from bss end.
      *
@@ -456,7 +456,7 @@ void __bound_init(void)
      *     and sbrk(0) should be equal or very near to start_brk(b) (in case other
      *     constructors malloc something), or
      *
-     *   - if we are running from under `tcc -b -run`, sbrk(0) will return
+     *   - if we are running from under `t++ -b -run`, sbrk(0) will return
      *     start of heap portion which is under this program control, and not
      *     mark as invalid earlier allocated memory.
      *
@@ -739,7 +739,7 @@ static size_t get_region_size(void *p)
 
 static void install_malloc_hooks(void)
 {
-#ifdef CONFIG_TCC_MALLOC_HOOKS
+#ifdef CONFIG_TPP_MALLOC_HOOKS
     saved_malloc_hook = __malloc_hook;
     saved_free_hook = __free_hook;
     saved_realloc_hook = __realloc_hook;
@@ -755,7 +755,7 @@ static void install_malloc_hooks(void)
 
 static void restore_malloc_hooks(void)
 {
-#ifdef CONFIG_TCC_MALLOC_HOOKS
+#ifdef CONFIG_TPP_MALLOC_HOOKS
     __malloc_hook = saved_malloc_hook;
     __free_hook = saved_free_hook;
     __realloc_hook = saved_realloc_hook;
@@ -867,7 +867,7 @@ void *__bound_realloc(void *ptr, size_t size, const void *caller)
     }
 }
 
-#ifndef CONFIG_TCC_MALLOC_HOOKS
+#ifndef CONFIG_TPP_MALLOC_HOOKS
 void *__bound_calloc(size_t nmemb, size_t size)
 {
     void *ptr;

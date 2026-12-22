@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # T++ PATCH A part 2: class machinery (access specifiers, static members,
 # const methods, virtual parse, destructors, qualified lookup, vis checks)
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 1) tpp_mangle: kind 0=method 1=ctor 2=dtor ----
 old = """/* C++-style mangle: _ZN<len>Class<len>nameE ; ctor: _ZN<len>ClassC1E */
@@ -132,7 +132,7 @@ static TppStatic *tpp_static_add(Sym *cls, int name, CType *type, int vis,
 {
     TppStatic *p = tpp_static_find(cls, name);
     if (!p) {
-        p = (TppStatic*)tcc_mallocz(sizeof(TppStatic));
+        p = (TppStatic*)tpp_mallocz(sizeof(TppStatic));
         p->cls = cls;
         p->name = name;
         p->type = *type;
@@ -188,7 +188,7 @@ static void tpp_check_vis(Sym *member, Sym *owner, const char *what)
         return;
     if (vis == TPP_VIS_PROTECTED && tpp_is_derived(owner, cur_class_sym))
         return;
-    tcc_error("%s '%s' is %s in '%s'", what,
+    tpp_error("%s '%s' is %s in '%s'", what,
               get_tok_str(member->v & ~(SYM_FIELD|SYM_STRUCT), NULL),
               vis == TPP_VIS_PRIVATE ? "private" : "protected",
               tpp_class_name(owner));
@@ -203,5 +203,5 @@ static Sym *tpp_class_by_name_tok(int name_tok)
     return NULL;
 }""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("A2 core support in")

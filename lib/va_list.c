@@ -1,4 +1,4 @@
-/* va_list.c - tinycc support for va_list on X86_64 */
+/* va_list.c - tiny++ support for va_list on X86_64 */
 
 #if defined __x86_64__
 
@@ -11,7 +11,7 @@ enum __va_arg_type {
     __va_gen_reg, __va_float_reg, __va_stack
 };
 
-/* GCC compatible definition of va_list. */
+/* G++ compatible definition of va_list. */
 typedef struct {
     unsigned int gp_offset;
     unsigned int fp_offset;

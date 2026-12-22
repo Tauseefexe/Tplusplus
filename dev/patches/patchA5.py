@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # T++ PATCH A part 5: qualified lookup in expressions, static access,
 # decl0 qualified definitions (out-of-class methods + static member data).
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 0) tpp_find_field2 helper: add near tpp_find_method2 ----
 old = """static Sym *tpp_find_method(Sym *cls, int name_tok)
@@ -79,28 +79,28 @@ src = src.replace(old, """    default:
                     int vis = st->vis;
                     if (vis >= TPP_VIS_PRIVATE && cur_class_sym != qcls &&
                         !(vis == TPP_VIS_PROTECTED && tpp_is_derived(qcls, cur_class_sym)))
-                        tcc_error("member '%s' is %s in '%s'",
+                        tpp_error("member '%s' is %s in '%s'",
                                   get_tok_str(t, NULL),
                                   vis == TPP_VIS_PRIVATE ? "private" : "protected",
                                   tpp_class_name(qcls));
                     s = st->is_method ? st->sym : tpp_static_sym(st);
                     if (!s)
-                        tcc_error("static member '%s' used before definition",
+                        tpp_error("static member '%s' used before definition",
                                   get_tok_str(t, NULL));
                 } else {
                     Sym *owner;
                     s = tpp_find_method2(qcls, t, &owner);
                     if (s)
-                        tcc_error("T++ v1: unbound member function pointers ('%s') not supported",
+                        tpp_error("T++ v1: unbound member function pointers ('%s') not supported",
                                   get_tok_str(t, NULL));
-                    tcc_error("no member '%s' in '%s'",
+                    tpp_error("no member '%s' in '%s'",
                               get_tok_str(t, NULL), tpp_class_name(qcls));
                 }
             } else {
                 /* enum scope: `E::x` behaves like plain `x` */
                 s = sym_find(t);
                 if (!s)
-                    tcc_error("'%s' undeclared", get_tok_str(t, NULL));
+                    tpp_error("'%s' undeclared", get_tok_str(t, NULL));
             }
             tpp_global_only = 0;
         }
@@ -149,5 +149,5 @@ src = src.replace(old, """                vtop->type = f->type;
         }
         tpp_global_only = 0;""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("A5 part 1 in")

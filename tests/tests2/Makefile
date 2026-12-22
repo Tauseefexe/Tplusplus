@@ -23,7 +23,7 @@ endif
 ifeq (,$(filter i386 x86_64,$(ARCH)))
  SKIP += 85_asm-outside-function.test
 endif
-ifeq (-$(findstring gcc,$(CC))-,--)
+ifeq (-$(findstring g++,$(PP))-,--)
  SKIP += $(patsubst %.expect,%.test,$(GEN-ALWAYS))
 endif
 ifeq (-$(CONFIG_WIN32)-$(CONFIG_i386)$(CONFIG_arm)-,--yes-)
@@ -67,8 +67,8 @@ all test tests2.all: $(filter-out $(SKIP),$(TESTS)) ;
 	@echo Test: $*...
 	@$(if $(NORUN),$(T1),$(T2)) $(if $(NODIFF),,$(T3))
 
-T1 = $(TCC) $(FLAGS) $< -o a.exe && ./a.exe $(ARGS)
-T2 = $(TCC) $(FLAGS) -run $< $(ARGS)
+T1 = $(T++) $(FLAGS) $< -o a.exe && ./a.exe $(ARGS)
+T2 = $(T++) $(FLAGS) -run $< $(ARGS)
 T3 = $(FILTER) >$*.output 2>&1 || true \
      && diff -Nbu $(filter %.expect,$^) $*.output \
      && rm -f $*.output $(filter $*.expect,$(GEN-ALWAYS))
@@ -77,7 +77,7 @@ T3 = $(FILTER) >$*.output 2>&1 || true \
 tests2.%+:
 	@$(MAKE) $(call F2,$(call F1,$*)) --no-print-directory
 
-# just run tcc to see the output, e.g. "make tests2.37-"
+# just run t++ to see the output, e.g. "make tests2.37-"
 tests2.%-:
 	@$(MAKE) $(call F1,$*) NODIFF=true --no-print-directory
 
@@ -88,18 +88,18 @@ tests2.%:
 F1 = $(or $(filter $1_%,$(TESTS)),$1_???.test)
 F2 = $1 UPDATE="$(patsubst %.test,%.expect,$1)"
 
-# automatically generate .expect files with gcc:
+# automatically generate .expect files with g++:
 %.expect :
 	@echo Generating: $@
 	@$(call GEN,$(SRC)/$*.c) $(FILTER) >$@ 2>&1
 	@rm -f *.exe *.obj *.pdb
 
-# using TCC for .expect if -dt in FLAGS
-GEN = $(if $(filter -dt,$(FLAGS)),$(GEN-TCC),$(GEN-CC))
-GEN-CC = $(CC) -w -std=gnu99 $(FLAGS) $1 -o a.exe && ./a.exe $(ARGS)
-GEN-TCC = $(TCC) $(FLAGS) -run $1 $(ARGS)
-GEN-MSC = $(MS-CC) $1 && ./$(basename $@).exe
-MS-CC = cl
+# using T++ for .expect if -dt in FLAGS
+GEN = $(if $(filter -dt,$(FLAGS)),$(GEN-T++),$(GEN-++))
+GEN-++ = $(PP) -x c -w -std=gnu99 $(FLAGS) $1 -o a.exe && ./a.exe $(ARGS)
+GEN-T++ = $(T++) $(FLAGS) -run $1 $(ARGS)
+GEN-MSC = $(MS-++) $1 && ./$(basename $@).exe
+MS-++ = cl
 
 # tell make not to delete
 .PRECIOUS: %.expect

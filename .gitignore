@@ -16,9 +16,9 @@
 gmon.out
 .gdb_history
 a.out
-tcc_g
-tcc
-*-tcc
+/t++_g
+/t++
+*-t++
 libtc++*.def
 
 config*.h
@@ -27,10 +27,10 @@ config.texi
 conftest*
 tags
 TAGS
-tcc.1
-tcc.pod
-tcc-doc.html
-tcc-doc.info
+t++.1
+t++.pod
+t++-doc.html
+t++-doc.info
 
 win32/doc
 win32/libtc++
@@ -41,16 +41,16 @@ win32/include/stdarg.h
 win32/include/stdbool.h
 win32/include/stddef.h
 win32/include/varargs.h
-win32/include/tcclib.h
+win32/include/t++lib.h
 
-tests/tcctest[1234]
-tests/tcctest.gcc
+tests/t++test[1234]
+tests/t++test.g++
 tests/*.out*
 tests/*.ref
 tests/*.txt
-tests/*.gcc
-tests/*-cc*
-tests/*-tcc*
+tests/*.g++
+tests/*-++*
+tests/*-t++*
 tests/libtc++_test
 tests/asm-c-connect
 tests/asm-c-connect-sep

@@ -1,5 +1,5 @@
 /*
- *  i386 specific functions for TCC assembler
+ *  i386 specific functions for T++ assembler
  *
  *  Copyright (c) 2001, 2002 Fabrice Bellard
  *  Copyright (c) 2009 Frédéric Feret (x86_64 support)
@@ -19,7 +19,7 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-#include "tcc.h"
+#include "t++.h"
 
 #define MAX_OPERANDS 3
 
@@ -43,7 +43,7 @@
 
 #define OPC_0F        0x100 /* Is secondary map (0x0f prefix) */
 #define OPC_48        0x200 /* Always has REX prefix */
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 # define OPC_WLQ     0x1000  /* accepts w, l, q or no suffix */
 # define OPC_BWLQ    (OPC_B | OPC_WLQ) /* accepts b, w, l, q or no suffix */
 # define OPC_WLX     OPC_WLQ
@@ -61,7 +61,7 @@ enum {
     OPT_REG8=0, /* warning: value is hardcoded from TOK_ASM_xxx */
     OPT_REG16,  /* warning: value is hardcoded from TOK_ASM_xxx */
     OPT_REG32,  /* warning: value is hardcoded from TOK_ASM_xxx */
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     OPT_REG64,  /* warning: value is hardcoded from TOK_ASM_xxx */
 #endif
     OPT_MMX,    /* warning: value is hardcoded from TOK_ASM_xxx */
@@ -71,7 +71,7 @@ enum {
     OPT_DB,     /* warning: value is hardcoded from TOK_ASM_xxx */
     OPT_SEG,
     OPT_ST,
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     OPT_REG8_LOW, /* %spl,%bpl,%sil,%dil, encoded like ah,ch,dh,bh, but
 		     with REX prefix, not used in insn templates */
 #endif
@@ -79,7 +79,7 @@ enum {
     OPT_IM8S,
     OPT_IM16,
     OPT_IM32,
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     OPT_IM64,
 #endif
     OPT_EAX,    /* %al, %ax, %eax or %rax register */
@@ -121,7 +121,7 @@ enum {
 #define OP_DX     (1 << OPT_DX)
 #define OP_ADDR   (1 << OPT_ADDR)
 #define OP_INDIR  (1 << OPT_INDIR)
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 # define OP_REG64 (1 << OPT_REG64)
 # define OP_REG8_LOW (1 << OPT_REG8_LOW)
 # define OP_IM64  (1 << OPT_IM64)
@@ -136,7 +136,7 @@ enum {
 #define OP_EA     0x40000000
 #define OP_REG    (OP_REG8 | OP_REG16 | OP_REG32 | OP_REG64)
 
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 # define TREG_XAX   TREG_RAX
 # define TREG_XCX   TREG_RCX
 # define TREG_XDX   TREG_RDX
@@ -167,7 +167,7 @@ static const uint8_t reg_to_size[9] = {
     [OP_REG8] = 0,
     [OP_REG16] = 1,
     [OP_REG32] = 2,
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     [OP_REG64] = 3,
 #endif
 */
@@ -229,7 +229,7 @@ static const ASMInstr asm_instrs[] = {
 #define DEF_ASM_OP1(name, opcode, group, instr_type, op0) { TOK_ASM_ ## name, O(opcode), T(opcode, instr_type, group), 1, { op0 }},
 #define DEF_ASM_OP2(name, opcode, group, instr_type, op0, op1) { TOK_ASM_ ## name, O(opcode), T(opcode, instr_type, group), 2, { op0, op1 }},
 #define DEF_ASM_OP3(name, opcode, group, instr_type, op0, op1, op2) { TOK_ASM_ ## name, O(opcode), T(opcode, instr_type, group), 3, { op0, op1, op2 }},
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 # include "x86_64-asm.h"
 #else
 # include "i386-asm.h"
@@ -245,14 +245,14 @@ static const uint16_t op0_codes[] = {
 #define DEF_ASM_OP1(name, opcode, group, instr_type, op0)
 #define DEF_ASM_OP2(name, opcode, group, instr_type, op0, op1)
 #define DEF_ASM_OP3(name, opcode, group, instr_type, op0, op1, op2)
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 # include "x86_64-asm.h"
 #else
 # include "i386-asm.h"
 #endif
 };
 
-static inline int get_reg_shift(TCCState *s1)
+static inline int get_reg_shift(TPPState *s1)
 {
     int shift, v;
     v = asm_int_expr(s1);
@@ -277,7 +277,7 @@ static inline int get_reg_shift(TCCState *s1)
     return shift;
 }
 
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 static int asm_parse_numeric_reg(int t, unsigned int *type)
 {
     int reg = -1;
@@ -327,7 +327,7 @@ static int asm_parse_reg(unsigned int *type)
     if (tok >= TOK_ASM_eax && tok <= TOK_ASM_edi) {
         reg = tok - TOK_ASM_eax;
 	*type = OP_REG32;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     } else if (tok >= TOK_ASM_rax && tok <= TOK_ASM_rdi) {
         reg = tok - TOK_ASM_rax;
 	*type = OP_REG64;
@@ -346,7 +346,7 @@ static int asm_parse_reg(unsigned int *type)
     return reg;
 }
 
-static void parse_operand(TCCState *s1, Operand *op)
+static void parse_operand(TPPState *s1, Operand *op)
 {
     ExprValue e;
     int reg, indir;
@@ -395,7 +395,7 @@ static void parse_operand(TCCState *s1, Operand *op)
             if (op->reg == 0)
                 op->type |= OP_ST0;
             goto no_skip;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 	} else if (tok >= TOK_ASM_spl && tok <= TOK_ASM_dil) {
 	    op->type = OP_REG8 | OP_REG8_LOW;
 	    op->reg = 4 + tok - TOK_ASM_spl;
@@ -404,7 +404,7 @@ static void parse_operand(TCCState *s1, Operand *op)
 #endif
         } else {
         reg_error:
-            tcc_error("unknown register %%%s", get_tok_str(tok, &tokc));
+            tpp_error("unknown register %%%s", get_tok_str(tok, &tokc));
         }
         next();
     no_skip: ;
@@ -421,7 +421,7 @@ static void parse_operand(TCCState *s1, Operand *op)
                 op->type |= OP_IM8S;
             if (op->e.v == (uint16_t)op->e.v)
                 op->type |= OP_IM16;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
             if (op->e.v != (int32_t)op->e.v && op->e.v != (uint32_t)op->e.v)
                 op->type = OP_IM64;
 #endif
@@ -489,7 +489,7 @@ ST_FUNC void gen_expr32(ExprValue *pe)
 	gen_addr32(pe->sym ? VT_SYM : 0, pe->sym, pe->v);
 }
 
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 ST_FUNC void gen_expr64(ExprValue *pe)
 {
     gen_addr64(pe->sym ? VT_SYM : 0, pe->sym, pe->v);
@@ -525,14 +525,14 @@ static inline int asm_modrm(int reg, Operand *op)
         g(0xc0 + (reg << 3) + op->reg);
     } else if (op->reg == -1 && op->reg2 == -1) {
         /* displacement only */
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 	g(0x04 + (reg << 3));
 	g(0x25);
 #else
 	g(0x05 + (reg << 3));
 #endif
 	gen_expr32(&op->e);
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     } else if (op->reg == -2) {
         ExprValue *pe = &op->e;
         g(0x05 + (reg << 3));
@@ -574,7 +574,7 @@ static inline int asm_modrm(int reg, Operand *op)
     return 0;
 }
 
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 #define REX_W 0x48
 #define REX_R 0x44
 #define REX_X 0x42
@@ -630,7 +630,7 @@ static void asm_rex(int width64, Operand *ops, int nb_ops, int *op_type,
   }
   if (rex) {
       if (saw_high_8bit)
-	  tcc_error("can't encode register %%%ch when REX prefix is required",
+	  tpp_error("can't encode register %%%ch when REX prefix is required",
 		    "acdb"[saw_high_8bit-4]);
       g(rex);
   }
@@ -676,7 +676,7 @@ static void maybe_print_stats (void)
     }
 }
 
-ST_FUNC void asm_opcode(TCCState *s1, int opcode)
+ST_FUNC void asm_opcode(TPPState *s1, int opcode)
 {
     const ASMInstr *pa;
     int i, modrm_index, modreg_index, reg, v, op1, seg_prefix, pc;
@@ -686,7 +686,7 @@ ST_FUNC void asm_opcode(TCCState *s1, int opcode)
     int alltypes;   /* OR of all operand types */
     int autosize;
     int p66;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     int rex64;
 #endif
 
@@ -705,17 +705,17 @@ ST_FUNC void asm_opcode(TCCState *s1, int opcode)
         if (tok == ';' || tok == TOK_LINEFEED)
             break;
         if (nb_ops >= MAX_OPERANDS) {
-            tcc_error("incorrect number of operands");
+            tpp_error("incorrect number of operands");
         }
         parse_operand(s1, pop);
         if (tok == ':') {
            if (pop->type != OP_SEG || seg_prefix)
-               tcc_error("incorrect prefix");
+               tpp_error("incorrect prefix");
            seg_prefix = segment_prefixes[pop->reg];
            next();
            parse_operand(s1, pop);
            if (!(pop->type & OP_EA)) {
-               tcc_error("segment prefix must be followed by memory reference");
+               tpp_error("segment prefix must be followed by memory reference");
            }
         }
         pop++;
@@ -764,7 +764,7 @@ again:
 	    if (pa->instr_type & OPC_WLX)
 	        s = NBWLX - 1;
         } else if (pa->instr_type & OPC_B) {
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 	    /* Some instructions don't have the full size but only
 	       bwl form.  insb e.g. */
 	    if ((pa->instr_type & OPC_WLQ) != OPC_WLQ
@@ -784,7 +784,7 @@ again:
         }
         if (pa->nb_ops != nb_ops)
             continue;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 	/* Special case for moves.  Selecting the IM64->REG64 form
 	   should only be done if we really have an >32bit imm64, and that
 	   is hardcoded.  Ignore it here.  */
@@ -843,7 +843,7 @@ again:
             g(b);
             return;
         } else if (opcode <= TOK_ASM_alllast) {
-            tcc_error("bad operand with opcode '%s'",
+            tpp_error("bad operand with opcode '%s'",
                   get_tok_str(opcode, NULL));
         } else {
 	    /* Special case for cmovcc, we accept size suffixes but ignore
@@ -855,12 +855,12 @@ again:
 		opcode = tok_alloc(ts->str, ts->len-1)->tok;
 		goto again;
 	    }
-            tcc_error("unknown opcode '%s'", ts->str);
+            tpp_error("unknown opcode '%s'", ts->str);
         }
     }
     /* if the size is unknown, then evaluate it (OPC_B or OPC_WL case) */
     autosize = NBWLX-1;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     /* XXX the autosize should rather be zero, to not have to adjust this
        all the time.  */
     if ((pa->instr_type & OPC_BWLQ) == OPC_B)
@@ -883,11 +883,11 @@ again:
 		     (ops[0].type & OP_EA))
 	        s = NBWLX - 2;
             else
-                tcc_error("cannot infer opcode suffix");
+                tpp_error("cannot infer opcode suffix");
         }
     }
 
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     /* Generate addr32 prefix if needed */
     for(i = 0; i < nb_ops; i++) {
         if (ops[i].type & OP_EA32) {
@@ -911,7 +911,7 @@ again:
     }
     if (p66)
         g(0x66);
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     rex64 = 0;
     if (pa->instr_type & OPC_48)
         rex64 = 1;
@@ -995,7 +995,7 @@ again:
                 goto modrm_found;
         }
 #ifdef ASM_DEBUG
-        tcc_error("bad op table");
+        tpp_error("bad op table");
 #endif
     modrm_found:
         modrm_index = i;
@@ -1010,7 +1010,7 @@ again:
             }
         }
     }
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     asm_rex (rex64, ops, nb_ops, op_type, modreg_index, modrm_index);
 #endif
 
@@ -1050,7 +1050,7 @@ again:
 	    else if (v == 0x70) /* jcc */
 	        v += 0x0f10;
 	    else
-	        tcc_error("invalid displacement");
+	        tpp_error("invalid displacement");
         }
     }
     if (OPCT_IS(pa->instr_type, OPC_TEST))
@@ -1085,13 +1085,13 @@ again:
     }
 
     /* emit constants */
-#ifndef TCC_TARGET_X86_64
+#ifndef TPP_TARGET_X86_64
     if (!(pa->instr_type & OPC_0F)
 	&& (pa->opcode == 0x9a || pa->opcode == 0xea)) {
         /* ljmp or lcall kludge */
 	gen_expr32(&ops[1].e);
         if (ops[0].e.sym)
-            tcc_error("cannot relocate");
+            tpp_error("cannot relocate");
         gen_le16(ops[0].e.v);
         return;
     }
@@ -1113,13 +1113,13 @@ again:
             }
 
             if ((v & (OP_IM8 | OP_IM8S | OP_IM16)) && ops[i].e.sym)
-                tcc_error("cannot relocate");
+                tpp_error("cannot relocate");
 
             if (v & (OP_IM8 | OP_IM8S)) {
                 g(ops[i].e.v);
             } else if (v & OP_IM16) {
                 gen_le16(ops[i].e.v);
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
             } else if (v & OP_IM64) {
                 gen_expr64(&ops[i].e);
 #endif
@@ -1179,7 +1179,7 @@ static inline int constraint_priority(const char *str)
             pr = 4;
             break;
         default:
-            tcc_error("unknown constraint '%c'", c);
+            tpp_error("unknown constraint '%c'", c);
             pr = 0;
         }
         if (pr > priority)
@@ -1209,7 +1209,7 @@ ST_FUNC int asm_parse_regvar (int t)
     t = tok_alloc(s+1, strlen(s)-1)->tok;
     unget_tok(t);
     unget_tok('%');
-    parse_operand(tcc_state, &op);
+    parse_operand(tpp_state, &op);
     /* Accept only integer regs for now.  */
     if (op.type & OP_REG)
         return op.reg;
@@ -1252,11 +1252,11 @@ ST_FUNC void asm_compute_constraints(ASMOperand *operands,
             /* this is a reference to another constraint */
             k = find_constraint(operands, nb_operands, str, NULL);
             if ((unsigned)k >= i || i < nb_outputs)
-                tcc_error("invalid reference in constraint %d ('%s')",
+                tpp_error("invalid reference in constraint %d ('%s')",
                       i, str);
             op->ref_index = k;
             if (operands[k].input_index >= 0)
-                tcc_error("cannot reference twice the same operand");
+                tpp_error("cannot reference twice the same operand");
             operands[k].input_index = i;
             op->priority = 5;
 	} else if ((op->vt->r & VT_VALMASK) == VT_LOCAL
@@ -1313,7 +1313,7 @@ ST_FUNC void asm_compute_constraints(ASMOperand *operands,
         }
 	if (op->reg >= 0) {
 	    if (is_reg_allocated(op->reg))
-	        tcc_error("asm regvar requests register that's taken already");
+	        tpp_error("asm regvar requests register that's taken already");
 	    reg = op->reg;
 	    goto reg_found;
 	}
@@ -1327,7 +1327,7 @@ ST_FUNC void asm_compute_constraints(ASMOperand *operands,
             /* FALL THRU */
         case '&':
             if (j >= nb_outputs)
-                tcc_error("'%c' modifier can only be applied to outputs", c);
+                tpp_error("'%c' modifier can only be applied to outputs", c);
             reg_mask = REG_IN_MASK | REG_OUT_MASK;
             goto try_next;
         case 'A':
@@ -1421,7 +1421,7 @@ ST_FUNC void asm_compute_constraints(ASMOperand *operands,
             }
             break;
         default:
-            tcc_error("asm constraint %d ('%s') could not be satisfied",
+            tpp_error("asm constraint %d ('%s') could not be satisfied",
                   j, op->constraint);
             break;
         }
@@ -1444,7 +1444,7 @@ ST_FUNC void asm_compute_constraints(ASMOperand *operands,
                 if (!(regs_allocated[reg] & REG_OUT_MASK))
                     goto reg_found2;
             }
-            tcc_error("could not find free output register for reloading");
+            tpp_error("could not find free output register for reloading");
         reg_found2:
             *pout_reg = reg;
             break;
@@ -1500,12 +1500,12 @@ ST_FUNC void subst_asm_operand(CString *add_str,
         snprintf(buf, sizeof(buf), "%d", (int)sv->c.i);
         cstr_cat(add_str, buf, -1);
     no_offset:;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
         if (r & VT_LVAL)
             cstr_cat(add_str, "(%rip)", -1);
 #endif
     } else if ((r & VT_VALMASK) == VT_LOCAL) {
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
         snprintf(buf, sizeof(buf), "%d(%%rbp)", (int)sv->c.i);
 #else
         snprintf(buf, sizeof(buf), "%d(%%ebp)", (int)sv->c.i);
@@ -1514,9 +1514,9 @@ ST_FUNC void subst_asm_operand(CString *add_str,
     } else if (r & VT_LVAL) {
         reg = r & VT_VALMASK;
         if (reg >= VT_CONST)
-            tcc_error("internal compiler error");
+            tpp_error("internal compiler error");
         snprintf(buf, sizeof(buf), "(%%%s)",
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
                  get_tok_str(TOK_ASM_rax + reg, NULL)
 #else
                  get_tok_str(TOK_ASM_eax + reg, NULL)
@@ -1527,7 +1527,7 @@ ST_FUNC void subst_asm_operand(CString *add_str,
         /* register case */
         reg = r & VT_VALMASK;
         if (reg >= VT_CONST)
-            tcc_error("internal compiler error");
+            tpp_error("internal compiler error");
 
         /* choose register operand size */
         if ((sv->type.t & VT_BTYPE) == VT_BYTE ||
@@ -1535,7 +1535,7 @@ ST_FUNC void subst_asm_operand(CString *add_str,
             size = 1;
         else if ((sv->type.t & VT_BTYPE) == VT_SHORT)
             size = 2;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
         else if ((sv->type.t & VT_BTYPE) == VT_LLONG ||
 		 (sv->type.t & VT_BTYPE) == VT_PTR)
             size = 8;
@@ -1547,17 +1547,17 @@ ST_FUNC void subst_asm_operand(CString *add_str,
 
         if (modifier == 'b') {
             if (reg >= 4)
-                tcc_error("cannot use byte register");
+                tpp_error("cannot use byte register");
             size = 1;
         } else if (modifier == 'h') {
             if (reg >= 4)
-                tcc_error("cannot use byte register");
+                tpp_error("cannot use byte register");
             size = -1;
         } else if (modifier == 'w') {
             size = 2;
         } else if (modifier == 'k') {
             size = 4;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
         } else if (modifier == 'q') {
             size = 8;
 #endif
@@ -1576,7 +1576,7 @@ ST_FUNC void subst_asm_operand(CString *add_str,
         default:
             reg = TOK_ASM_eax + reg;
             break;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
         case 8:
             reg = TOK_ASM_rax + reg;
             break;
@@ -1599,8 +1599,8 @@ ST_FUNC void asm_gen_code(ASMOperand *operands, int nb_operands,
 
     /* Strictly speaking %Xbp and %Xsp should be included in the
        call-preserved registers, but currently it doesn't matter.  */
-#ifdef TCC_TARGET_X86_64
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_X86_64
+#ifdef TPP_TARGET_PE
     static uint8_t reg_saved[] = { 3, 6, 7, 12, 13, 14, 15 };
 #else
     static uint8_t reg_saved[] = { 3, 12, 13, 14, 15 };
@@ -1696,7 +1696,7 @@ ST_FUNC void asm_clobber(uint8_t *clobber_regs, const char *str)
 {
     int reg;
     TokenSym *ts;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     unsigned int type;
 #endif
 
@@ -1710,14 +1710,14 @@ ST_FUNC void asm_clobber(uint8_t *clobber_regs, const char *str)
         reg -= TOK_ASM_eax;
     } else if (reg >= TOK_ASM_ax && reg <= TOK_ASM_di) {
         reg -= TOK_ASM_ax;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     } else if (reg >= TOK_ASM_rax && reg <= TOK_ASM_rdi) {
         reg -= TOK_ASM_rax;
     } else if ((reg = asm_parse_numeric_reg(reg, &type)) >= 0) {
 	;
 #endif
     } else {
-        tcc_error("invalid clobber register '%s'", str);
+        tpp_error("invalid clobber register '%s'", str);
     }
     clobber_regs[reg] = 1;
 }

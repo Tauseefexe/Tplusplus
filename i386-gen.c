@@ -1,5 +1,5 @@
 /*
- *  X86 code generator for TCC
+ *  X86 code generator for T++
  * 
  *  Copyright (c) 2001-2004 Fabrice Bellard
  *  T++ modifications Copyright (c) 2026 Tauseef Ahmad Umar
@@ -24,7 +24,7 @@
 /* number of available registers */
 #define NB_REGS         5
 #define NB_ASM_REGS     8
-#define CONFIG_TCC_ASM
+#define CONFIG_TPP_ASM
 
 /* a register can belong to several classes. The classes must be
    sorted from more general to more precise (see gv2() code which does
@@ -75,7 +75,7 @@ enum {
 /******************************************************/
 #else /* ! TARGET_DEFS_ONLY */
 /******************************************************/
-#include "tcc.h"
+#include "t++.h"
 
 /* define to 1/0 to [not] have EBX as 4th register */
 #define USE_EBX 0
@@ -90,7 +90,7 @@ ST_DATA const int reg_classes[NB_REGS] = {
 
 static unsigned long func_sub_sp_offset;
 static int func_ret_sub;
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
 static addr_t func_bound_offset;
 static unsigned long func_bound_ind;
 #endif
@@ -205,7 +205,7 @@ ST_FUNC void load(int r, SValue *sv)
     int v, t, ft, fc, fr;
     SValue v1;
 
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     SValue v2;
     sv = pe_getimport(sv, &v2);
 #endif
@@ -283,7 +283,7 @@ ST_FUNC void store(int r, SValue *v)
 {
     int fr, bt, ft, fc;
 
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     SValue v2;
     v = pe_getimport(v, &v2);
 #endif
@@ -331,7 +331,7 @@ static void gadd_sp(int val)
     }
 }
 
-#if defined CONFIG_TCC_BCHECK || defined TCC_TARGET_PE
+#if defined CONFIG_TPP_BCHECK || defined TPP_TARGET_PE
 static void gen_static_call(int v)
 {
     Sym *sym;
@@ -359,7 +359,7 @@ static void gcall_or_jmp(int is_jmp)
     if (!is_jmp) {
         int rt;
         /* extend the return value to the whole register if necessary
-           visual studio and gcc do not always set the whole eax register
+           visual studio and g++ do not always set the whole eax register
            when assigning the return value of a function  */
         rt = vtop->type.ref->type.t;
         switch (rt & VT_BTYPE) {
@@ -392,7 +392,7 @@ static uint8_t fastcallw_regs[2] = { TREG_ECX, TREG_EDX };
    returning via struct pointer. */
 ST_FUNC int gfunc_sret(CType *vt, int variadic, CType *ret, int *ret_align, int *regsize)
 {
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     int size, align;
     *ret_align = 1; // Never have to re-align return values for x86
     *regsize = 4;
@@ -493,7 +493,7 @@ ST_FUNC void gfunc_call(int nb_args)
             args_size -= 4;
         }
     }
-#ifndef TCC_TARGET_PE
+#ifndef TPP_TARGET_PE
     else if ((vtop->type.ref->type.t & VT_BTYPE) == VT_STRUCT)
         args_size -= 4;
 #endif
@@ -504,7 +504,7 @@ ST_FUNC void gfunc_call(int nb_args)
     vtop--;
 }
 
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
 #define FUNC_PROLOG_SIZE (10 + USE_EBX)
 #else
 #define FUNC_PROLOG_SIZE (9 + USE_EBX)
@@ -543,7 +543,7 @@ ST_FUNC void gfunc_prolog(CType *func_type)
        implicit pointer parameter */
     func_vt = sym->type;
     func_var = (sym->sc.f.func_type == FUNC_ELLIPSIS);
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     size = type_size(&func_vt,&align);
     if (((func_vt.t & VT_BTYPE) == VT_STRUCT)
         && (size > 8 || (size & (size - 1)))) {
@@ -584,14 +584,14 @@ ST_FUNC void gfunc_prolog(CType *func_type)
     /* pascal type call or fastcall ? */
     if (func_call == FUNC_STDCALL || func_call == FUNC_FASTCALLW)
         func_ret_sub = addr - 8;
-#ifndef TCC_TARGET_PE
+#ifndef TPP_TARGET_PE
     else if (func_vc)
         func_ret_sub = 4;
 #endif
 
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
     /* leave some room for bound checking code */
-    if (tcc_state->do_bounds_check) {
+    if (tpp_state->do_bounds_check) {
         func_bound_offset = lbounds_section->data_offset;
         func_bound_ind = ind;
         oad(0xb8, 0); /* lbound section pointer */
@@ -605,8 +605,8 @@ ST_FUNC void gfunc_epilog(void)
 {
     addr_t v, saved_ind;
 
-#ifdef CONFIG_TCC_BCHECK
-    if (tcc_state->do_bounds_check
+#ifdef CONFIG_TPP_BCHECK
+    if (tpp_state->do_bounds_check
      && func_bound_offset != lbounds_section->data_offset) {
         addr_t saved_ind;
         addr_t *bounds_ptr;
@@ -654,7 +654,7 @@ ST_FUNC void gfunc_epilog(void)
     }
     saved_ind = ind;
     ind = func_sub_sp_offset - FUNC_PROLOG_SIZE;
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     if (v >= 4096) {
         oad(0xb8, v); /* mov stacksize, %eax */
         gen_static_call(TOK___chkstk); /* call __chkstk, (does the stackframe too) */
@@ -664,7 +664,7 @@ ST_FUNC void gfunc_epilog(void)
         o(0xe58955);  /* push %ebp, mov %esp, %ebp */
         o(0xec81);  /* sub esp, stacksize */
         gen_le32(v);
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
         o(0x90);  /* adjust to FUNC_PROLOG_SIZE */
 #endif
     }
@@ -1065,7 +1065,7 @@ ST_FUNC void ggoto(void)
 }
 
 /* bound check support functions */
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
 
 /* generate a bounded pointer addition */
 ST_FUNC void gen_bounded_ptr_add(void)
@@ -1094,7 +1094,7 @@ ST_FUNC void gen_bounded_ptr_deref(void)
     Sym *sym;
 
     size = 0;
-    /* XXX: put that code in generic part of tcc */
+    /* XXX: put that code in generic part of t++ */
     if (!is_float(vtop->type.t)) {
         if (vtop->r & VT_LVAL_BYTE)
             size = 1;
@@ -1111,7 +1111,7 @@ ST_FUNC void gen_bounded_ptr_deref(void)
     case 12: func = TOK___bound_ptr_indir12; break;
     case 16: func = TOK___bound_ptr_indir16; break;
     default:
-        tcc_error("unhandled size when dereferencing bounded pointer");
+        tpp_error("unhandled size when dereferencing bounded pointer");
         func = 0;
         break;
     }

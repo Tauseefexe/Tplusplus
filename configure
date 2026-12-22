@@ -11,7 +11,7 @@
 #     TMPDIR1="/tmp"
 # fi
 #
-# bashism: TMPN="${TMPDIR1}/tcc-conf-${RANDOM}-$$-${RANDOM}.c"
+# bashism: TMPN="${TMPDIR1}/t++-conf-${RANDOM}-$$-${RANDOM}.c"
 
 TMPN="./conftest-$$"
 TMPH=$TMPN.h
@@ -21,13 +21,13 @@ prefix=""
 execprefix=""
 bindir=""
 libdir=""
-tccdir=""
+tppdir=""
 includedir=""
 mandir=""
 infodir=""
 sysroot=""
 cross_prefix=""
-cc="gcc"
+pp="g++"
 ar="ar"
 strip="strip"
 bigendian="no"
@@ -35,18 +35,18 @@ mingw32="no"
 LIBSUF=".a"
 EXESUF=""
 DLLSUF=".so"
-tcc_sysincludepaths=""
-tcc_libpaths=""
-tcc_crtprefix=""
-tcc_elfinterp=""
+tpp_sysincludepaths=""
+tpp_libpaths=""
+tpp_crtprefix=""
+tpp_elfinterp=""
 triplet=
-tcc_lddir=
+tpp_lddir=
 confvars=
 suggest="yes"
 cpu=
 cpuver=
-gcc_major=0
-gcc_minor=0
+gpp_major=0
+gpp_minor=0
 
 # OS specific
 targetos=`uname`
@@ -81,7 +81,7 @@ for opt do
   ;;
   --exec-prefix=*) execprefix=`echo $opt | cut -d '=' -f 2`
   ;;
-  --tccdir=*) tccdir=`echo $opt | cut -d '=' -f 2`
+  --tppdir=*) tppdir=`echo $opt | cut -d '=' -f 2`
   ;;
   --bindir=*) bindir=`echo $opt | cut -d '=' -f 2`
   ;;
@@ -103,7 +103,7 @@ for opt do
   ;;
   --cross-prefix=*) cross_prefix=`echo $opt | cut -d '=' -f 2`
   ;;
-  --cc=*) cc=`echo $opt | cut -d '=' -f 2`
+  --pp=*) pp=`echo $opt | cut -d '=' -f 2`
   ;;
   --ar=*) ar=`echo $opt | cut -d '=' -f 2`
   ;;
@@ -113,13 +113,13 @@ for opt do
   ;;
   --extra-libs=*) extralibs="${opt#--extra-libs=}"
   ;;
-  --sysincludepaths=*) tcc_sysincludepaths=`echo $opt | cut -d '=' -f 2`
+  --sysincludepaths=*) tpp_sysincludepaths=`echo $opt | cut -d '=' -f 2`
   ;;
-  --libpaths=*) tcc_libpaths=`echo $opt | cut -d '=' -f 2`
+  --libpaths=*) tpp_libpaths=`echo $opt | cut -d '=' -f 2`
   ;;
-  --crtprefix=*) tcc_crtprefix=`echo $opt | cut -d '=' -f 2`
+  --crtprefix=*) tpp_crtprefix=`echo $opt | cut -d '=' -f 2`
   ;;
-  --elfinterp=*) tcc_elfinterp=`echo $opt | cut -d '=' -f 2`
+  --elfinterp=*) tpp_elfinterp=`echo $opt | cut -d '=' -f 2`
   ;;
   --triplet=*) triplet=`echo $opt | cut -d '=' -f 2`
   ;;
@@ -212,14 +212,14 @@ if test "$mingw32" = "yes" ; then
     if test "$source_path_used" = "no"; then
       source_path="."
     fi
-    if test "$cc" = gcc; then
+    if test "$pp" = g++; then
       test -z "$LDFLAGS" && LDFLAGS="-static"
     fi
-    test -z "$prefix" && prefix="C:/Program Files/tcc"
-    test -z "$tccdir" && tccdir="${prefix}"
-    test -z "$bindir" && bindir="${tccdir}"
-    test -z "$docdir" && docdir="${tccdir}/doc"
-    test -z "$libdir" && libdir="${tccdir}/libtc++"
+    test -z "$prefix" && prefix="C:/Program Files/t++"
+    test -z "$tppdir" && tppdir="${prefix}"
+    test -z "$bindir" && bindir="${tppdir}"
+    test -z "$docdir" && docdir="${tppdir}/doc"
+    test -z "$libdir" && libdir="${tppdir}/libtc++"
     confvars="$confvars WIN32"
     LIBSUF=".lib"
     EXESUF=".exe"
@@ -249,8 +249,8 @@ else
     if test x"$infodir" = x""; then
       infodir="${sharedir}/info"
     fi
-    if test x"$tccdir" = x""; then
-      tccdir="${libdir}/tcc"
+    if test x"$tppdir" = x""; then
+      tppdir="${libdir}/t++"
     fi
     if test x"$includedir" = x""; then
       includedir="${prefix}/include"
@@ -269,10 +269,10 @@ Standard options:
 			   [same as prefix]
   --bindir=DIR             user executables in DIR [EPREFIX/bin]
   --libdir=DIR             object code libraries in DIR [EPREFIX/lib]
-  --tccdir=DIR             installation directory [EPREFIX/lib/tcc]
+  --tppdir=DIR             installation directory [EPREFIX/lib/t++]
   --includedir=DIR         C header files in DIR [PREFIX/include]
   --sharedir=DIR           documentation root DIR [PREFIX/share]
-  --docdir=DIR             documentation in DIR [SHAREDIR/doc/tcc]
+  --docdir=DIR             documentation in DIR [SHAREDIR/doc/t++]
   --mandir=DIR             man documentation in DIR [SHAREDIR/man]
   --infodir=DIR            info documentation in DIR [SHAREDIR/info]
 
@@ -280,7 +280,7 @@ Advanced options (experts only):
   --source-path=PATH       path of source code [$source_path]
   --cross-prefix=PREFIX    use PREFIX for compile tools [$cross_prefix]
   --sysroot=PREFIX         prepend PREFIX to library/include paths []
-  --cc=CC                  use C compiler CC [$cc]
+  --pp=PP                  use C compiler PP [$pp]
   --ar=AR                  create archives using AR [$ar]
   --extra-cflags=          specify compiler flags [$CFLAGS]
   --extra-ldflags=         specify linker options []
@@ -291,7 +291,7 @@ Advanced options (experts only):
   --disable-rpath          disable use of -rpath with the above
   --with-libgcc            use libgcc_s.so.1 instead of libtc++1.a
   --enable-cross           build cross compilers
-  --with-selinux           use mmap for executable memory (with tcc -run)
+  --with-selinux           use mmap for executable memory (with t++ -run)
   --sysincludepaths=...    specify system include paths, colon separated
   --libpaths=...           specify system library paths, colon separated
   --crtprefix=...          specify locations of crt?.o, colon separated
@@ -303,17 +303,17 @@ EOF
 exit 1
 fi
 
-cc="${cross_prefix}${cc}"
+pp="${cross_prefix}${pp}"
 ar="${cross_prefix}${ar}"
 strip="${cross_prefix}${strip}"
 
 if test -z "$cross_prefix" ; then
   CONFTEST=./conftest$EXESUF
-  if ! $cc -o $CONFTEST $source_path/conftest.c 2>/dev/null ; then
-    echo "configure: error: '$cc' failed to compile conftest.c."
+  if ! $pp -o $CONFTEST $source_path/conftest.c 2>/dev/null ; then
+    echo "configure: error: '$pp' failed to compile conftest.c."
   else
-    gcc_major="$($CONFTEST version)"
-    gcc_minor="$($CONFTEST minor)"
+    gpp_major="$($CONFTEST version)"
+    gpp_minor="$($CONFTEST minor)"
   fi
   bigendian="$($CONFTEST bigendian)"
   if test "$mingw32" = "no" ; then
@@ -328,7 +328,7 @@ if test -z "$cross_prefix" ; then
       if test -z "$triplet"; then
         if test $cpu = "x86_64" -o $cpu = "aarch64" ; then
           if test -f "/usr/lib64/crti.o" ; then
-            tcc_lddir="lib64"
+            tpp_lddir="lib64"
           fi
         fi
       fi
@@ -365,30 +365,30 @@ if test "$bigendian" = "yes" ; then
 fi
 
 # a final configuration tuning
-if ! echo "$cc" | grep -q "tcc"; then
+if ! echo "$pp" | grep -q "t++"; then
   OPT1="-Wdeclaration-after-statement -fno-strict-aliasing"
-  # we want -Wno- but gcc does not always reject unknown -Wno- options
+  # we want -Wno- but g++ does not always reject unknown -Wno- options
   OPT2="-Wpointer-sign -Wsign-compare -Wunused-result"
-  if echo "$cc" | grep -q "clang"; then
+  if echo "$pp" | grep -q "clang"; then
     OPT1="$OPT1 -fheinous-gnu-extensions"
     OPT2="$OPT2 -Wstring-plus-int"
   fi
-  $cc $OPT1 $OPT2 -o a.out -c -xc - < /dev/null > cc_msg.txt 2>&1
+  $pp $OPT1 $OPT2 -o a.out -c -xc - < /dev/null > ++_msg.txt 2>&1
   for o in $OPT1; do # enable these options
-    if ! grep -q -- $o cc_msg.txt; then CFLAGS="$CFLAGS $o"; fi
+    if ! grep -q -- $o ++_msg.txt; then CFLAGS="$CFLAGS $o"; fi
   done
   for o in $OPT2; do # disable these options
-    if ! grep -q -- $o cc_msg.txt; then CFLAGS="$CFLAGS -Wno-${o#-W*}"; fi
+    if ! grep -q -- $o ++_msg.txt; then CFLAGS="$CFLAGS -Wno-${o#-W*}"; fi
   done
-  # cat cc_msg.txt
+  # cat ++_msg.txt
   # echo $CFLAGS
-  rm -f cc_msg.txt a.out
+  rm -f ++_msg.txt a.out
 fi
 
 fcho() { if test -n "$2"; then echo "$1$2"; fi }
 
 fcho "Binary directory    " "$bindir"
-fcho "T++ directory       " "$tccdir"
+fcho "T++ directory       " "$tppdir"
 fcho "Library directory   " "$libdir"
 fcho "Include directory   " "$includedir"
 fcho "Manual directory    " "$mandir"
@@ -396,7 +396,7 @@ fcho "Info directory      " "$infodir"
 fcho "Doc directory       " "$docdir"
 fcho "Target root prefix  " "$sysroot"
 echo "Source path         $source_path"
-echo "C compiler          $cc ($gcc_major.$gcc_minor)"
+echo "C compiler          $pp ($gpp_major.$gpp_minor)"
 echo "Target OS           $targetos"
 echo "CPU                 $cpu"
 fcho "Triplet             " "$triplet"
@@ -407,15 +407,15 @@ cat >config.mak <<EOF
 # Automatically generated by configure - do not modify
 prefix=$prefix
 bindir=\$(DESTDIR)$bindir
-tccdir=\$(DESTDIR)$tccdir
+t++dir=\$(DESTDIR)$tppdir
 libdir=\$(DESTDIR)$libdir
 includedir=\$(DESTDIR)$includedir
 mandir=\$(DESTDIR)$mandir
 infodir=\$(DESTDIR)$infodir
 docdir=\$(DESTDIR)$docdir
-CC=$cc
-GCC_MAJOR=$gcc_major
-GCC_MINOR=$gcc_minor
+PP=$pp
+G++_MAJOR=$gpp_major
+G++_MINOR=$gpp_minor
 AR=$ar
 STRIP=$strip -s -R .comment -R .note
 CFLAGS=$CFLAGS
@@ -448,14 +448,14 @@ print_mak_int() {
 echo "/* Automatically generated by configure - do not modify */" > $TMPH
 
 print_inc CONFIG_SYSROOT "$sysroot"
-print_inc CONFIG_TCCDIR "$tccdir"
-print_mak CONFIG_TCC_SYSINCLUDEPATHS "$tcc_sysincludepaths"
-print_mak CONFIG_TCC_LIBPATHS "$tcc_libpaths"
-print_mak CONFIG_TCC_CRTPREFIX "$tcc_crtprefix"
-print_mak CONFIG_TCC_ELFINTERP "$tcc_elfinterp"
-print_mak CONFIG_LDDIR "$tcc_lddir"
+print_inc CONFIG_TPPDIR "$tppdir"
+print_mak CONFIG_TPP_SYSINCLUDEPATHS "$tpp_sysincludepaths"
+print_mak CONFIG_TPP_LIBPATHS "$tpp_libpaths"
+print_mak CONFIG_TPP_CRTPREFIX "$tpp_crtprefix"
+print_mak CONFIG_TPP_ELFINTERP "$tpp_elfinterp"
+print_mak CONFIG_LDDIR "$tpp_lddir"
 print_mak CONFIG_TRIPLET "$triplet"
-print_mak_int TCC_CPU_VERSION "$cpuver"
+print_mak_int TPP_CPU_VERSION "$cpuver"
 
 if test "$cpu" = "aarch64" ; then
   echo "ARCH=arm64" >> config.mak
@@ -474,7 +474,7 @@ done
 
 version=`head $source_path/VERSION`
 echo "VERSION = $version" >> config.mak
-echo "#define TCC_VERSION \"$version\"" >> $TMPH
+echo "#define TPP_VERSION \"$version\"" >> $TMPH
 echo "@set VERSION $version" > config.texi
 
 if test "$source_path_used" = "yes" ; then

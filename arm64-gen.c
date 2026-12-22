@@ -1,5 +1,5 @@
 /*
- *  A64 code generator for TCC
+ *  A64 code generator for T++
  *
  *  Copyright (c) 2014-2015 Edmund Grimley Evans
  *
@@ -43,7 +43,7 @@
 /******************************************************/
 #else /* ! TARGET_DEFS_ONLY */
 /******************************************************/
-#include "tcc.h"
+#include "t++.h"
 #include <assert.h>
 
 ST_DATA const int reg_classes[NB_REGS] = {
@@ -229,7 +229,7 @@ ST_FUNC void gsym_addr(int t_, int a_)
         unsigned char *ptr = cur_text_section->data + t;
         uint32_t next = read32le(ptr);
         if (a - t + 0x8000000 >= 0x10000000)
-            tcc_error("branch out of range");
+            tpp_error("branch out of range");
         write32le(ptr, (a - t == 4 ? 0xd503201f : // nop
                         0x14000000 | ((a - t) >> 2 & 0x3ffffff))); // b
         t = next;
@@ -420,15 +420,15 @@ static void arm64_strv(int sz_, int dst, int bas, uint64_t off)
 
 static void arm64_sym(int r, Sym *sym, unsigned long addend)
 {
-    // Currently TCC's linker does not generate COPY relocations for
-    // STT_OBJECTs when tcc is invoked with "-run". This typically
+    // Currently T++'s linker does not generate COPY relocations for
+    // STT_OBJECTs when t++ is invoked with "-run". This typically
     // results in "R_AARCH64_ADR_PREL_PG_HI21 relocation failed" when
     // a program refers to stdin. A workaround is to avoid that
     // relocation and use only relocations with unlimited range.
     int avoid_adrp = 1;
 
     if (avoid_adrp || sym->a.weak) {
-        // (GCC uses a R_AARCH64_ABS64 in this case.)
+        // (G++ uses a R_AARCH64_ABS64 in this case.)
         greloca(cur_text_section, sym, ind, R_AARCH64_MOVW_UABS_G0_NC, addend);
         o(0xd2800000 | r); // mov x(rt),#0,lsl #0
         greloca(cur_text_section, sym, ind, R_AARCH64_MOVW_UABS_G1_NC, addend);
@@ -833,9 +833,9 @@ ST_FUNC void gfunc_call(int nb_args)
     if ((return_type->t & VT_BTYPE) == VT_STRUCT)
         --nb_args;
 
-    t = (CType**)tcc_malloc((nb_args + 1) * sizeof(*t));
-    a = (long unsigned int*)tcc_malloc((nb_args + 1) * sizeof(*a));
-    a1 = (long unsigned int*)tcc_malloc((nb_args + 1) * sizeof(*a1));
+    t = (CType**)tpp_malloc((nb_args + 1) * sizeof(*t));
+    a = (long unsigned int*)tpp_malloc((nb_args + 1) * sizeof(*a));
+    a1 = (long unsigned int*)tpp_malloc((nb_args + 1) * sizeof(*a1));
 
     t[0] = return_type;
     for (i = 0; i < nb_args; i++)
@@ -985,9 +985,9 @@ ST_FUNC void gfunc_call(int nb_args)
         }
     }
 
-    tcc_free(a1);
-    tcc_free(a);
-    tcc_free(t);
+    tpp_free(a1);
+    tpp_free(a);
+    tpp_free(t);
 }
 
 static unsigned long arm64_func_va_list_stack;
@@ -1009,8 +1009,8 @@ ST_FUNC void gfunc_prolog(CType *func_type)
 
     for (sym = func_type->ref; sym; sym = sym->next)
         ++n;
-    t = (CType**)tcc_malloc(n * sizeof(*t));
-    a = (long unsigned int*)tcc_malloc(n * sizeof(*a));
+    t = (CType**)tpp_malloc(n * sizeof(*t));
+    a = (long unsigned int*)tpp_malloc(n * sizeof(*a));
 
     for (sym = func_type->ref; sym; sym = sym->next)
         t[i++] = &sym->type;
@@ -1062,8 +1062,8 @@ ST_FUNC void gfunc_prolog(CType *func_type)
         }
     }
 
-    tcc_free(a);
-    tcc_free(t);
+    tpp_free(a);
+    tpp_free(t);
 
     o(0x910003fd); // mov x29,sp
     arm64_func_sub_sp_offset = ind;
@@ -1529,7 +1529,7 @@ static void arm64_gen_opil(int op, uint32_t l)
         break;
     case TOK_ULT:
         o(0x6b00001f | l << 31 | a << 5 | b << 16); // cmp
-        o(0x1a9f27e0 | x); // cset wA,cc
+        o(0x1a9f27e0 | x); // cset wA,++
         break;
     case TOK_ULE:
         o(0x6b00001f | l << 31 | a << 5 | b << 16); // cmp
@@ -1793,7 +1793,7 @@ ST_FUNC void gen_clear_cache(void)
     o(0x8b000000 | p | p << 5 | dsz << 16); // add x(p),x(p),x(dsz)
     write32le(cur_text_section->data + b1, 0x14000000 | (ind - b1) >> 2);
     o(0xeb00001f | p << 5 | end << 16); // cmp x(p),x(end)
-    o(0x54ffffa3 | ((lab1 - ind) << 3 & 0xffffe0)); // b.cc lab1
+    o(0x54ffffa3 | ((lab1 - ind) << 3 & 0xffffe0)); // b.++ lab1
     o(0xd5033b9f); // dsb ish
     o(0x51000400 | p | isz << 5); // sub w(p),w(isz),#1
     o(0x8a240004 | p | beg << 5 | p << 16); // bic x(p),x(beg),x(p)
@@ -1803,7 +1803,7 @@ ST_FUNC void gen_clear_cache(void)
     o(0x8b000000 | p | p << 5 | isz << 16); // add x(p),x(p),x(isz)
     write32le(cur_text_section->data + b1, 0x14000000 | (ind - b1) >> 2);
     o(0xeb00001f | p << 5 | end << 16); // cmp x(p),x(end)
-    o(0x54ffffa3 | ((lab1 - ind) << 3 & 0xffffe0)); // b.cc lab1
+    o(0x54ffffa3 | ((lab1 - ind) << 3 & 0xffffe0)); // b.++ lab1
     o(0xd5033b9f); // dsb ish
     o(0xd5033fdf); // isb
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # T++ PATCH A part 4: compile_method flags (dtor/virtual/const/static/vis),
 # qualified lookup in expressions, static access, decl0 qualified definitions.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 1) tpp_compile_method: locals + NULL decl_type (dtor) ----
 old = """static void tpp_compile_method(Sym *cls, CType *decl_type, int name_v)
@@ -90,7 +90,7 @@ old = """    fn = external_global_sym(mtok, &ftype, 0);
     if (is_ctor) {
         TppClass *reg = tpp_class_get(cls);
         if (reg->ctor)
-            tcc_error("constructor already defined");
+            tpp_error("constructor already defined");
         reg->ctor = fn;
     }
 """
@@ -101,13 +101,13 @@ src = src.replace(old, """    fn = external_global_sym(mtok, &ftype, 0);
     if (is_ctor) {
         TppClass *reg = tpp_class_get(cls);
         if (reg->ctor && reg->ctor != fn)
-            tcc_error("constructor already defined");
+            tpp_error("constructor already defined");
         reg->ctor = fn;
     }
     if (is_dtor) {
         TppClass *reg = tpp_class_get(cls);
         if (reg->dtor && reg->dtor != fn)
-            tcc_error("destructor already defined");
+            tpp_error("destructor already defined");
         reg->dtor = fn;
     }
     if (static_m) {
@@ -130,7 +130,7 @@ src = src.replace(old, """    fn = external_global_sym(mtok, &ftype, 0);
             oc = br ? br->base : NULL;
         }
         if (idx < 0) idx = reg->nb_virt;
-        if (idx >= 64) tcc_error("T++ v1: too many virtual functions");
+        if (idx >= 64) tpp_error("T++ v1: too many virtual functions");
         reg->virt[idx] = fn;
         if (idx >= reg->nb_virt) reg->nb_virt = idx + 1;
         reg->has_vptr = 1;
@@ -143,5 +143,5 @@ src = src.replace(old, """    fn = external_global_sym(mtok, &ftype, 0);
     }
 """)
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("A4 part 1 (compile_method) in")

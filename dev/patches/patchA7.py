@@ -4,7 +4,7 @@
 import re
 
 # ---- 1) lexer: correct '::' detection (PEEKC advances first) ----
-p = open('tccpp.c').read()
+p = open('t++pp.c').read()
 old = """    case ':':
         if (*p == ':') {
             p++;
@@ -23,12 +23,12 @@ new = """    case ':':
         break;"""
 if p.count(old) == 1:
     p = p.replace(old, new)
-    open('tccpp.c','w').write(p)
+    open('t++pp.c','w').write(p)
 else:
     assert new in p, "lexer state unknown"
 print("lexer ok")
 
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 2) dtor name check ----
 old = """            int tpp_cur_vis = tpp_class_kw ? TPP_VIS_PRIVATE : TPP_VIS_PUBLIC;
@@ -44,11 +44,11 @@ else:
 
 old = """                    dv = tok;
                     if (dv != v)
-                        tcc_error("T++ v1: destructor name must match the class name");"""
+                        tpp_error("T++ v1: destructor name must match the class name");"""
 if src.count(old) == 1:
     src = src.replace(old, """                    dv = tok;
                     if (dv != tpp_cls_name_tok)
-                        tcc_error("T++ v1: destructor name must match the class name");""")
+                        tpp_error("T++ v1: destructor name must match the class name");""")
 else:
     assert "dv != tpp_cls_name_tok" in src
 print("dtor ok")
@@ -68,13 +68,13 @@ else:
 
 old = """                qcls = tpp_class_by_name_tok(q);
                 if (!qcls)
-                    tcc_error("T++ v1: '%s' is not a class/struct", get_tok_str(q, NULL));"""
+                    tpp_error("T++ v1: '%s' is not a class/struct", get_tok_str(q, NULL));"""
 if src.count(old) == 1:
     src = src.replace(old, """                qcls = tpp_class_by_name_tok(q);
                 if (!qcls)
                     qcls = struct_find(q);
                 if (!qcls)
-                    tcc_error("T++ v1: '%s' is not a class/struct", get_tok_str(q, NULL));""")
+                    tpp_error("T++ v1: '%s' is not a class/struct", get_tok_str(q, NULL));""")
 else:
     assert "qcls = struct_find(q);" in src
 print("lookup ok")
@@ -110,5 +110,5 @@ else:
     assert "scalar initializer: new T(expr)" in src
 print("scalar-new ok")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("A7 in")

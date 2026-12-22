@@ -12,7 +12,7 @@
 
    By Terry R. McConnell
 
-compile: cc -o led led.c
+compile: ++ -o led led.c
 
 If you just want to link in the subroutine print_led that does all the
 work, compile with -DNO_MAIN, and declare the following in any source file

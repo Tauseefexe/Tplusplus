@@ -1,4 +1,4 @@
-/* Simple libc header for TCC 
+/* Simple libc header for T++ 
  * 
  * Add any function you want from the libc there. This file is here
  * only for your convenience so that you do not need to put the whole

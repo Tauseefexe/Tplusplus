@@ -19,16 +19,16 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-#include "tcc.h"
+#include "t++.h"
 
 /* only native compiler supports -run */
-#ifdef TCC_IS_NATIVE
+#ifdef TPP_IS_NATIVE
 
 #ifndef _WIN32
 # include <sys/mman.h>
 #endif
 
-#ifdef CONFIG_TCC_BACKTRACE
+#ifdef CONFIG_TPP_BACKTRACE
 # ifndef _WIN32
 #  include <signal.h>
 #  ifndef __OpenBSD__
@@ -46,26 +46,26 @@ static void set_exception_handler(void);
 #endif
 
 static void set_pages_executable(void *ptr, unsigned long length);
-static int tcc_relocate_ex(TCCState *s1, void *ptr, addr_t ptr_diff);
+static int tpp_relocate_ex(TPPState *s1, void *ptr, addr_t ptr_diff);
 
 #ifdef _WIN64
-static void *win64_add_function_table(TCCState *s1);
+static void *win64_add_function_table(TPPState *s1);
 static void win64_del_function_table(void *);
 #endif
 
 /* ------------------------------------------------------------- */
-/* Do all relocations (needed before using tcc_get_symbol())
+/* Do all relocations (needed before using tpp_get_symbol())
    Returns -1 on error. */
 
-LIBTCPPAPI int tcc_relocate(TCCState *s1, void *ptr)
+LIBTCPPAPI int tpp_relocate(TPPState *s1, void *ptr)
 {
     int size;
     addr_t ptr_diff = 0;
 
-    if (TCC_RELOCATE_AUTO != ptr)
-        return tcc_relocate_ex(s1, ptr, 0);
+    if (TPP_RELOCATE_AUTO != ptr)
+        return tpp_relocate_ex(s1, ptr, 0);
 
-    size = tcc_relocate_ex(s1, NULL, 0);
+    size = tpp_relocate_ex(s1, NULL, 0);
     if (size < 0)
         return -1;
 
@@ -73,7 +73,7 @@ LIBTCPPAPI int tcc_relocate(TCCState *s1, void *ptr)
 {
     /* Using mmap instead of malloc */
     void *prx;
-    char tmpfname[] = "/tmp/.tccrunXXXXXX";
+    char tmpfname[] = "/tmp/.t++runXXXXXX";
     int fd = mkstemp(tmpfname);
     unlink(tmpfname);
     ftruncate(fd, size);
@@ -81,20 +81,20 @@ LIBTCPPAPI int tcc_relocate(TCCState *s1, void *ptr)
     ptr = mmap (NULL, size, PROT_READ|PROT_WRITE, MAP_SHARED, fd, 0);
     prx = mmap (NULL, size, PROT_READ|PROT_EXEC, MAP_SHARED, fd, 0);
     if (ptr == MAP_FAILED || prx == MAP_FAILED)
-	tcc_error("tccrun: could not map memory");
+	tpp_error("t++run: could not map memory");
     dynarray_add(&s1->runtime_mem, &s1->nb_runtime_mem, (void*)(addr_t)size);
     dynarray_add(&s1->runtime_mem, &s1->nb_runtime_mem, prx);
     ptr_diff = (char*)prx - (char*)ptr;
 }
 #else
-    ptr = tcc_malloc(size);
+    ptr = tpp_malloc(size);
 #endif
-    tcc_relocate_ex(s1, ptr, ptr_diff); /* no more errors expected */
+    tpp_relocate_ex(s1, ptr, ptr_diff); /* no more errors expected */
     dynarray_add(&s1->runtime_mem, &s1->nb_runtime_mem, ptr);
     return 0;
 }
 
-ST_FUNC void tcc_run_free(TCCState *s1)
+ST_FUNC void tpp_run_free(TPPState *s1)
 {
     int i;
 
@@ -107,25 +107,25 @@ ST_FUNC void tcc_run_free(TCCState *s1)
 #ifdef _WIN64
         win64_del_function_table(*(void**)s1->runtime_mem[i]);
 #endif
-        tcc_free(s1->runtime_mem[i]);
+        tpp_free(s1->runtime_mem[i]);
 #endif
     }
-    tcc_free(s1->runtime_mem);
+    tpp_free(s1->runtime_mem);
 }
 
 /* launch the compiled program with the given arguments */
-LIBTCPPAPI int tcc_run(TCCState *s1, int argc, char **argv)
+LIBTCPPAPI int tpp_run(TPPState *s1, int argc, char **argv)
 {
     int (*prog_main)(int, char **);
 
     s1->runtime_main = "main";
     if ((s1->dflag & 16) && !find_elf_sym(s1->symtab, s1->runtime_main))
         return 0;
-    if (tcc_relocate(s1, TCC_RELOCATE_AUTO) < 0)
+    if (tpp_relocate(s1, TPP_RELOCATE_AUTO) < 0)
         return -1;
-    prog_main = (int (*)(int, char**))tcc_get_symbol_err(s1, s1->runtime_main);
+    prog_main = (int (*)(int, char**))tpp_get_symbol_err(s1, s1->runtime_main);
 
-#ifdef CONFIG_TCC_BACKTRACE
+#ifdef CONFIG_TPP_BACKTRACE
     if (s1->do_debug) {
         set_exception_handler();
         rt_prog_main = (void*)prog_main;
@@ -134,7 +134,7 @@ LIBTCPPAPI int tcc_run(TCCState *s1, int argc, char **argv)
 
     errno = 0; /* clean errno value */
 
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
     if (s1->do_bounds_check) {
         void (*bound_init)(void);
         void (*bound_exit)(void);
@@ -143,12 +143,12 @@ LIBTCPPAPI int tcc_run(TCCState *s1, int argc, char **argv)
         int i, ret;
 
         /* set error function */
-        rt_bound_error_msg = (const char**)tcc_get_symbol_err(s1, "__bound_error_msg");
+        rt_bound_error_msg = (const char**)tpp_get_symbol_err(s1, "__bound_error_msg");
         /* XXX: use .init section so that it also work in binary ? */
-        bound_init = (void (*)())tcc_get_symbol_err(s1, "__bound_init");
-        bound_exit = (void (*)())tcc_get_symbol_err(s1, "__bound_exit");
-        bound_new_region = (void (*)(void*, Elf64_Addr))tcc_get_symbol_err(s1, "__bound_new_region");
-        bound_delete_region = (int (*)(void*))tcc_get_symbol_err(s1, "__bound_delete_region");
+        bound_init = (void (*)())tpp_get_symbol_err(s1, "__bound_init");
+        bound_exit = (void (*)())tpp_get_symbol_err(s1, "__bound_exit");
+        bound_new_region = (void (*)(void*, Elf64_Addr))tpp_get_symbol_err(s1, "__bound_new_region");
+        bound_delete_region = (int (*)(void*))tpp_get_symbol_err(s1, "__bound_delete_region");
 
         bound_init();
         /* mark argv area as valid */
@@ -169,7 +169,7 @@ LIBTCPPAPI int tcc_run(TCCState *s1, int argc, char **argv)
     return (*prog_main)(argc, argv);
 }
 
-#if defined TCC_TARGET_I386 || defined TCC_TARGET_X86_64
+#if defined TPP_TARGET_I386 || defined TPP_TARGET_X86_64
  #define RUN_SECTION_ALIGNMENT 63
 #else
  #define RUN_SECTION_ALIGNMENT 15
@@ -177,7 +177,7 @@ LIBTCPPAPI int tcc_run(TCCState *s1, int argc, char **argv)
 
 /* relocate code. Return -1 on error, required size if ptr is NULL,
    otherwise copy code into buffer passed by the caller */
-static int tcc_relocate_ex(TCCState *s1, void *ptr, addr_t ptr_diff)
+static int tpp_relocate_ex(TPPState *s1, void *ptr, addr_t ptr_diff)
 {
     Section *s;
     unsigned offset, length, fill, i, k;
@@ -185,10 +185,10 @@ static int tcc_relocate_ex(TCCState *s1, void *ptr, addr_t ptr_diff)
 
     if (NULL == ptr) {
         s1->nb_errors = 0;
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
         pe_output_file(s1, NULL);
 #else
-        tcc_add_runtime(s1);
+        tpp_add_runtime(s1);
 	resolve_common_syms(s1);
         build_got_entries(s1);
 #endif
@@ -239,7 +239,7 @@ static int tcc_relocate_ex(TCCState *s1, void *ptr, addr_t ptr_diff)
     if (0 == mem)
         return offset + RUN_SECTION_ALIGNMENT;
 
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     s1->pe_imagebase = mem;
 #endif
 
@@ -296,16 +296,16 @@ static void set_pages_executable(void *ptr, unsigned long length)
     end = (addr_t)ptr + length;
     end = (end + PAGESIZE - 1) & ~(PAGESIZE - 1);
     if (mprotect((void *)start, end - start, PROT_READ | PROT_WRITE | PROT_EXEC))
-        tcc_error("mprotect failed: did you mean to configure --with-selinux?");
+        tpp_error("mprotect failed: did you mean to configure --with-selinux?");
 # endif
-# if defined TCC_TARGET_ARM || defined TCC_TARGET_ARM64
+# if defined TPP_TARGET_ARM || defined TPP_TARGET_ARM64
     __clear_cache(ptr, (char *)ptr + length);
 # endif
 #endif
 }
 
 #ifdef _WIN64
-static void *win64_add_function_table(TCCState *s1)
+static void *win64_add_function_table(TPPState *s1)
 {
     void *p = NULL;
     if (s1->uw_pdata) {
@@ -329,9 +329,9 @@ static void win64_del_function_table(void *p)
 #endif
 
 /* ------------------------------------------------------------- */
-#ifdef CONFIG_TCC_BACKTRACE
+#ifdef CONFIG_TPP_BACKTRACE
 
-ST_FUNC void tcc_set_num_callers(int n)
+ST_FUNC void tpp_set_num_callers(int n)
 {
     rt_num_callers = n;
 }
@@ -549,7 +549,7 @@ static void sig_error(int signum, siginfo_t *siginf, void *puc)
 static void set_exception_handler(void)
 {
     struct sigaction sigact;
-    /* install TCC signal handlers to print debug info on fatal
+    /* install T++ signal handlers to print debug info on fatal
        runtime errors */
     sigact.sa_flags = SA_SIGINFO | SA_RESETHAND;
     sigact.sa_sigaction = sig_error;
@@ -684,7 +684,7 @@ static int rt_get_caller_pc(addr_t *paddr, ucontext_t *uc, int level)
 #else
         return -1;
 #endif
-        /* XXX: specific to tinycc stack frames */
+        /* XXX: specific to tiny++ stack frames */
         if (fp < sp + 12 || fp & 3)
             return -1;
         for(i = 1; i < level; i++) {
@@ -792,9 +792,9 @@ static int rt_get_caller_pc(addr_t *paddr, CONTEXT *uc, int level)
 }
 
 #endif /* _WIN32 */
-#endif /* CONFIG_TCC_BACKTRACE */
+#endif /* CONFIG_TPP_BACKTRACE */
 /* ------------------------------------------------------------- */
-#ifdef CONFIG_TCC_STATIC
+#ifdef CONFIG_TPP_STATIC
 
 /* dummy function for profiling */
 ST_FUNC void *dlopen(const char *filename, int flag)
@@ -818,8 +818,8 @@ typedef struct TCCSyms {
 
 
 /* add the symbol you want here if no dynamic linking is done */
-static TCCSyms tcc_syms[] = {
-#if !defined(CONFIG_TCCBOOT)
+static TCCSyms tpp_syms[] = {
+#if !defined(CONFIG_TPPBOOT)
 #define TCCSYM(a) { #a, &a, },
     TCCSYM(printf)
     TCCSYM(fprintf)
@@ -833,7 +833,7 @@ static TCCSyms tcc_syms[] = {
 ST_FUNC void *dlsym(void *handle, const char *symbol)
 {
     TCCSyms *p;
-    p = tcc_syms;
+    p = tpp_syms;
     while (p->str != NULL) {
         if (!strcmp(p->str, symbol))
             return p->ptr;
@@ -842,6 +842,6 @@ ST_FUNC void *dlsym(void *handle, const char *symbol)
     return NULL;
 }
 
-#endif /* CONFIG_TCC_STATIC */
-#endif /* TCC_IS_NATIVE */
+#endif /* CONFIG_TPP_STATIC */
+#endif /* TPP_IS_NATIVE */
 /* ------------------------------------------------------------- */

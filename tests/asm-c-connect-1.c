@@ -1,6 +1,6 @@
 #include <stdio.h>
 
-#if defined _WIN32 && !defined __TINYC__
+#if defined _WIN32 && !defined __TINYPP__
 # define _ "_"
 #else
 # define _

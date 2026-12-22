@@ -4,7 +4,7 @@
 #include <string.h>
 #include <stdarg.h>
 
-// MinGW has 80-bit rather than 64-bit long double which isn't compatible with TCC or MSVC
+// MinGW has 80-bit rather than 64-bit long double which isn't compatible with T++ or MSVC
 #if defined(_WIN32) && defined(__GNUC__)
 #define LONG_DOUBLE double
 #define LONG_DOUBLE_LITERAL(x) x
@@ -16,18 +16,18 @@
 static int g_argc;
 static char **g_argv;
 
-static void set_options(TCCState *s, int argc, char **argv)
+static void set_options(TPPState *s, int argc, char **argv)
 {
     int i;
     for (i = 1; i < argc; ++i) {
         char *a = argv[i];
         if (a[0] == '-') {
             if (a[1] == 'B')
-                tcc_set_lib_path(s, a+2);
+                tpp_set_lib_path(s, a+2);
             else if (a[1] == 'I')
-                tcc_add_include_path(s, a+2);
+                tpp_add_include_path(s, a+2);
             else if (a[1] == 'L')
-                tcc_add_library_path(s, a+2);
+                tpp_add_library_path(s, a+2);
         }
     }
 }
@@ -38,29 +38,29 @@ typedef int (*callback_type) (void*);
  * Compile source code and call a callback with a pointer to the symbol "f".
  */
 static int run_callback(const char *src, callback_type callback) {
-  TCCState *s;
+  TPPState *s;
   int result;
   void *ptr;
   
-  s = tcc_new();
+  s = tpp_new();
   if (!s)
     return -1;
 
   set_options(s, g_argc, g_argv);
 
-  if (tcc_set_output_type(s, TCC_OUTPUT_MEMORY) == -1)
+  if (tpp_set_output_type(s, TPP_OUTPUT_MEMORY) == -1)
     return -1;
-  if (tcc_compile_string(s, src) == -1)
+  if (tpp_compile_string(s, src) == -1)
     return -1;
-  if (tcc_relocate(s, TCC_RELOCATE_AUTO) == -1)
+  if (tpp_relocate(s, TPP_RELOCATE_AUTO) == -1)
     return -1;
   
-  ptr = tcc_get_symbol(s, "f");
+  ptr = tpp_get_symbol(s, "f");
   if (!ptr)
     return -1;
   result = callback(ptr);
   
-  tcc_delete(s);
+  tpp_delete(s);
   
   return result;
 }
@@ -151,8 +151,8 @@ static int ret_2double_test(void) {
  * fits into the 8th XMM register.
  *
  * Note that the purpose of the 10th argument is to avoid a situation
- * in which gcc would accidentally put the double at the right
- * address, thus causing a success message even though TCC actually
+ * in which g++ would accidentally put the double at the right
+ * address, thus causing a success message even though T++ actually
  * generated incorrect code.
  */
 typedef ret_2double_test_type (*ret_8plus2double_test_function_type) (double, double, double, double, double, double, double, ret_2double_test_type, double, double);
@@ -319,8 +319,8 @@ static int reg_pack_longlong_test(void) {
  * fits into the 6th argument integer register, %r9.
  *
  * Note that the purpose of the 10th argument is to avoid a situation
- * in which gcc would accidentally put the longlong at the right
- * address, thus causing a success message even though TCC actually
+ * in which g++ would accidentally put the longlong at the right
+ * address, thus causing a success message even though T++ actually
  * generated incorrect code.
  */
 typedef reg_pack_longlong_test_type (*ret_6plus2longlong_test_function_type) (long long, long long, long long, long long, long long, reg_pack_longlong_test_type, long long, long long);
@@ -373,7 +373,7 @@ static int sret_test(void) {
  * one_member_union_test:
  * 
  * In the x86-64 ABI a union should always be passed on the stack. However
- * it appears that a single member union is treated by GCC as its member.
+ * it appears that a single member union is treated by G++ as its member.
  */
 typedef union one_member_union_test_type_u {int x;} one_member_union_test_type;
 typedef one_member_union_test_type (*one_member_union_test_function_type) (one_member_union_test_type);
@@ -652,7 +652,7 @@ int main(int argc, char **argv) {
   const char *testname = NULL;
   int retval = EXIT_SUCCESS;
   
-  /* if tcclib.h and libtc++1.a are not installed, where can we find them */
+  /* if t++lib.h and libtc++1.a are not installed, where can we find them */
   for (i = 1; i < argc; ++i) {
     if (!memcmp(argv[i], "run_test=", 9))
       testname = argv[i] + 9;

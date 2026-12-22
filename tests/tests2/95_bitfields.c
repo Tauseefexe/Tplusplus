@@ -130,13 +130,13 @@ top = 0;
 #elif defined MS_BF
 
 #if MS_BF
-# ifdef __TINYC__
+# ifdef __TINYPP__
 #  pragma comment(option, "-mms-bitfields")
 # elif defined __GNUC__
 #  define M __attribute__((ms_struct))
 # endif
 #else
-# ifdef __TINYC__
+# ifdef __TINYPP__
 #  pragma comment(option, "-mno-ms-bitfields")
 # elif defined __GNUC__
 #  define M __attribute__((gcc_struct))
@@ -159,7 +159,7 @@ top = 0;
 
 #include <stdio.h>
 #include <string.h>
-/* some gcc headers #define __attribute__ to empty if it's not gcc */
+/* some g++ headers #define __attribute__ to empty if it's not g++ */
 #undef __attribute__
 
 void dump(void *p, int s)

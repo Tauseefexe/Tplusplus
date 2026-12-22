@@ -40,7 +40,7 @@
 #ifndef _WIN32
 # include <unistd.h>
 # include <sys/time.h>
-# ifndef CONFIG_TCC_STATIC
+# ifndef CONFIG_TPP_STATIC
 #  include <dlfcn.h>
 # endif
 /* XXX: need to define this to use them in non ISOC99 context */
@@ -77,7 +77,7 @@ extern long double strtold (const char *__nptr, char **__endptr);
 #  pragma warning (disable : 4146)  // unary minus operator applied to unsigned type, result still unsigned
 #  define ssize_t intptr_t
 # endif
-# undef CONFIG_TCC_STATIC
+# undef CONFIG_TPP_STATIC
 #endif
 
 #ifndef O_BINARY
@@ -126,50 +126,50 @@ extern long double strtold (const char *__nptr, char **__endptr);
 /* #define ASM_DEBUG */
 
 /* target selection */
-/* #define TCC_TARGET_I386   *//* i386 code generator */
-/* #define TCC_TARGET_X86_64 *//* x86-64 code generator */
-/* #define TCC_TARGET_ARM    *//* ARMv4 code generator */
-/* #define TCC_TARGET_ARM64  *//* ARMv8 code generator */
-/* #define TCC_TARGET_C67    *//* TMS320C67xx code generator */
+/* #define TPP_TARGET_I386   *//* i386 code generator */
+/* #define TPP_TARGET_X86_64 *//* x86-64 code generator */
+/* #define TPP_TARGET_ARM    *//* ARMv4 code generator */
+/* #define TPP_TARGET_ARM64  *//* ARMv8 code generator */
+/* #define TPP_TARGET_C67    *//* TMS320C67xx code generator */
 
 /* default target is I386 */
-#if !defined(TCC_TARGET_I386) && !defined(TCC_TARGET_ARM) && \
-    !defined(TCC_TARGET_ARM64) && !defined(TCC_TARGET_C67) && \
-    !defined(TCC_TARGET_X86_64)
+#if !defined(TPP_TARGET_I386) && !defined(TPP_TARGET_ARM) && \
+    !defined(TPP_TARGET_ARM64) && !defined(TPP_TARGET_C67) && \
+    !defined(TPP_TARGET_X86_64)
 # if defined __x86_64__ || defined _AMD64_
-#  define TCC_TARGET_X86_64
+#  define TPP_TARGET_X86_64
 # elif defined __arm__
-#  define TCC_TARGET_ARM
-#  define TCC_ARM_EABI
-#  define TCC_ARM_HARDFLOAT
+#  define TPP_TARGET_ARM
+#  define TPP_ARM_EABI
+#  define TPP_ARM_HARDFLOAT
 # elif defined __aarch64__
-#  define TCC_TARGET_ARM64
+#  define TPP_TARGET_ARM64
 # else
-#  define TCC_TARGET_I386
+#  define TPP_TARGET_I386
 # endif
 # ifdef _WIN32
-#  define TCC_TARGET_PE 1
+#  define TPP_TARGET_PE 1
 # endif
 #endif
 
 /* only native compiler supports -run */
-#if defined _WIN32 == defined TCC_TARGET_PE
-# if (defined __i386__ || defined _X86_) && defined TCC_TARGET_I386
-#  define TCC_IS_NATIVE
-# elif (defined __x86_64__ || defined _AMD64_) && defined TCC_TARGET_X86_64
-#  define TCC_IS_NATIVE
-# elif defined __arm__ && defined TCC_TARGET_ARM
-#  define TCC_IS_NATIVE
-# elif defined __aarch64__ && defined TCC_TARGET_ARM64
-#  define TCC_IS_NATIVE
+#if defined _WIN32 == defined TPP_TARGET_PE
+# if (defined __i386__ || defined _X86_) && defined TPP_TARGET_I386
+#  define TPP_IS_NATIVE
+# elif (defined __x86_64__ || defined _AMD64_) && defined TPP_TARGET_X86_64
+#  define TPP_IS_NATIVE
+# elif defined __arm__ && defined TPP_TARGET_ARM
+#  define TPP_IS_NATIVE
+# elif defined __aarch64__ && defined TPP_TARGET_ARM64
+#  define TPP_IS_NATIVE
 # endif
 #endif
 
-#if defined TCC_IS_NATIVE && !defined CONFIG_TCCBOOT
-# define CONFIG_TCC_BACKTRACE
-# if (defined TCC_TARGET_I386 || defined TCC_TARGET_X86_64) \
-  && !defined TCC_UCLIBC && !defined TCC_MUSL
-# define CONFIG_TCC_BCHECK /* enable bound checking code */
+#if defined TPP_IS_NATIVE && !defined CONFIG_TPPBOOT
+# define CONFIG_TPP_BACKTRACE
+# if (defined TPP_TARGET_I386 || defined TPP_TARGET_X86_64) \
+  && !defined TPP_UCLIBC && !defined TPP_MUSL
+# define CONFIG_TPP_BCHECK /* enable bound checking code */
 # endif
 #endif
 
@@ -178,8 +178,8 @@ extern long double strtold (const char *__nptr, char **__endptr);
 #ifndef CONFIG_SYSROOT
 # define CONFIG_SYSROOT ""
 #endif
-#ifndef CONFIG_TCCDIR
-# define CONFIG_TCCDIR "/usr/local/lib/tcc"
+#ifndef CONFIG_TPPDIR
+# define CONFIG_TPPDIR "/usr/local/lib/t++"
 #endif
 #ifndef CONFIG_LDDIR
 # define CONFIG_LDDIR "lib"
@@ -193,18 +193,18 @@ extern long double strtold (const char *__nptr, char **__endptr);
 #endif
 
 /* path to find crt1.o, crti.o and crtn.o */
-#ifndef CONFIG_TCC_CRTPREFIX
-# define CONFIG_TCC_CRTPREFIX USE_TRIPLET(CONFIG_SYSROOT "/usr/" CONFIG_LDDIR)
+#ifndef CONFIG_TPP_CRTPREFIX
+# define CONFIG_TPP_CRTPREFIX USE_TRIPLET(CONFIG_SYSROOT "/usr/" CONFIG_LDDIR)
 #endif
 
-/* Below: {B} is substituted by CONFIG_TCCDIR (rsp. -B option) */
+/* Below: {B} is substituted by CONFIG_TPPDIR (rsp. -B option) */
 
 /* system include paths */
-#ifndef CONFIG_TCC_SYSINCLUDEPATHS
-# ifdef TCC_TARGET_PE
-#  define CONFIG_TCC_SYSINCLUDEPATHS "{B}/include" PATHSEP "{B}/include/winapi"
+#ifndef CONFIG_TPP_SYSINCLUDEPATHS
+# ifdef TPP_TARGET_PE
+#  define CONFIG_TPP_SYSINCLUDEPATHS "{B}/include" PATHSEP "{B}/include/winapi"
 # else
-#  define CONFIG_TCC_SYSINCLUDEPATHS \
+#  define CONFIG_TPP_SYSINCLUDEPATHS \
         "{B}/include" \
     ":" ALSO_TRIPLET(CONFIG_SYSROOT "/usr/local/include") \
     ":" ALSO_TRIPLET(CONFIG_SYSROOT "/usr/include")
@@ -212,11 +212,11 @@ extern long double strtold (const char *__nptr, char **__endptr);
 #endif
 
 /* library search paths */
-#ifndef CONFIG_TCC_LIBPATHS
-# ifdef TCC_TARGET_PE
-#  define CONFIG_TCC_LIBPATHS "{B}/lib"
+#ifndef CONFIG_TPP_LIBPATHS
+# ifdef TPP_TARGET_PE
+#  define CONFIG_TPP_LIBPATHS "{B}/lib"
 # else
-#  define CONFIG_TCC_LIBPATHS \
+#  define CONFIG_TPP_LIBPATHS \
         ALSO_TRIPLET(CONFIG_SYSROOT "/usr/" CONFIG_LDDIR) \
     ":" ALSO_TRIPLET(CONFIG_SYSROOT "/" CONFIG_LDDIR) \
     ":" ALSO_TRIPLET(CONFIG_SYSROOT "/usr/local/" CONFIG_LDDIR)
@@ -224,61 +224,61 @@ extern long double strtold (const char *__nptr, char **__endptr);
 #endif
 
 /* name of ELF interpreter */
-#ifndef CONFIG_TCC_ELFINTERP
+#ifndef CONFIG_TPP_ELFINTERP
 # if defined __FreeBSD__
-#  define CONFIG_TCC_ELFINTERP "/libexec/ld-elf.so.1"
+#  define CONFIG_TPP_ELFINTERP "/libexec/ld-elf.so.1"
 # elif defined __FreeBSD_kernel__
-#  if defined(TCC_TARGET_X86_64)
-#   define CONFIG_TCC_ELFINTERP "/lib/ld-kfreebsd-x86-64.so.1"
+#  if defined(TPP_TARGET_X86_64)
+#   define CONFIG_TPP_ELFINTERP "/lib/ld-kfreebsd-x86-64.so.1"
 #  else
-#   define CONFIG_TCC_ELFINTERP "/lib/ld.so.1"
+#   define CONFIG_TPP_ELFINTERP "/lib/ld.so.1"
 #  endif
 # elif defined __DragonFly__
-#  define CONFIG_TCC_ELFINTERP "/usr/libexec/ld-elf.so.2"
+#  define CONFIG_TPP_ELFINTERP "/usr/libexec/ld-elf.so.2"
 # elif defined __NetBSD__
-#  define CONFIG_TCC_ELFINTERP "/usr/libexec/ld.elf_so"
+#  define CONFIG_TPP_ELFINTERP "/usr/libexec/ld.elf_so"
 # elif defined __GNU__
-#  define CONFIG_TCC_ELFINTERP "/lib/ld.so"
-# elif defined(TCC_TARGET_PE)
-#  define CONFIG_TCC_ELFINTERP "-"
-# elif defined(TCC_UCLIBC)
-#  define CONFIG_TCC_ELFINTERP "/lib/ld-uClibc.so.0" /* is there a uClibc for x86_64 ? */
-# elif defined TCC_TARGET_ARM64
-#  if defined(TCC_MUSL)
-#   define CONFIG_TCC_ELFINTERP "/lib/ld-musl-aarch64.so.1"
+#  define CONFIG_TPP_ELFINTERP "/lib/ld.so"
+# elif defined(TPP_TARGET_PE)
+#  define CONFIG_TPP_ELFINTERP "-"
+# elif defined(TPP_UCLIBC)
+#  define CONFIG_TPP_ELFINTERP "/lib/ld-uClibc.so.0" /* is there a uClibc for x86_64 ? */
+# elif defined TPP_TARGET_ARM64
+#  if defined(TPP_MUSL)
+#   define CONFIG_TPP_ELFINTERP "/lib/ld-musl-aarch64.so.1"
 #  else
-#   define CONFIG_TCC_ELFINTERP "/lib/ld-linux-aarch64.so.1"
+#   define CONFIG_TPP_ELFINTERP "/lib/ld-linux-aarch64.so.1"
 #  endif
-# elif defined(TCC_TARGET_X86_64)
-#  if defined(TCC_MUSL)
-#   define CONFIG_TCC_ELFINTERP "/lib/ld-musl-x86_64.so.1"
+# elif defined(TPP_TARGET_X86_64)
+#  if defined(TPP_MUSL)
+#   define CONFIG_TPP_ELFINTERP "/lib/ld-musl-x86_64.so.1"
 #  else
-#   define CONFIG_TCC_ELFINTERP "/lib64/ld-linux-x86-64.so.2"
+#   define CONFIG_TPP_ELFINTERP "/lib64/ld-linux-x86-64.so.2"
 #  endif
-# elif !defined(TCC_ARM_EABI)
-#  if defined(TCC_MUSL)
-#   define CONFIG_TCC_ELFINTERP "/lib/ld-musl-arm.so.1"
+# elif !defined(TPP_ARM_EABI)
+#  if defined(TPP_MUSL)
+#   define CONFIG_TPP_ELFINTERP "/lib/ld-musl-arm.so.1"
 #  else
-#   define CONFIG_TCC_ELFINTERP "/lib/ld-linux.so.2"
+#   define CONFIG_TPP_ELFINTERP "/lib/ld-linux.so.2"
 #  endif
 # endif
 #endif
 
 /* var elf_interp dans *-gen.c */
-#ifdef CONFIG_TCC_ELFINTERP
-# define DEFAULT_ELFINTERP(s) CONFIG_TCC_ELFINTERP
+#ifdef CONFIG_TPP_ELFINTERP
+# define DEFAULT_ELFINTERP(s) CONFIG_TPP_ELFINTERP
 #else
 # define DEFAULT_ELFINTERP(s) default_elfinterp(s)
 #endif
 
 /* (target specific) libtc++1.a */
-#ifndef TCC_LIBTCPP1
-# define TCC_LIBTCPP1 "libtc++1.a"
+#ifndef TPP_LIBTCPP1
+# define TPP_LIBTCPP1 "libtc++1.a"
 #endif
 
 /* library to use with CONFIG_USE_LIBGCC instead of libtc++1.a */
-#if defined CONFIG_USE_LIBGCC && !defined TCC_LIBGCC
-#define TCC_LIBGCC USE_TRIPLET(CONFIG_SYSROOT "/" CONFIG_LDDIR) "/libgcc_s.so.1"
+#if defined CONFIG_USE_LIBGCC && !defined TPP_LIBGCC
+#define TPP_LIBGCC USE_TRIPLET(CONFIG_SYSROOT "/" CONFIG_LDDIR) "/libgcc_s.so.1"
 #endif
 
 /* -------------------------------------------- */
@@ -289,7 +289,7 @@ extern long double strtold (const char *__nptr, char **__endptr);
 
 /* -------------------------------------------- */
 
-#ifndef PUB_FUNC /* functions used by tcc.c but not in libtc++.h */
+#ifndef PUB_FUNC /* functions used by t++.c but not in libtc++.h */
 # define PUB_FUNC
 #endif
 
@@ -311,7 +311,7 @@ extern long double strtold (const char *__nptr, char **__endptr);
 #define ST_DECL ST_DATA
 #endif
 
-#ifdef TCC_PROFILE /* profile all functions */
+#ifdef TPP_PROFILE /* profile all functions */
 # define static
 #endif
 
@@ -319,25 +319,25 @@ extern long double strtold (const char *__nptr, char **__endptr);
 /* include the target specific definitions */
 
 #define TARGET_DEFS_ONLY
-#ifdef TCC_TARGET_I386
+#ifdef TPP_TARGET_I386
 # include "i386-gen.c"
 # include "i386-link.c"
 #endif
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 # include "x86_64-gen.c"
 # include "x86_64-link.c"
 #endif
-#ifdef TCC_TARGET_ARM
+#ifdef TPP_TARGET_ARM
 # include "arm-gen.c"
 # include "arm-link.c"
 # include "arm-asm.c"
 #endif
-#ifdef TCC_TARGET_ARM64
+#ifdef TPP_TARGET_ARM64
 # include "arm64-gen.c"
 # include "arm64-link.c"
 #endif
-#ifdef TCC_TARGET_C67
-# define TCC_TARGET_COFF
+#ifdef TPP_TARGET_C67
+# define TPP_TARGET_COFF
 # include "coff.h"
 # include "c67-gen.c"
 # include "c67-link.c"
@@ -365,7 +365,7 @@ extern long double strtold (const char *__nptr, char **__endptr);
 #define addr_t ElfW(Addr)
 #define ElfSym ElfW(Sym)
 
-#if PTR_SIZE == 8 && !defined TCC_TARGET_PE
+#if PTR_SIZE == 8 && !defined TPP_TARGET_PE
 # define LONG_SIZE 8
 #else
 # define LONG_SIZE 4
@@ -396,7 +396,7 @@ typedef struct TokenSym {
     char str[1];
 } TokenSym;
 
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
 typedef unsigned short nwchar_t;
 #else
 typedef int nwchar_t;
@@ -565,7 +565,7 @@ typedef struct BufferedFile {
     int fd;
     struct BufferedFile *prev;
     int line_num;    /* current line number - here to simplify code */
-    int line_ref;    /* tcc -E: last printed line */
+    int line_ref;    /* t++ -E: last printed line */
     int ifndef_macro;  /* #ifndef macro / #endif search */
     int ifndef_macro_saved; /* saved ifndef_macro */
     int *ifdef_stack_ptr; /* ifdef_stack value at the start of the file */
@@ -611,7 +611,7 @@ typedef struct CachedInclude {
 
 #define CACHED_INCLUDES_HASH_SIZE 32
 
-#ifdef CONFIG_TCC_ASM
+#ifdef CONFIG_TPP_ASM
 typedef struct ExprValue {
     uint64_t v;
     Sym *sym;
@@ -620,7 +620,7 @@ typedef struct ExprValue {
 
 #define MAX_ASM_OPERANDS 30
 typedef struct ASMOperand {
-    int id; /* GCC 3 optional identifier (0 if number only supported */
+    int id; /* G++ 3 optional identifier (0 if number only supported */
     char *constraint;
     char asm_str[16]; /* computed asm string for operand */
     SValue *vt; /* C value of the expression */
@@ -640,7 +640,7 @@ struct sym_attr {
     unsigned plt_offset;
     int plt_sym;
     int dyn_index;
-#ifdef TCC_TARGET_ARM
+#ifdef TPP_TARGET_ARM
     unsigned char plt_thumb_stub:1;
 #endif
 };
@@ -652,7 +652,7 @@ enum line_macro_output_format {
     LINE_MACRO_OUTPUT_FORMAT_P10 = 11
 };
 
-struct TCCState {
+struct TPPState {
 
     int verbose; /* if true, display some information during compilation */
     int nostdinc; /* if true, no standard headers are added */
@@ -663,14 +663,14 @@ struct TCCState {
     int symbolic; /* if true, resolve symbols in the current module first */
     int alacarte_link; /* if true, only link in referenced objects from archive */
 
-    char *tcc_lib_path; /* CONFIG_TCCDIR or -B option */
+    char *tpp_lib_path; /* CONFIG_TPPDIR or -B option */
     char *soname; /* as specified on the command line (-soname) */
     char *rpath; /* as specified on the command line (-Wl,-rpath=) */
     int enable_new_dtags; /* ditto, (-Wl,--enable-new-dtags) */
 
-    /* output type, see TCC_OUTPUT_XXX */
+    /* output type, see TPP_OUTPUT_XXX */
     int output_type;
-    /* output format, see TCC_OUTPUT_FORMAT_xxx */
+    /* output format, see TPP_OUTPUT_FORMAT_xxx */
     int output_format;
 
     /* C language options */
@@ -690,11 +690,11 @@ struct TCCState {
 
     /* compile with debug symbol (and use them if error during execution) */
     int do_debug;
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
     /* compile with built-in memory and bounds checker */
     int do_bounds_check;
 #endif
-#ifdef TCC_TARGET_ARM
+#ifdef TPP_TARGET_ARM
     enum float_abi float_abi; /* float ABI of the generated code*/
 #endif
     int run_test; /* nth test to run with -dt -run */
@@ -707,10 +707,10 @@ struct TCCState {
     char *init_symbol; /* symbols to call at load-time (not used currently) */
     char *fini_symbol; /* symbols to call at unload-time (not used currently) */
 
-#ifdef TCC_TARGET_I386
+#ifdef TPP_TARGET_I386
     int seg_size; /* 32. Can be 16 with i386 assembler (.code16) */
 #endif
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     int nosse; /* For -mno-sse support. */
 #endif
 
@@ -797,27 +797,27 @@ struct TCCState {
     struct sym_attr *sym_attrs;
     int nb_sym_attrs;
 
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     /* PE info */
     int pe_subsystem;
     unsigned pe_characteristics;
     unsigned pe_file_align;
     unsigned pe_stack_size;
     addr_t pe_imagebase;
-# ifdef TCC_TARGET_X86_64
+# ifdef TPP_TARGET_X86_64
     Section *uw_pdata;
     int uw_sym;
     unsigned uw_offs;
 # endif
 #endif
 
-#ifdef TCC_IS_NATIVE
+#ifdef TPP_IS_NATIVE
     const char *runtime_main;
     void **runtime_mem;
     int nb_runtime_mem;
 #endif
 
-    /* used by main and tcc_parse_args only */
+    /* used by main and tpp_parse_args only */
     struct filespec **files; /* files seen on command line */
     int nb_files; /* number thereof */
     int nb_libraries; /* number of libs thereof */
@@ -909,7 +909,7 @@ struct filespec {
 #define VT_STORAGE (VT_EXTERN | VT_STATIC | VT_TYPEDEF | VT_INLINE)
 #define VT_TYPE (~(VT_STORAGE|VT_STRUCT_MASK))
 
-/* symbol was created by tccasm.c first */
+/* symbol was created by t++asm.c first */
 #define VT_ASM (VT_VOID | VT_UNSIGNED)
 #define IS_ASM_SYM(sym) (((sym)->type.t & (VT_BTYPE | VT_ASM)) == VT_ASM)
 
@@ -999,7 +999,7 @@ struct filespec {
 #define TOK_ASMDIR_FIRST TOK_ASMDIR_byte
 #define TOK_ASMDIR_LAST TOK_ASMDIR_section
 
-#if defined TCC_TARGET_I386 || defined TCC_TARGET_X86_64
+#if defined TPP_TARGET_I386 || defined TPP_TARGET_X86_64
 /* only used for i386 asm opcodes definitions */
 #define DEF_BWL(x) \
  DEF(TOK_ASM_ ## x ## b, #x "b") \
@@ -1010,7 +1010,7 @@ struct filespec {
  DEF(TOK_ASM_ ## x ## w, #x "w") \
  DEF(TOK_ASM_ ## x ## l, #x "l") \
  DEF(TOK_ASM_ ## x, #x)
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 # define DEF_BWLQ(x) \
  DEF(TOK_ASM_ ## x ## b, #x "b") \
  DEF(TOK_ASM_ ## x ## w, #x "w") \
@@ -1076,12 +1076,12 @@ struct filespec {
  DEF_ASM(x ## nle ## suffix) \
  DEF_ASM(x ## g ## suffix)
 
-#endif /* defined TCC_TARGET_I386 || defined TCC_TARGET_X86_64 */
+#endif /* defined TPP_TARGET_I386 || defined TPP_TARGET_X86_64 */
 
-enum tcc_token {
+enum tpp_token {
     TOK_LAST = TOK_IDENT - 1
 #define DEF(id, str) ,id
-#include "tcctok.h"
+#include "t++tok.h"
 #undef DEF
 };
 
@@ -1093,45 +1093,45 @@ enum tcc_token {
 /* use GNU C extensions */
 ST_DECL int gnu_ext;
 /* use Tiny C extensions */
-ST_DECL int tcc_ext;
+ST_DECL int tpp_ext;
 /* XXX: get rid of this ASAP */
-ST_DECL struct TCCState *tcc_state;
+ST_DECL struct TPPState *tpp_state;
 
-/* public functions currently used by the tcc main function */
+/* public functions currently used by the t++ main function */
 ST_FUNC char *pstrcpy(char *buf, int buf_size, const char *s);
 ST_FUNC char *pstrcat(char *buf, int buf_size, const char *s);
 ST_FUNC char *pstrncpy(char *out, const char *in, size_t num);
-PUB_FUNC char *tcc_basename(const char *name);
-PUB_FUNC char *tcc_fileextension (const char *name);
+PUB_FUNC char *tpp_basename(const char *name);
+PUB_FUNC char *tpp_fileextension (const char *name);
 
 #ifndef MEM_DEBUG
-PUB_FUNC void tcc_free(void *ptr);
-PUB_FUNC void *tcc_malloc(unsigned long size);
-PUB_FUNC void *tcc_mallocz(unsigned long size);
-PUB_FUNC void *tcc_realloc(void *ptr, unsigned long size);
-PUB_FUNC char *tcc_strdup(const char *str);
+PUB_FUNC void tpp_free(void *ptr);
+PUB_FUNC void *tpp_malloc(unsigned long size);
+PUB_FUNC void *tpp_mallocz(unsigned long size);
+PUB_FUNC void *tpp_realloc(void *ptr, unsigned long size);
+PUB_FUNC char *tpp_strdup(const char *str);
 #else
-#define tcc_free(ptr)           tcc_free_debug(ptr)
-#define tcc_malloc(size)        tcc_malloc_debug(size, __FILE__, __LINE__)
-#define tcc_mallocz(size)       tcc_mallocz_debug(size, __FILE__, __LINE__)
-#define tcc_realloc(ptr,size)   tcc_realloc_debug(ptr, size, __FILE__, __LINE__)
-#define tcc_strdup(str)         tcc_strdup_debug(str, __FILE__, __LINE__)
-PUB_FUNC void tcc_free_debug(void *ptr);
-PUB_FUNC void *tcc_malloc_debug(unsigned long size, const char *file, int line);
-PUB_FUNC void *tcc_mallocz_debug(unsigned long size, const char *file, int line);
-PUB_FUNC void *tcc_realloc_debug(void *ptr, unsigned long size, const char *file, int line);
-PUB_FUNC char *tcc_strdup_debug(const char *str, const char *file, int line);
+#define tpp_free(ptr)           tpp_free_debug(ptr)
+#define tpp_malloc(size)        tpp_malloc_debug(size, __FILE__, __LINE__)
+#define tpp_mallocz(size)       tpp_mallocz_debug(size, __FILE__, __LINE__)
+#define tpp_realloc(ptr,size)   tpp_realloc_debug(ptr, size, __FILE__, __LINE__)
+#define tpp_strdup(str)         tpp_strdup_debug(str, __FILE__, __LINE__)
+PUB_FUNC void tpp_free_debug(void *ptr);
+PUB_FUNC void *tpp_malloc_debug(unsigned long size, const char *file, int line);
+PUB_FUNC void *tpp_mallocz_debug(unsigned long size, const char *file, int line);
+PUB_FUNC void *tpp_realloc_debug(void *ptr, unsigned long size, const char *file, int line);
+PUB_FUNC char *tpp_strdup_debug(const char *str, const char *file, int line);
 #endif
 
-#define free(p) use_tcc_free(p)
-#define malloc(s) use_tcc_malloc(s)
-#define realloc(p, s) use_tcc_realloc(p, s)
+#define free(p) use_tpp_free(p)
+#define malloc(s) use_tpp_malloc(s)
+#define realloc(p, s) use_tpp_realloc(p, s)
 #undef strdup
-#define strdup(s) use_tcc_strdup(s)
-PUB_FUNC void tcc_memcheck(void);
-PUB_FUNC void tcc_error_noabort(const char *fmt, ...);
-PUB_FUNC NORETURN void tcc_error(const char *fmt, ...);
-PUB_FUNC void tcc_warning(const char *fmt, ...);
+#define strdup(s) use_tpp_strdup(s)
+PUB_FUNC void tpp_memcheck(void);
+PUB_FUNC void tpp_error_noabort(const char *fmt, ...);
+PUB_FUNC NORETURN void tpp_error(const char *fmt, ...);
+PUB_FUNC void tpp_warning(const char *fmt, ...);
 
 /* other utilities */
 ST_FUNC void dynarray_add(void *ptab, int *nb_ptr, void *data);
@@ -1152,11 +1152,11 @@ ST_INLN Sym *struct_find(int v);
 ST_INLN Sym *sym_find(int v);
 ST_FUNC Sym *global_identifier_push(int v, int t, int c);
 
-ST_FUNC void tcc_open_bf(TCCState *s1, const char *filename, int initlen);
-ST_FUNC int tcc_open(TCCState *s1, const char *filename);
-ST_FUNC void tcc_close(void);
+ST_FUNC void tpp_open_bf(TPPState *s1, const char *filename, int initlen);
+ST_FUNC int tpp_open(TPPState *s1, const char *filename);
+ST_FUNC void tpp_close(void);
 
-ST_FUNC int tcc_add_file_internal(TCCState *s1, const char *filename, int flags);
+ST_FUNC int tpp_add_file_internal(TPPState *s1, const char *filename, int flags);
 /* flags: */
 #define AFF_PRINT_ERROR     0x10 /* print error if file not found */
 #define AFF_REFERENCED_DLL  0x20 /* load a referenced dll from another dll */
@@ -1168,24 +1168,24 @@ ST_FUNC int tcc_add_file_internal(TCCState *s1, const char *filename, int flags)
 #define AFF_TYPE_ASMPP  3
 #define AFF_TYPE_CXX    5 /* T++: C++ source (not 4: collides with AFF_TYPE_LIB) */
 #define AFF_TYPE_LIB    4
-/* values from tcc_object_type(...) */
+/* values from tpp_object_type(...) */
 #define AFF_BINTYPE_REL 1
 #define AFF_BINTYPE_DYN 2
 #define AFF_BINTYPE_AR  3
 #define AFF_BINTYPE_C67 4
 
 
-ST_FUNC int tcc_add_crt(TCCState *s, const char *filename);
-ST_FUNC int tcc_add_dll(TCCState *s, const char *filename, int flags);
-ST_FUNC void tcc_add_pragma_libs(TCCState *s1);
-PUB_FUNC int tcc_add_library_err(TCCState *s, const char *f);
-PUB_FUNC void tcc_print_stats(TCCState *s, unsigned total_time);
-PUB_FUNC int tcc_parse_args(TCCState *s, int *argc, char ***argv, int optind);
+ST_FUNC int tpp_add_crt(TPPState *s, const char *filename);
+ST_FUNC int tpp_add_dll(TPPState *s, const char *filename, int flags);
+ST_FUNC void tpp_add_pragma_libs(TPPState *s1);
+PUB_FUNC int tpp_add_library_err(TPPState *s, const char *f);
+PUB_FUNC void tpp_print_stats(TPPState *s, unsigned total_time);
+PUB_FUNC int tpp_parse_args(TPPState *s, int *argc, char ***argv, int optind);
 #ifdef _WIN32
 ST_FUNC char *normalize_slashes(char *path);
 #endif
 
-/* tcc_parse_args return codes: */
+/* tpp_parse_args return codes: */
 #define OPT_HELP 1
 #define OPT_HELP2 2
 #define OPT_V 3
@@ -1195,7 +1195,7 @@ ST_FUNC char *normalize_slashes(char *path);
 #define OPT_M32 32
 #define OPT_M64 64
 
-/* ------------ tccpp.c ------------ */
+/* ------------ t++pp.c ------------ */
 
 ST_DECL struct BufferedFile *file;
 ST_DECL int ch, tok;
@@ -1255,11 +1255,11 @@ ST_FUNC void preprocess(int is_bof);
 ST_FUNC void next_nomacro(void);
 ST_FUNC void next(void);
 ST_INLN void unget_tok(int last_tok);
-ST_FUNC void preprocess_start(TCCState *s1, int is_asm);
-ST_FUNC void preprocess_end(TCCState *s1);
-ST_FUNC void tccpp_new(TCCState *s);
-ST_FUNC void tccpp_delete(TCCState *s);
-ST_FUNC int tcc_preprocess(TCCState *s1);
+ST_FUNC void preprocess_start(TPPState *s1, int is_asm);
+ST_FUNC void preprocess_end(TPPState *s1);
+ST_FUNC void tpppp_new(TPPState *s);
+ST_FUNC void tpppp_delete(TPPState *s);
+ST_FUNC int tpp_preprocess(TPPState *s1);
 ST_FUNC void skip(int c);
 ST_FUNC NORETURN void expect(const char *msg);
 
@@ -1280,7 +1280,7 @@ static inline int toup(int c) {
     return (c >= 'a' && c <= 'z') ? c - 'a' + 'A' : c;
 }
 
-/* ------------ tccgen.c ------------ */
+/* ------------ t++gen.c ------------ */
 
 #define SYM_POOL_NB (8192 / sizeof(Sym))
 ST_DECL Sym *sym_free_first;
@@ -1307,14 +1307,14 @@ ST_DECL int last_line_num, last_ind, func_ind; /* debug last line number and pc 
 ST_DECL const char *funcname;
 ST_DECL int g_debug;
 
-ST_FUNC void tcc_debug_start(TCCState *s1);
-ST_FUNC void tcc_debug_end(TCCState *s1);
-ST_FUNC void tcc_debug_funcstart(TCCState *s1, Sym *sym);
-ST_FUNC void tcc_debug_funcend(TCCState *s1, int size);
-ST_FUNC void tcc_debug_line(TCCState *s1);
+ST_FUNC void tpp_debug_start(TPPState *s1);
+ST_FUNC void tpp_debug_end(TPPState *s1);
+ST_FUNC void tpp_debug_funcstart(TPPState *s1, Sym *sym);
+ST_FUNC void tpp_debug_funcend(TPPState *s1, int size);
+ST_FUNC void tpp_debug_line(TPPState *s1);
 
-ST_FUNC int tccgen_compile(TCCState *s1);
-ST_FUNC void free_inline_functions(TCCState *s);
+ST_FUNC int tppgen_compile(TPPState *s1);
+ST_FUNC void free_inline_functions(TPPState *s);
 ST_FUNC void check_vstack(void);
 
 ST_INLN int is_float(int t);
@@ -1330,7 +1330,7 @@ ST_FUNC void vpush_global_sym(CType *type, int v);
 ST_FUNC void vrote(SValue *e, int n);
 ST_FUNC void vrott(int n);
 ST_FUNC void vrotb(int n);
-#ifdef TCC_TARGET_ARM
+#ifdef TPP_TARGET_ARM
 ST_FUNC int get_reg_ex(int rc, int rc2);
 ST_FUNC void lexpand_nr(void);
 #endif
@@ -1357,18 +1357,18 @@ ST_FUNC void expr_prod(void);
 ST_FUNC void expr_sum(void);
 ST_FUNC void gexpr(void);
 ST_FUNC int expr_const(void);
-#if defined CONFIG_TCC_BCHECK || defined TCC_TARGET_C67
+#if defined CONFIG_TPP_BCHECK || defined TPP_TARGET_C67
 ST_FUNC Sym *get_sym_ref(CType *type, Section *sec, unsigned long offset, unsigned long size);
 #endif
-#if defined TCC_TARGET_X86_64 && !defined TCC_TARGET_PE
+#if defined TPP_TARGET_X86_64 && !defined TPP_TARGET_PE
 ST_FUNC int classify_x86_64_va_arg(CType *ty);
 #endif
 
-/* ------------ tccelf.c ------------ */
+/* ------------ t++elf.c ------------ */
 
-#define TCC_OUTPUT_FORMAT_ELF    0 /* default output format: ELF */
-#define TCC_OUTPUT_FORMAT_BINARY 1 /* binary image output */
-#define TCC_OUTPUT_FORMAT_COFF   2 /* COFF */
+#define TPP_OUTPUT_FORMAT_ELF    0 /* default output format: ELF */
+#define TPP_OUTPUT_FORMAT_BINARY 1 /* binary image output */
+#define TPP_OUTPUT_FORMAT_COFF   2 /* COFF */
 
 #define ARMAG  "!<arch>\012"    /* For COFF and a.out archives */
 
@@ -1383,33 +1383,33 @@ typedef struct {
 ST_DECL Section *text_section, *data_section, *bss_section; /* predefined sections */
 ST_DECL Section *common_section;
 ST_DECL Section *cur_text_section; /* current section where function code is generated */
-#ifdef CONFIG_TCC_ASM
+#ifdef CONFIG_TPP_ASM
 ST_DECL Section *last_text_section; /* to handle .previous asm directive */
 #endif
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
 /* bound check related sections */
 ST_DECL Section *bounds_section; /* contains global data bound description */
 ST_DECL Section *lbounds_section; /* contains local data bound description */
-ST_FUNC void tccelf_bounds_new(TCCState *s);
+ST_FUNC void tppelf_bounds_new(TPPState *s);
 #endif
 /* symbol sections */
 ST_DECL Section *symtab_section;
 /* debug sections */
 ST_DECL Section *stab_section, *stabstr_section;
 
-ST_FUNC void tccelf_new(TCCState *s);
-ST_FUNC void tccelf_delete(TCCState *s);
-ST_FUNC void tccelf_stab_new(TCCState *s);
-ST_FUNC void tccelf_begin_file(TCCState *s1);
-ST_FUNC void tccelf_end_file(TCCState *s1);
+ST_FUNC void tppelf_new(TPPState *s);
+ST_FUNC void tppelf_delete(TPPState *s);
+ST_FUNC void tppelf_stab_new(TPPState *s);
+ST_FUNC void tppelf_begin_file(TPPState *s1);
+ST_FUNC void tppelf_end_file(TPPState *s1);
 
-ST_FUNC Section *new_section(TCCState *s1, const char *name, int sh_type, int sh_flags);
+ST_FUNC Section *new_section(TPPState *s1, const char *name, int sh_type, int sh_flags);
 ST_FUNC void section_realloc(Section *sec, unsigned long new_size);
 ST_FUNC size_t section_add(Section *sec, addr_t size, int align);
 ST_FUNC void *section_ptr_add(Section *sec, addr_t size);
 ST_FUNC void section_reserve(Section *sec, unsigned long size);
-ST_FUNC Section *find_section(TCCState *s1, const char *name);
-ST_FUNC Section *new_symtab(TCCState *s1, const char *symtab_name, int sh_type, int sh_flags, const char *strtab_name, const char *hash_name, int hash_sh_flags);
+ST_FUNC Section *find_section(TPPState *s1, const char *name);
+ST_FUNC Section *new_symtab(TPPState *s1, const char *symtab_name, int sh_type, int sh_flags, const char *strtab_name, const char *hash_name, int hash_sh_flags);
 
 ST_FUNC void put_extern_sym2(Sym *sym, int sh_num, addr_t value, unsigned long size, int can_add_underscore);
 ST_FUNC void put_extern_sym(Sym *sym, Section *section, addr_t value, unsigned long size);
@@ -1430,28 +1430,28 @@ ST_FUNC void put_stabs_r(const char *str, int type, int other, int desc, unsigne
 ST_FUNC void put_stabn(int type, int other, int desc, int value);
 ST_FUNC void put_stabd(int type, int other, int desc);
 
-ST_FUNC void resolve_common_syms(TCCState *s1);
-ST_FUNC void relocate_syms(TCCState *s1, Section *symtab, int do_resolve);
-ST_FUNC void relocate_section(TCCState *s1, Section *s);
+ST_FUNC void resolve_common_syms(TPPState *s1);
+ST_FUNC void relocate_syms(TPPState *s1, Section *symtab, int do_resolve);
+ST_FUNC void relocate_section(TPPState *s1, Section *s);
 
-ST_FUNC int tcc_object_type(int fd, ElfW(Ehdr) *h);
-ST_FUNC int tcc_load_object_file(TCCState *s1, int fd, unsigned long file_offset);
-ST_FUNC int tcc_load_archive(TCCState *s1, int fd);
-ST_FUNC void tcc_add_bcheck(TCCState *s1);
-ST_FUNC void tcc_add_runtime(TCCState *s1);
+ST_FUNC int tpp_object_type(int fd, ElfW(Ehdr) *h);
+ST_FUNC int tpp_load_object_file(TPPState *s1, int fd, unsigned long file_offset);
+ST_FUNC int tpp_load_archive(TPPState *s1, int fd);
+ST_FUNC void tpp_add_bcheck(TPPState *s1);
+ST_FUNC void tpp_add_runtime(TPPState *s1);
 
-ST_FUNC void build_got_entries(TCCState *s1);
-ST_FUNC struct sym_attr *get_sym_attr(TCCState *s1, int index, int alloc);
+ST_FUNC void build_got_entries(TPPState *s1);
+ST_FUNC struct sym_attr *get_sym_attr(TPPState *s1, int index, int alloc);
 ST_FUNC void squeeze_multi_relocs(Section *sec, size_t oldrelocoffset);
 
-ST_FUNC addr_t get_elf_sym_addr(TCCState *s, const char *name, int err);
-#if defined TCC_IS_NATIVE || defined TCC_TARGET_PE
-ST_FUNC void *tcc_get_symbol_err(TCCState *s, const char *name);
+ST_FUNC addr_t get_elf_sym_addr(TPPState *s, const char *name, int err);
+#if defined TPP_IS_NATIVE || defined TPP_TARGET_PE
+ST_FUNC void *tpp_get_symbol_err(TPPState *s, const char *name);
 #endif
 
-#ifndef TCC_TARGET_PE
-ST_FUNC int tcc_load_dll(TCCState *s1, int fd, const char *filename, int level);
-ST_FUNC int tcc_load_ldscript(TCCState *s1);
+#ifndef TPP_TARGET_PE
+ST_FUNC int tpp_load_dll(TPPState *s1, int fd, const char *filename, int level);
+ST_FUNC int tpp_load_ldscript(TPPState *s1);
 ST_FUNC uint8_t *parse_comment(uint8_t *p);
 ST_FUNC void minp(void);
 ST_INLN void inp(void);
@@ -1471,10 +1471,10 @@ enum gotplt_entry {
 
 ST_FUNC int code_reloc (int reloc_type);
 ST_FUNC int gotplt_entry_type (int reloc_type);
-ST_FUNC unsigned create_plt_entry(TCCState *s1, unsigned got_offset, struct sym_attr *attr);
+ST_FUNC unsigned create_plt_entry(TPPState *s1, unsigned got_offset, struct sym_attr *attr);
 ST_FUNC void relocate_init(Section *sr);
-ST_FUNC void relocate(TCCState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t addr, addr_t val);
-ST_FUNC void relocate_plt(TCCState *s1);
+ST_FUNC void relocate(TPPState *s1, ElfW_Rel *rel, int type, unsigned char *ptr, addr_t addr, addr_t val);
+ST_FUNC void relocate_plt(TPPState *s1);
 
 /* ------------ xxx-gen.c ------------ */
 
@@ -1491,7 +1491,7 @@ ST_FUNC void gfunc_epilog(void);
 ST_FUNC int gjmp(int t);
 ST_FUNC void gjmp_addr(int a);
 ST_FUNC int gtst(int inv, int t);
-#if defined TCC_TARGET_I386 || defined TCC_TARGET_X86_64
+#if defined TPP_TARGET_I386 || defined TPP_TARGET_X86_64
 ST_FUNC void gtst_addr(int inv, int a);
 #else
 #define gtst_addr(inv, a) gsym_addr(gtst(inv, 0), a)
@@ -1501,10 +1501,10 @@ ST_FUNC void gen_opf(int op);
 ST_FUNC void gen_cvt_ftoi(int t);
 ST_FUNC void gen_cvt_ftof(int t);
 ST_FUNC void ggoto(void);
-#ifndef TCC_TARGET_C67
+#ifndef TPP_TARGET_C67
 ST_FUNC void o(unsigned int c);
 #endif
-#ifndef TCC_TARGET_ARM
+#ifndef TPP_TARGET_ARM
 ST_FUNC void gen_cvt_itof(int t);
 #endif
 
@@ -1534,7 +1534,7 @@ static inline void add64le(unsigned char *p, int64_t x) {
 }
 
 /* ------------ i386-gen.c ------------ */
-#if defined TCC_TARGET_I386 || defined TCC_TARGET_X86_64
+#if defined TPP_TARGET_I386 || defined TPP_TARGET_X86_64
 ST_FUNC void g(int c);
 ST_FUNC void gen_le16(int c);
 ST_FUNC void gen_le32(int c);
@@ -1542,30 +1542,30 @@ ST_FUNC void gen_addr32(int r, Sym *sym, int c);
 ST_FUNC void gen_addrpc32(int r, Sym *sym, int c);
 #endif
 
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
 ST_FUNC void gen_bounded_ptr_add(void);
 ST_FUNC void gen_bounded_ptr_deref(void);
 #endif
 
 /* ------------ x86_64-gen.c ------------ */
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 ST_FUNC void gen_addr64(int r, Sym *sym, int64_t c);
 ST_FUNC void gen_opl(int op);
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
 #endif
 #endif
 
 /* ------------ arm-gen.c ------------ */
-#ifdef TCC_TARGET_ARM
-#if defined(TCC_ARM_EABI) && !defined(CONFIG_TCC_ELFINTERP)
-PUB_FUNC const char *default_elfinterp(struct TCCState *s);
+#ifdef TPP_TARGET_ARM
+#if defined(TPP_ARM_EABI) && !defined(CONFIG_TPP_ELFINTERP)
+PUB_FUNC const char *default_elfinterp(struct TPPState *s);
 #endif
-ST_FUNC void arm_init(struct TCCState *s);
+ST_FUNC void arm_init(struct TPPState *s);
 ST_FUNC void gen_cvt_itof1(int t);
 #endif
 
 /* ------------ arm64-gen.c ------------ */
-#ifdef TCC_TARGET_ARM64
+#ifdef TPP_TARGET_ARM64
 ST_FUNC void gen_cvt_sxtw(void);
 ST_FUNC void gen_opl(int op);
 ST_FUNC void gfunc_return(CType *func_type);
@@ -1575,31 +1575,31 @@ ST_FUNC void gen_clear_cache(void);
 #endif
 
 /* ------------ c67-gen.c ------------ */
-#ifdef TCC_TARGET_C67
+#ifdef TPP_TARGET_C67
 #endif
 
-/* ------------ tcccoff.c ------------ */
+/* ------------ t++coff.c ------------ */
 
-#ifdef TCC_TARGET_COFF
-ST_FUNC int tcc_output_coff(TCCState *s1, FILE *f);
-ST_FUNC int tcc_load_coff(TCCState * s1, int fd);
+#ifdef TPP_TARGET_COFF
+ST_FUNC int tpp_output_coff(TPPState *s1, FILE *f);
+ST_FUNC int tpp_load_coff(TPPState * s1, int fd);
 #endif
 
-/* ------------ tccasm.c ------------ */
+/* ------------ t++asm.c ------------ */
 ST_FUNC void asm_instr(void);
 ST_FUNC void asm_global_instr(void);
-#ifdef CONFIG_TCC_ASM
+#ifdef CONFIG_TPP_ASM
 ST_FUNC int find_constraint(ASMOperand *operands, int nb_operands, const char *name, const char **pp);
 ST_FUNC Sym* get_asm_sym(int name, Sym *csym);
-ST_FUNC void asm_expr(TCCState *s1, ExprValue *pe);
-ST_FUNC int asm_int_expr(TCCState *s1);
-ST_FUNC int tcc_assemble(TCCState *s1, int do_preprocess);
+ST_FUNC void asm_expr(TPPState *s1, ExprValue *pe);
+ST_FUNC int asm_int_expr(TPPState *s1);
+ST_FUNC int tpp_assemble(TPPState *s1, int do_preprocess);
 /* ------------ i386-asm.c ------------ */
 ST_FUNC void gen_expr32(ExprValue *pe);
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 ST_FUNC void gen_expr64(ExprValue *pe);
 #endif
-ST_FUNC void asm_opcode(TCCState *s1, int opcode);
+ST_FUNC void asm_opcode(TPPState *s1, int opcode);
 ST_FUNC int asm_parse_regvar(int t);
 ST_FUNC void asm_compute_constraints(ASMOperand *operands, int nb_operands, int nb_outputs, const uint8_t *clobber_regs, int *pout_reg);
 ST_FUNC void subst_asm_operand(CString *add_str, SValue *sv, int modifier);
@@ -1607,18 +1607,18 @@ ST_FUNC void asm_gen_code(ASMOperand *operands, int nb_operands, int nb_outputs,
 ST_FUNC void asm_clobber(uint8_t *clobber_regs, const char *str);
 #endif
 
-/* ------------ tccpe.c -------------- */
-#ifdef TCC_TARGET_PE
-ST_FUNC int pe_load_file(struct TCCState *s1, const char *filename, int fd);
-ST_FUNC int pe_output_file(TCCState * s1, const char *filename);
-ST_FUNC int pe_putimport(TCCState *s1, int dllindex, const char *name, addr_t value);
-#if defined TCC_TARGET_I386 || defined TCC_TARGET_X86_64
+/* ------------ t++pe.c -------------- */
+#ifdef TPP_TARGET_PE
+ST_FUNC int pe_load_file(struct TPPState *s1, const char *filename, int fd);
+ST_FUNC int pe_output_file(TPPState * s1, const char *filename);
+ST_FUNC int pe_putimport(TPPState *s1, int dllindex, const char *name, addr_t value);
+#if defined TPP_TARGET_I386 || defined TPP_TARGET_X86_64
 ST_FUNC SValue *pe_getimport(SValue *sv, SValue *v2);
 #endif
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
 ST_FUNC void pe_add_unwind_data(unsigned start, unsigned end, unsigned stack);
 #endif
-PUB_FUNC int tcc_get_dllexports(const char *filename, char **pp);
+PUB_FUNC int tpp_get_dllexports(const char *filename, char **pp);
 /* symbol properties stored in Elf32_Sym->st_other */
 # define ST_PE_EXPORT 0x10
 # define ST_PE_IMPORT 0x20
@@ -1626,9 +1626,9 @@ PUB_FUNC int tcc_get_dllexports(const char *filename, char **pp);
 #endif
 #define ST_ASM_SET 0x04
 
-/* ------------ tccrun.c ----------------- */
-#ifdef TCC_IS_NATIVE
-#ifdef CONFIG_TCC_STATIC
+/* ------------ t++run.c ----------------- */
+#ifdef TPP_IS_NATIVE
+#ifdef CONFIG_TPP_STATIC
 #define RTLD_LAZY       0x001
 #define RTLD_NOW        0x002
 #define RTLD_GLOBAL     0x100
@@ -1639,23 +1639,23 @@ ST_FUNC void dlclose(void *p);
 ST_FUNC const char *dlerror(void);
 ST_FUNC void *dlsym(void *handle, const char *symbol);
 #endif
-#ifdef CONFIG_TCC_BACKTRACE
+#ifdef CONFIG_TPP_BACKTRACE
 ST_DECL int rt_num_callers;
 ST_DECL const char **rt_bound_error_msg;
 ST_DECL void *rt_prog_main;
-ST_FUNC void tcc_set_num_callers(int n);
+ST_FUNC void tpp_set_num_callers(int n);
 #endif
-ST_FUNC void tcc_run_free(TCCState *s1);
+ST_FUNC void tpp_run_free(TPPState *s1);
 #endif
 
-/* ------------ tcctools.c ----------------- */
-#if 0 /* included in tcc.c */
-ST_FUNC int tcc_tool_ar(TCCState *s, int argc, char **argv);
-#ifdef TCC_TARGET_PE
-ST_FUNC int tcc_tool_impdef(TCCState *s, int argc, char **argv);
+/* ------------ t++tools.c ----------------- */
+#if 0 /* included in t++.c */
+ST_FUNC int tpp_tool_ar(TPPState *s, int argc, char **argv);
+#ifdef TPP_TARGET_PE
+ST_FUNC int tpp_tool_impdef(TPPState *s, int argc, char **argv);
 #endif
-ST_FUNC void tcc_tool_cross(TCCState *s, char **argv, int option);
-ST_FUNC void gen_makedeps(TCCState *s, const char *target, const char *filename);
+ST_FUNC void tpp_tool_cross(TPPState *s, char **argv, int option);
+ST_FUNC void gen_makedeps(TPPState *s, const char *target, const char *filename);
 #endif
 
 /********************************************************/

@@ -28,7 +28,7 @@ __define_stab (N_GSYM, 0x20, "GSYM")
 __define_stab (N_FNAME, 0x22, "FNAME")
 
 /* Function name or text-segment variable for C.  Value is its address.
-   Desc is supposedly starting line number, but GCC doesn't set it
+   Desc is supposedly starting line number, but G++ doesn't set it
    and DBX seems not to miss it.  */
 __define_stab (N_FUN, 0x24, "FUN")
 

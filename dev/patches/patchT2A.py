@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # T++ Tier 2 Phase A: namespaces
-src = open('tccgen.c').read()
-tok = open('tcctok.h').read()
+src = open('t++gen.c').read()
+tok = open('t++tok.h').read()
 
 # ---- keywords ----
 old = 'DEF(TOK_EXPLICIT, "explicit")\n'
@@ -13,7 +13,7 @@ if tok.count('TOK_NAMESPACE') == 0:
     'DEF(TOK_CATCH, "catch")\n'
     'DEF(TOK_TYPEID, "typeid")\n'
     'DEF(TOK_OPERATOR, "operator")\n')
-open('tcctok.h','w').write(tok)
+open('t++tok.h','w').write(tok)
 
 # ---- namespace registry + key interning (before sym_push2) ----
 old = "ST_FUNC Sym *sym_push2(Sym **ps, int v, int t, int c)\n"
@@ -280,7 +280,7 @@ src = src.replace(old, """    while (1) {
             if (tok < TOK_IDENT)
                 expect("namespace name");
             if (tpp_nb_ns >= 256)
-                tcc_error("too many namespaces");
+                tpp_error("too many namespaces");
             {
                 TppNs *ns = &tpp_ns_pool[tpp_nb_ns++];
                 ns->parent = save;
@@ -296,7 +296,7 @@ src = src.replace(old, """    while (1) {
                     expect("namespace name");
                 src_ns = tpp_ns_by_name(tok);
                 if (!src_ns)
-                    tcc_error("unknown namespace '%s'", get_tok_str(tok, NULL));
+                    tpp_error("unknown namespace '%s'", get_tok_str(tok, NULL));
                 if (tpp_nb_ns_alias < 64) {
                     tpp_ns_alias_tok[tpp_nb_ns_alias] =
                         tpp_ns_pool[tpp_nb_ns - 1].name_tok;
@@ -330,7 +330,7 @@ src = src.replace(old, """    while (1) {
                         expect("namespace name");
                     u = tpp_ns_by_name(tok);
                     if (!u)
-                        tcc_error("unknown namespace '%s'", get_tok_str(tok, NULL));
+                        tpp_error("unknown namespace '%s'", get_tok_str(tok, NULL));
                     next();
                     while (tok == ':') {
                         TppNs *sub;
@@ -345,7 +345,7 @@ src = src.replace(old, """    while (1) {
                             expect("identifier");
                         sub = tpp_ns_child(u, tok);
                         if (!sub)
-                            tcc_error("unknown namespace '%s'", get_tok_str(tok, NULL));
+                            tpp_error("unknown namespace '%s'", get_tok_str(tok, NULL));
                         u = sub;
                         next();
                     }
@@ -362,10 +362,10 @@ src = src.replace(old, """    while (1) {
                 Sym *s;
                 next();
                 if (tok != ':')
-                    tcc_error("'::' expected in using declaration");
+                    tpp_error("'::' expected in using declaration");
                 next();
                 if (tok != ':')
-                    tcc_error("'::' expected in using declaration");
+                    tpp_error("'::' expected in using declaration");
                 next();
                 if (tok < TOK_IDENT)
                     expect("identifier");
@@ -373,7 +373,7 @@ src = src.replace(old, """    while (1) {
                 next();
                 qn = tpp_ns_by_name(q);
                 if (!qn)
-                    tcc_error("'using' only supports namespace members in T++ v2");
+                    tpp_error("'using' only supports namespace members in T++ v2");
                 {
                     int key = tpp_ns_key_in(qn, t2);
                     TokenSym *ts = table_ident[key - TOK_IDENT];
@@ -384,7 +384,7 @@ src = src.replace(old, """    while (1) {
                     }
                 }
                 if (!s)
-                    tcc_error("'%s' not found in namespace", get_tok_str(t2, NULL));
+                    tpp_error("'%s' not found in namespace", get_tok_str(t2, NULL));
                 if (tpp_nb_alias < 64) {
                     tpp_alias_tok[tpp_nb_alias] = t2;
                     tpp_alias_sym[tpp_nb_alias] = s;
@@ -393,7 +393,7 @@ src = src.replace(old, """    while (1) {
                 skip(';');
                 continue;
             }
-            tcc_error("unsupported using declaration");
+            tpp_error("unsupported using declaration");
         }
         /* T++: extern "C" { ... } linkage specification (native linkage) */
         if (tok == TOK_STR) {""")
@@ -538,7 +538,7 @@ src = src.replace(old, """            qcls = tpp_class_by_name_tok(q);
                         s = ts->sym_struct;
                 }
                 if (!s)
-                    tcc_error("'%s' undeclared in namespace", get_tok_str(t, NULL));
+                    tpp_error("'%s' undeclared in namespace", get_tok_str(t, NULL));
                 tpp_global_only = 0;
             } else
             if (qcls) {""")
@@ -589,5 +589,5 @@ assert src.count(old) == 1
 src = src.replace(old, """                Sym *qcls = type.ref;
                 int dv, cnametok = tpp_plain_name_tok(qcls->v & ~(SYM_FIELD | SYM_STRUCT));""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("PATCH T2-A applied")

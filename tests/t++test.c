@@ -1,17 +1,17 @@
 /*
- * TCC auto test program
+ * T++ auto test program
  */
 #include "config.h"
 
-#if GCC_MAJOR >= 3
+#if GPP_MAJOR >= 3
 
-/* Unfortunately, gcc version < 3 does not handle that! */
+/* Unfortunately, g++ version < 3 does not handle that! */
 #define ALL_ISOC99
 
-/* only gcc 3 handles _Bool correctly */
+/* only g++ 3 handles _Bool correctly */
 #define BOOL_ISOC99
 
-/* gcc 2.95.3 does not handle correctly CR in strings or after strays */
+/* g++ 2.95.3 does not handle correctly CR in strings or after strays */
 #define CORRECT_CR_HANDLING
 
 #endif
@@ -24,7 +24,7 @@
 #define ULONG_LONG_FORMAT "%Lu"
 #endif
 
-// MinGW has 80-bit rather than 64-bit long double which isn't compatible with TCC or MSVC
+// MinGW has 80-bit rather than 64-bit long double which isn't compatible with T++ or MSVC
 #if defined(_WIN32) && defined(__GNUC__)
 #define LONG_DOUBLE double
 #define LONG_DOUBLE_LITERAL(x) x
@@ -33,7 +33,7 @@
 #define LONG_DOUBLE_LITERAL(x) x ## L
 #endif
 
-/* deprecated and no longer supported in gcc 3.3 */
+/* deprecated and no longer supported in g++ 3.3 */
 //#define ACCEPT_CR_IN_STRINGS
 
 /* __VA_ARGS__ and __func__ support */
@@ -41,10 +41,10 @@
 
 /* test various include syntaxes */
 
-#define TCCLIB_INC <tcclib.h>
-#define TCCLIB_INC1 <tcclib
+#define TCCLIB_INC <t++lib.h>
+#define TCCLIB_INC1 <t++lib
 #define TCCLIB_INC2 h>
-#define TCCLIB_INC3 "tcclib.h"
+#define TCCLIB_INC3 "t++lib.h"
 
 #include TCCLIB_INC
 
@@ -54,11 +54,11 @@
 
 #include TCCLIB_INC3
 
-#include <tcclib.h>
+#include <t++lib.h>
 
-#include "tcclib.h"
+#include "t++lib.h"
 
-#include "tcctest.h"
+#include "t++test.h"
 
 /* Test two more ways to include a file named like a pp-number */
 #define INC(name) <tests/name.h>
@@ -153,7 +153,7 @@ static int onetwothree = 123;
 #define dprintf(level,...) printf(__VA_ARGS__)
 #endif
 
-/* gcc vararg macros */
+/* g++ vararg macros */
 #define dprintf1(level, fmt, args...) printf(fmt, ## args)
 
 #define MACRO_NOARGS()
@@ -172,7 +172,7 @@ static int onetwothree = 123;
 #define B3 4
 #endif
 
-#ifdef __TINYC__
+#ifdef __TINYPP__
 /* We try to handle this syntax.  Make at least sure it doesn't segfault.  */
 char invalid_function_def()[] {}
 #endif
@@ -345,7 +345,7 @@ void macro_test(void)
 #line 203 "test" 
     printf("__LINE__=%d __FILE__=%s\n",
            __LINE__, __FILE__);
-#line 227 "tcctest.c"
+#line 227 "t++test.c"
 #endif
 
     /* not strictly preprocessor, but we test it there */
@@ -357,7 +357,7 @@ void macro_test(void)
     dprintf1(1, "vaarg1=%d\n", 2);
     dprintf1(1, "vaarg1=%d %d\n", 1, 2);
 
-    /* gcc extension */
+    /* g++ extension */
     printf("func='%s'\n", __FUNCTION__);
 
     /* complicated macros in glibc */
@@ -383,8 +383,8 @@ void macro_test(void)
     /* test macro substitution inside args (should not eat stream) */
     printf("qq=%d\n", qq(qq)(2));
 
-    /* test zero argument case. NOTE: gcc 2.95.x does not accept a
-       null argument without a space. gcc 3.2 fixes that. */
+    /* test zero argument case. NOTE: g++ 2.95.x does not accept a
+       null argument without a space. g++ 3.2 fixes that. */
 
 #define qq1(x) 1
     printf("qq1=%d\n", qq1( ));
@@ -1021,7 +1021,7 @@ struct aligntest7
 struct aligntest5 altest5[2];
 struct aligntest6 altest6[2];
 int pad1;
-/* altest7 is correctly aligned to 16 bytes also with TCC,
+/* altest7 is correctly aligned to 16 bytes also with T++,
    but __alignof__ returns the wrong result (4) because we
    can't store the alignment yet when specified on symbols
    directly (it's stored in the type so we'd need to make
@@ -1105,7 +1105,7 @@ void struct_test()
     printf("altest7 sizeof=%d alignof=%d\n",
            sizeof(altest7), __alignof__(altest7));
            
-    /* empty structures (GCC extension) */
+    /* empty structures (G++ extension) */
     printf("sizeof(struct empty) = %d\n", sizeof(struct empty));
     printf("alignof(struct empty) = %d\n", __alignof__(struct empty));
 
@@ -1223,7 +1223,7 @@ void bool_test()
         }
     }
 
-    /* test ? : GCC extension */
+    /* test ? : G++ extension */
     {
         static int v1 = 34 ? : -1; /* constant case */
         static int v2 = 0 ? : -1; /* constant case */
@@ -1366,7 +1366,7 @@ int defined_function(void)
   return i++;
 }
 
-/* GCC accepts that */
+/* G++ accepts that */
 static int tab_reinit[10];
 
 //int cinit1; /* a global variable can be defined several times without error ! */
@@ -1846,7 +1846,7 @@ void bitfield_test(void)
     printf("%lld %lld %lld\n", st2.f1, st2.f2, st2.f3);
 
 #if 0
-    Disabled for now until further clarification re GCC compatibility
+    Disabled for now until further clarification re G++ compatibility
     struct sbf3 {
         int f1 : 7;
         int f2 : 1;
@@ -1882,7 +1882,7 @@ void bitfield_test(void)
 #ifdef __x86_64__
 #define FLOAT_FMT "%f\n"
 #else
-/* x86's float isn't compatible with GCC */
+/* x86's float isn't compatible with G++ */
 #define FLOAT_FMT "%.5f\n"
 #endif
 
@@ -2480,7 +2480,7 @@ long __pa_symbol(void)
 {
     /* This 64bit constant was handled incorrectly, it was used as addend
        (which can hold 64bit just fine) in connection with a symbol,
-       and TCC generates wrong code for that (displacements are 32bit only).
+       and T++ generates wrong code for that (displacements are 32bit only).
        This effectively is "+ 0x80000000", and if addresses of globals
        are below 2GB the result should be a number without high 32 bits set.  */
        return ((long)(((unsigned long)(&rel1))) - (0xffffffff80000000UL));
@@ -2524,7 +2524,7 @@ void *bounds_checking_is_enabled()
 }
 
 
-#ifndef __TINYC__
+#ifndef __TINYPP__
 typedef __SIZE_TYPE__ uintptr_t;
 #endif
 
@@ -2621,7 +2621,7 @@ void statement_expr_test(void)
     
     /* Test that symbols aren't freed prematurely.
        With SYM_DEBUG valgrind will show a read from a freed
-       symbol, and tcc will show an (invalid) warning on the initialization
+       symbol, and t++ will show an (invalid) warning on the initialization
        of 'ptr' below, if symbols are popped after the stmt expr.  */
     void *v = (void*)39;
     typeof(({
@@ -2961,7 +2961,7 @@ void test_high_clobbers(void)
     long val2;
     /* This tests if asm clobbers correctly save/restore callee saved
        registers if they are clobbered and if it's the high 8 x86-64
-       registers.  This is fragile for GCC as the constraints do not
+       registers.  This is fragile for G++ as the constraints do not
        correctly capture the data flow, but good enough for us.  */
     asm volatile("mov $0x4542, %%r12" : "=r" (val):: "memory");
     clobber_r12();
@@ -3058,7 +3058,7 @@ void test_asm_call(void)
      tested here).  */
   /* two pushes so stack remains aligned */
   asm volatile ("push %%rdi; push %%rdi; mov %0, %%rdi;"
-#if 1 && !defined(__TINYC__) && (defined(__PIC__) || defined(__PIE__))
+#if 1 && !defined(__TINYPP__) && (defined(__PIC__) || defined(__PIE__))
 		"call getenv@plt;"
 #else
 		"call getenv;"
@@ -3211,7 +3211,7 @@ void builtin_test(void)
     short s;
     int i;
     long long ll;
-#if GCC_MAJOR >= 3
+#if GPP_MAJOR >= 3
     COMPAT_TYPE(int, int);
     COMPAT_TYPE(int, unsigned int);
     COMPAT_TYPE(int, char);
@@ -3223,7 +3223,7 @@ void builtin_test(void)
     COMPAT_TYPE(char *, unsigned char *);
     COMPAT_TYPE(char *, signed char *);
     COMPAT_TYPE(char *, char *);
-/* space is needed because tcc preprocessor introduces a space between each token */
+/* space is needed because t++ preprocessor introduces a space between each token */
     COMPAT_TYPE(char * *, void *); 
 #endif
     printf("res = %d\n", __builtin_constant_p(1));
@@ -3483,7 +3483,7 @@ void bfa1(ptrdiff_t str_offset)
 
 void builtin_frame_address_test(void)
 {
-/* builtin_frame_address fails on ARM with gcc which make test3 fail */
+/* builtin_frame_address fails on ARM with g++ which make test3 fail */
 #ifndef __arm__
     char str[] = "__builtin_frame_address";
     char *fp0 = (char*)__builtin_frame_address(0);

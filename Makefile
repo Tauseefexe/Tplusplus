@@ -10,7 +10,7 @@ endif
 
 include $(TOP)/config.mak
 
-ifeq (-$(CC)-$(GCC_MAJOR)-$(findstring $(GCC_MINOR),56789)-,-gcc-4--)
+ifeq (-$(PP)-$(G++_MAJOR)-$(findstring $(G++_MINOR),56789)-,-g++-4--)
  CFLAGS += -D_FORTIFY_SOURCE=0
 endif
 
@@ -51,60 +51,60 @@ else
  endif
 endif
 
-# run local version of tcc with local libraries and includes
-TCCFLAGS-unx = -B$(TOP) -I$(TOPSRC)/include -I$(TOPSRC) -I$(TOP)
-TCCFLAGS-win = -B$(TOPSRC)/win32 -I$(TOPSRC)/include -I$(TOPSRC) -I$(TOP) -L$(TOP)
-TCCFLAGS = $(TCCFLAGS$(CFGWIN))
-TCC = $(TOP)/tcc$(EXESUF) $(TCCFLAGS)
+# run local version of t++ with local libraries and includes
+T++FLAGS-unx = -B$(TOP) -I$(TOPSRC)/include -I$(TOPSRC) -I$(TOP)
+T++FLAGS-win = -B$(TOPSRC)/win32 -I$(TOPSRC)/include -I$(TOPSRC) -I$(TOP) -L$(TOP)
+T++FLAGS = $(T++FLAGS$(CFGWIN))
+T++ = $(TOP)/t++$(EXESUF) $(T++FLAGS)
 ifdef CONFIG_OSX
- TCCFLAGS += -D_ANSI_SOURCE
+ T++FLAGS += -D_ANSI_SOURCE
 endif
 
-CFLAGS_P = $(CFLAGS) -pg -static -DCONFIG_TCC_STATIC -DTCC_PROFILE
+CFLAGS_P = $(CFLAGS) -pg -static -DCONFIG_TPP_STATIC -DTPP_PROFILE
 LIBS_P = $(LIBS)
 LDFLAGS_P = $(LDFLAGS)
 
 CONFIG_$(ARCH) = yes
-NATIVE_DEFINES_$(CONFIG_i386) += -DTCC_TARGET_I386
-NATIVE_DEFINES_$(CONFIG_x86_64) += -DTCC_TARGET_X86_64
-NATIVE_DEFINES_$(CONFIG_WIN32) += -DTCC_TARGET_PE
-NATIVE_DEFINES_$(CONFIG_OSX) += -DTCC_TARGET_MACHO
-NATIVE_DEFINES_$(CONFIG_uClibc) += -DTCC_UCLIBC
-NATIVE_DEFINES_$(CONFIG_musl) += -DTCC_MUSL
+NATIVE_DEFINES_$(CONFIG_i386) += -DTPP_TARGET_I386
+NATIVE_DEFINES_$(CONFIG_x86_64) += -DTPP_TARGET_X86_64
+NATIVE_DEFINES_$(CONFIG_WIN32) += -DTPP_TARGET_PE
+NATIVE_DEFINES_$(CONFIG_OSX) += -DTPP_TARGET_MACHO
+NATIVE_DEFINES_$(CONFIG_uClibc) += -DTPP_UCLIBC
+NATIVE_DEFINES_$(CONFIG_musl) += -DTPP_MUSL
 NATIVE_DEFINES_$(CONFIG_libgcc) += -DCONFIG_USE_LIBGCC
 NATIVE_DEFINES_$(CONFIG_selinux) += -DHAVE_SELINUX
-NATIVE_DEFINES_$(CONFIG_arm) += -DTCC_TARGET_ARM
-NATIVE_DEFINES_$(CONFIG_arm_eabihf) += -DTCC_ARM_EABI -DTCC_ARM_HARDFLOAT
-NATIVE_DEFINES_$(CONFIG_arm_eabi) += -DTCC_ARM_EABI
-NATIVE_DEFINES_$(CONFIG_arm_vfp) += -DTCC_ARM_VFP
-NATIVE_DEFINES_$(CONFIG_arm64) += -DTCC_TARGET_ARM64
+NATIVE_DEFINES_$(CONFIG_arm) += -DTPP_TARGET_ARM
+NATIVE_DEFINES_$(CONFIG_arm_eabihf) += -DTPP_ARM_EABI -DTPP_ARM_HARDFLOAT
+NATIVE_DEFINES_$(CONFIG_arm_eabi) += -DTPP_ARM_EABI
+NATIVE_DEFINES_$(CONFIG_arm_vfp) += -DTPP_ARM_VFP
+NATIVE_DEFINES_$(CONFIG_arm64) += -DTPP_TARGET_ARM64
 NATIVE_DEFINES += $(NATIVE_DEFINES_yes)
 
 ifeq ($(INCLUDED),no)
 # --------------------------------------------------------------------------
 # running top Makefile
 
-PROGS = tcc$(EXESUF)
-TCCLIBS = $(LIBTCPP1) $(LIBTCPP) $(LIBTCPPDEF)
-TCCDOCS = tcc.1 tcc-doc.html tcc-doc.info
+PROGS = t++$(EXESUF)
+T++LIBS = $(LIBTCPP1) $(LIBTCPP) $(LIBTCPPDEF)
+T++DOCS = t++.1 t++-doc.html t++-doc.info
 
-all: $(PROGS) $(TCCLIBS) $(TCCDOCS)
+all: $(PROGS) $(T++LIBS) $(T++DOCS)
 
 # cross compiler targets to build
-TCC_X = i386 x86_64 i386-win32 x86_64-win32 x86_64-osx arm arm64 arm-wince c67
-# TCC_X += arm-fpa arm-fpa-ld arm-vfp arm-eabi
+T++_X = i386 x86_64 i386-win32 x86_64-win32 x86_64-osx arm arm64 arm-wince c67
+# T++_X += arm-fpa arm-fpa-ld arm-vfp arm-eabi
 
 # cross libtc++1.a targets to build
 LIBTCPP1_X = i386 x86_64 i386-win32 x86_64-win32 x86_64-osx arm arm64 arm-wince
 
-PROGS_CROSS = $(foreach X,$(TCC_X),$X-tcc$(EXESUF))
+PROGS_CROSS = $(foreach X,$(T++_X),$X-t++$(EXESUF))
 LIBTCPP1_CROSS = $(foreach X,$(LIBTCPP1_X),$X-libtc++1.a)
 
 # build cross compilers & libs
 cross: $(LIBTCPP1_CROSS) $(PROGS_CROSS)
 
 # build specific cross compiler & lib
-cross-%: %-tcc$(EXESUF) %-libtc++1.a ;
+cross-%: %-t++$(EXESUF) %-libtc++1.a ;
 
 install: ; @$(MAKE) --no-print-directory install$(CFGWIN)
 install-strip: ; @$(MAKE) --no-print-directory install$(CFGWIN) CONFIG_strip=yes
@@ -119,90 +119,90 @@ endif
 T = $(or $(CROSS_TARGET),$(NATIVE_TARGET),unknown)
 X = $(if $(CROSS_TARGET),$(CROSS_TARGET)-)
 
-DEF-i386        = -DTCC_TARGET_I386
-DEF-x86_64      = -DTCC_TARGET_X86_64
-DEF-i386-win32  = -DTCC_TARGET_PE -DTCC_TARGET_I386
-DEF-x86_64-win32= -DTCC_TARGET_PE -DTCC_TARGET_X86_64
-DEF-x86_64-osx  = -DTCC_TARGET_MACHO -DTCC_TARGET_X86_64
-DEF-arm-wince   = -DTCC_TARGET_PE -DTCC_TARGET_ARM -DTCC_ARM_EABI -DTCC_ARM_VFP -DTCC_ARM_HARDFLOAT
-DEF-arm64       = -DTCC_TARGET_ARM64
-DEF-c67         = -DTCC_TARGET_C67 -w # disable warnigs
-DEF-arm-fpa     = -DTCC_TARGET_ARM
-DEF-arm-fpa-ld  = -DTCC_TARGET_ARM -DLDOUBLE_SIZE=12
-DEF-arm-vfp     = -DTCC_TARGET_ARM -DTCC_ARM_VFP
-DEF-arm-eabi    = -DTCC_TARGET_ARM -DTCC_ARM_VFP -DTCC_ARM_EABI
-DEF-arm-eabihf  = -DTCC_TARGET_ARM -DTCC_ARM_VFP -DTCC_ARM_EABI -DTCC_ARM_HARDFLOAT
+DEF-i386        = -DTPP_TARGET_I386
+DEF-x86_64      = -DTPP_TARGET_X86_64
+DEF-i386-win32  = -DTPP_TARGET_PE -DTPP_TARGET_I386
+DEF-x86_64-win32= -DTPP_TARGET_PE -DTPP_TARGET_X86_64
+DEF-x86_64-osx  = -DTPP_TARGET_MACHO -DTPP_TARGET_X86_64
+DEF-arm-wince   = -DTPP_TARGET_PE -DTPP_TARGET_ARM -DTPP_ARM_EABI -DTPP_ARM_VFP -DTPP_ARM_HARDFLOAT
+DEF-arm64       = -DTPP_TARGET_ARM64
+DEF-c67         = -DTPP_TARGET_C67 -w # disable warnigs
+DEF-arm-fpa     = -DTPP_TARGET_ARM
+DEF-arm-fpa-ld  = -DTPP_TARGET_ARM -DLDOUBLE_SIZE=12
+DEF-arm-vfp     = -DTPP_TARGET_ARM -DTPP_ARM_VFP
+DEF-arm-eabi    = -DTPP_TARGET_ARM -DTPP_ARM_VFP -DTPP_ARM_EABI
+DEF-arm-eabihf  = -DTPP_TARGET_ARM -DTPP_ARM_VFP -DTPP_ARM_EABI -DTPP_ARM_HARDFLOAT
 DEF-arm         = $(DEF-arm-eabihf)
 DEF-$(NATIVE_TARGET) = $(NATIVE_DEFINES)
 
 DEFINES += $(DEF-$T) $(DEF-all)
 DEFINES += $(if $(ROOT-$T),-DCONFIG_SYSROOT="\"$(ROOT-$T)\"")
-DEFINES += $(if $(CRT-$T),-DCONFIG_TCC_CRTPREFIX="\"$(CRT-$T)\"")
-DEFINES += $(if $(LIB-$T),-DCONFIG_TCC_LIBPATHS="\"$(LIB-$T)\"")
-DEFINES += $(if $(INC-$T),-DCONFIG_TCC_SYSINCLUDEPATHS="\"$(INC-$T)\"")
+DEFINES += $(if $(CRT-$T),-DCONFIG_TPP_CRTPREFIX="\"$(CRT-$T)\"")
+DEFINES += $(if $(LIB-$T),-DCONFIG_TPP_LIBPATHS="\"$(LIB-$T)\"")
+DEFINES += $(if $(INC-$T),-DCONFIG_TPP_SYSINCLUDEPATHS="\"$(INC-$T)\"")
 DEFINES += $(DEF-$(or $(findstring win,$T),unx))
 
 ifneq ($(X),)
 ifeq ($(CONFIG_WIN32),yes)
-DEF-win += -DTCC_LIBTCPP1="\"$(X)libtc++1.a\""
-DEF-unx += -DTCC_LIBTCPP1="\"lib/$(X)libtc++1.a\""
+DEF-win += -DTPP_LIBTCPP1="\"$(X)libtc++1.a\""
+DEF-unx += -DTPP_LIBTCPP1="\"lib/$(X)libtc++1.a\""
 else
-DEF-all += -DTCC_LIBTCPP1="\"$(X)libtc++1.a\""
-DEF-win += -DCONFIG_TCCDIR="\"$(tccdir)/win32\""
+DEF-all += -DTPP_LIBTCPP1="\"$(X)libtc++1.a\""
+DEF-win += -DCONFIG_TPPDIR="\"$(t++dir)/win32\""
 endif
 endif
 
 # include custom configuration (see make help)
 -include config-extra.mak
 
-CORE_FILES = tcc.c tcctools.c libtc++.c tccpp.c tccgen.c tccelf.c tccasm.c tccrun.c
-CORE_FILES += tcc.h config.h libtc++.h tcctok.h
+CORE_FILES = t++.c t++tools.c libtc++.c t++pp.c t++gen.c t++elf.c t++asm.c t++run.c
+CORE_FILES += t++.h config.h libtc++.h t++tok.h
 i386_FILES = $(CORE_FILES) i386-gen.c i386-link.c i386-asm.c i386-asm.h i386-tok.h
-i386-win32_FILES = $(i386_FILES) tccpe.c
+i386-win32_FILES = $(i386_FILES) t++pe.c
 x86_64_FILES = $(CORE_FILES) x86_64-gen.c x86_64-link.c i386-asm.c x86_64-asm.h
-x86_64-win32_FILES = $(x86_64_FILES) tccpe.c
+x86_64-win32_FILES = $(x86_64_FILES) t++pe.c
 x86_64-osx_FILES = $(x86_64_FILES)
 arm_FILES = $(CORE_FILES) arm-gen.c arm-link.c arm-asm.c
-arm-wince_FILES = $(arm_FILES) tccpe.c
+arm-wince_FILES = $(arm_FILES) t++pe.c
 arm64_FILES = $(CORE_FILES) arm64-gen.c arm64-link.c
-c67_FILES = $(CORE_FILES) c67-gen.c c67-link.c tcccoff.c
+c67_FILES = $(CORE_FILES) c67-gen.c c67-link.c t++coff.c
 
 # libtc++ sources
-LIBTCPP_SRC = $(filter-out tcc.c tcctools.c,$(filter %.c,$($T_FILES)))
+LIBTCPP_SRC = $(filter-out t++.c t++tools.c,$(filter %.c,$($T_FILES)))
 
 ifeq ($(ONE_SOURCE),yes)
 LIBTCPP_OBJ = $(X)libtc++.o
 LIBTCPP_INC = $($T_FILES)
-TCC_FILES = $(X)tcc.o
-tcc.o : DEFINES += -DONE_SOURCE=0
+T++_FILES = $(X)t++.o
+t++.o : DEFINES += -DONE_SOURCE=0
 else
 LIBTCPP_OBJ = $(patsubst %.c,$(X)%.o,$(LIBTCPP_SRC))
 LIBTCPP_INC = $(filter %.h %-gen.c %-link.c,$($T_FILES))
-TCC_FILES = $(X)tcc.o $(LIBTCPP_OBJ)
-$(TCC_FILES) : DEFINES += -DONE_SOURCE=0
+T++_FILES = $(X)t++.o $(LIBTCPP_OBJ)
+$(T++_FILES) : DEFINES += -DONE_SOURCE=0
 endif
 
 # target specific object rule
 $(X)%.o : %.c $(LIBTCPP_INC)
-	$(CC) -o $@ -c $< $(DEFINES) $(CFLAGS)
+	$(PP) -o $@ -c $< $(DEFINES) $(CFLAGS)
 
 # additional dependencies
-$(X)tcc.o : tcctools.c
+$(X)t++.o : t++tools.c
 
 # Host T++ tools
-tcc$(EXESUF): tcc.o $(LIBTCPP)
-	$(CC) -o $@ $^ $(LIBS) $(LDFLAGS) $(LINK_LIBTCPP)
+t++$(EXESUF): t++.o $(LIBTCPP)
+	$(PP) -o $@ $^ $(LIBS) $(LDFLAGS) $(LINK_LIBTCPP)
 
 # Cross T++ toolchains
-%-tcc$(EXESUF): FORCE
+%-t++$(EXESUF): FORCE
 	@$(MAKE) --no-print-directory $@ CROSS_TARGET=$* ONE_SOURCE=$(or $(ONE_SOURCE),yes)
 
-$(CROSS_TARGET)-tcc$(EXESUF): $(TCC_FILES)
-	$(CC) -o $@ $^ $(LIBS) $(LDFLAGS)
+$(CROSS_TARGET)-t++$(EXESUF): $(T++_FILES)
+	$(PP) -o $@ $^ $(LIBS) $(LDFLAGS)
 
 # profiling version
-tcc_p$(EXESUF): $($T_FILES)
-	$(CC) -o $@ $< $(DEFINES) $(CFLAGS_P) $(LIBS_P) $(LDFLAGS_P)
+tpp_p$(EXESUF): $($T_FILES)
+	$(PP) -o $@ $< $(DEFINES) $(CFLAGS_P) $(LIBS_P) $(LDFLAGS_P)
 
 # static libtc++ library
 libtc++.a: $(LIBTCPP_OBJ)
@@ -210,27 +210,27 @@ libtc++.a: $(LIBTCPP_OBJ)
 
 # dynamic libtc++ library
 libtc++.so: $(LIBTCPP_OBJ)
-	$(CC) -shared -Wl,-soname,$@ -o $@ $^ $(LDFLAGS)
+	$(PP) -shared -Wl,-soname,$@ -o $@ $^ $(LDFLAGS)
 
 libtc++.so: CFLAGS+=-fPIC
 libtc++.so: LDFLAGS+=-fPIC
 
 # windows dynamic libtc++ library
 libtc++.dll : $(LIBTCPP_OBJ)
-	$(CC) -shared -o $@ $^ $(LDFLAGS)
+	$(PP) -shared -o $@ $^ $(LDFLAGS)
 libtc++.dll : DEFINES += -DLIBTCPP_AS_DLL
 
 # import file for windows libtc++.dll
-libtc++.def : libtc++.dll tcc$(EXESUF)
-	$(XTCC) -impdef $< -o $@
-XTCC ?= ./tcc$(EXESUF)
+libtc++.def : libtc++.dll t++$(EXESUF)
+	$(XT++) -impdef $< -o $@
+XT++ ?= ./t++$(EXESUF)
 
 # T++ runtime libraries
-libtc++1.a : tcc$(EXESUF) FORCE
+libtc++1.a : t++$(EXESUF) FORCE
 	@$(MAKE) -C lib DEFINES='$(DEF-$T)'
 
 # Cross libtc++1.a
-%-libtc++1.a : %-tcc$(EXESUF) FORCE
+%-libtc++1.a : %-t++$(EXESUF) FORCE
 	@$(MAKE) -C lib DEFINES='$(DEF-$*)' CROSS_TARGET=$*
 
 .PRECIOUS: %-libtc++1.a
@@ -238,15 +238,15 @@ FORCE:
 
 # --------------------------------------------------------------------------
 # documentation and man page
-tcc-doc.html: tcc-doc.texi
+t++-doc.html: t++-doc.texi
 	makeinfo --no-split --html --number-sections -o $@ $< || true
 
-tcc.1: tcc-doc.texi
-	$(TOPSRC)/texi2pod.pl $< tcc.pod \
-	&& pod2man --section=1 --center="T++" --release="$(VERSION)" tcc.pod >tmp.1 \
+t++.1: t++-doc.texi
+	$(TOPSRC)/texi2pod.pl $< t++.pod \
+	&& pod2man --section=1 --center="T++" --release="$(VERSION)" t++.pod >tmp.1 \
 	&& mv tmp.1 $@ || rm -f tmp.1
 
-tcc-doc.info: tcc-doc.texi
+t++-doc.info: t++-doc.texi
 	makeinfo $< || true
 
 # --------------------------------------------------------------------------
@@ -267,41 +267,41 @@ IR = mkdir -p $2 && cp -r $1/. $2
 # install progs & libs
 install-unx:
 	$(call IBw,$(PROGS) $(PROGS_CROSS),"$(bindir)")
-	$(call IFw,$(LIBTCPP1) $(LIBTCPP1_U),"$(tccdir)")
-	$(call IF,$(TOPSRC)/include/*.h $(TOPSRC)/tcclib.h,"$(tccdir)/include")
+	$(call IFw,$(LIBTCPP1) $(LIBTCPP1_U),"$(t++dir)")
+	$(call IF,$(TOPSRC)/include/*.h $(TOPSRC)/t++lib.h,"$(t++dir)/include")
 	$(call $(if $(findstring .so,$(LIBTCPP)),IBw,IFw),$(LIBTCPP),"$(libdir)")
 	$(call IF,$(TOPSRC)/libtc++.h,"$(includedir)")
-	$(call IFw,tcc.1,"$(mandir)/man1")
-	$(call IFw,tcc-doc.info,"$(infodir)")
-	$(call IFw,tcc-doc.html,"$(docdir)")
+	$(call IFw,t++.1,"$(mandir)/man1")
+	$(call IFw,t++-doc.info,"$(infodir)")
+	$(call IFw,t++-doc.html,"$(docdir)")
 ifneq "$(wildcard $(LIBTCPP1_W))" ""
-	$(call IFw,$(TOPSRC)/win32/lib/*.def $(LIBTCPP1_W),"$(tccdir)/win32/lib")
-	$(call IR,$(TOPSRC)/win32/include,"$(tccdir)/win32/include")
-	$(call IF,$(TOPSRC)/include/*.h $(TOPSRC)/tcclib.h,"$(tccdir)/win32/include")
+	$(call IFw,$(TOPSRC)/win32/lib/*.def $(LIBTCPP1_W),"$(t++dir)/win32/lib")
+	$(call IR,$(TOPSRC)/win32/include,"$(t++dir)/win32/include")
+	$(call IF,$(TOPSRC)/include/*.h $(TOPSRC)/t++lib.h,"$(t++dir)/win32/include")
 endif
 
 # uninstall
 uninstall-unx:
 	@rm -fv $(foreach P,$(PROGS) $(PROGS_CROSS),"$(bindir)/$P")
 	@rm -fv "$(libdir)/libtc++.a" "$(libdir)/libtc++.so" "$(includedir)/libtc++.h"
-	@rm -fv "$(mandir)/man1/tcc.1" "$(infodir)/tcc-doc.info"
-	@rm -fv "$(docdir)/tcc-doc.html"
-	rm -r "$(tccdir)"
+	@rm -fv "$(mandir)/man1/t++.1" "$(infodir)/t++-doc.info"
+	@rm -fv "$(docdir)/t++-doc.html"
+	rm -r "$(t++dir)"
 
 # install progs & libs on windows
 install-win:
 	$(call IBw,$(PROGS) $(PROGS_CROSS) $(subst libtc++.a,,$(LIBTCPP)),"$(bindir)")
-	$(call IF,$(TOPSRC)/win32/lib/*.def,"$(tccdir)/lib")
-	$(call IFw,libtc++1.a $(LIBTCPP1_W),"$(tccdir)/lib")
-	$(call IF,$(TOPSRC)/include/*.h $(TOPSRC)/tcclib.h,"$(tccdir)/include")
-	$(call IR,$(TOPSRC)/win32/include,"$(tccdir)/include")
-	$(call IR,$(TOPSRC)/win32/examples,"$(tccdir)/examples")
-	$(call IF,$(TOPSRC)/tests/libtc++_test.c,"$(tccdir)/examples")
+	$(call IF,$(TOPSRC)/win32/lib/*.def,"$(t++dir)/lib")
+	$(call IFw,libtc++1.a $(LIBTCPP1_W),"$(t++dir)/lib")
+	$(call IF,$(TOPSRC)/include/*.h $(TOPSRC)/t++lib.h,"$(t++dir)/include")
+	$(call IR,$(TOPSRC)/win32/include,"$(t++dir)/include")
+	$(call IR,$(TOPSRC)/win32/examples,"$(t++dir)/examples")
+	$(call IF,$(TOPSRC)/tests/libtc++_test.c,"$(t++dir)/examples")
 	$(call IFw,$(TOPSRC)/libtc++.h $(subst .dll,.def,$(LIBTCPP)),"$(libdir)")
-	$(call IFw,$(TOPSRC)/win32/tcc-win32.txt tcc-doc.html,"$(docdir)")
+	$(call IFw,$(TOPSRC)/win32/t++-win32.txt t++-doc.html,"$(docdir)")
 ifneq "$(wildcard $(LIBTCPP1_U))" ""
-	$(call IFw,$(LIBTCPP1_U),"$(tccdir)/lib")
-	$(call IF,$(TOPSRC)/include/*.h $(TOPSRC)/tcclib.h,"$(tccdir)/lib/include")
+	$(call IFw,$(LIBTCPP1_U),"$(t++dir)/lib")
+	$(call IF,$(TOPSRC)/include/*.h $(TOPSRC)/t++lib.h,"$(t++dir)/lib/include")
 endif
 
 # the msys-git shell works to configure && make except it does not have install
@@ -313,9 +313,9 @@ endif
 # uninstall on windows
 uninstall-win:
 	@rm -fv $(foreach P,$(PROGS) $(PROGS_CROSS) libtc++.dll,"$(bindir)/$P")
-	@rm -fv $(foreach F,tcc-doc.html tcc-win32.txt,"$(docdir)/$F")
+	@rm -fv $(foreach F,t++-doc.html t++-win32.txt,"$(docdir)/$F")
 	@rm -fv $(foreach F,libtc++.h libtc++.def libtc++.a,"$(libdir)/$F")
-	rm -r "$(tccdir)"
+	rm -r "$(t++dir)"
 
 # --------------------------------------------------------------------------
 # other stuff
@@ -325,18 +325,18 @@ tags : ; ctags $(TAGFILES)
 # cannot have both tags and TAGS on windows
 ETAGS : ; etags $(TAGFILES)
 
-# create release tarball from *current* git branch (including tcc-doc.html
+# create release tarball from *current* git branch (including t++-doc.html
 # and converting two files to CRLF)
-TCC-VERSION = tcc-$(VERSION)
-tar:    tcc-doc.html
-	mkdir $(TCC-VERSION)
-	( cd $(TCC-VERSION) && git --git-dir ../.git checkout -f )
-	cp tcc-doc.html $(TCC-VERSION)
-	for f in tcc-win32.txt build-tcc.bat ; do \
-	    cat win32/$$f | sed 's,\(.*\),\1\r,g' > $(TCC-VERSION)/win32/$$f ; \
+T++-VERSION = t++-$(VERSION)
+tar:    t++-doc.html
+	mkdir $(T++-VERSION)
+	( cd $(T++-VERSION) && git --git-dir ../.git checkout -f )
+	cp t++-doc.html $(T++-VERSION)
+	for f in t++-win32.txt build-t++.bat ; do \
+	    cat win32/$$f | sed 's,\(.*\),\1\r,g' > $(T++-VERSION)/win32/$$f ; \
 	done
-	tar cjf $(TCC-VERSION).tar.bz2 $(TCC-VERSION)
-	rm -rf $(TCC-VERSION)
+	tar cjf $(T++-VERSION).tar.bz2 $(T++-VERSION)
+	rm -rf $(T++-VERSION)
 	git reset
 
 config.mak:
@@ -350,13 +350,13 @@ tests2.%:
 	$(MAKE) -C tests/tests2 $@
 
 clean:
-	rm -f tcc$(EXESUF) tcc_p$(EXESUF) *-tcc$(EXESUF) tcc.pod
+	rm -f t++$(EXESUF) tpp_p$(EXESUF) *-t++$(EXESUF) t++.pod
 	rm -f  *~ *.o *.a *.so* *.out *.log lib*.def *.exe *.dll a.out tags TAGS
 	@$(MAKE) -C lib $@
 	@$(MAKE) -C tests $@
 
 distclean: clean
-	rm -f config.h config.mak config.texi tcc.1 tcc-doc.info tcc-doc.html
+	rm -f config.h config.mak config.texi t++.1 t++-doc.info t++-doc.html
 
 .PHONY: all clean test tar tags ETAGS distclean install uninstall FORCE
 
@@ -372,7 +372,7 @@ help:
 	@echo ""
 	@echo "make cross-TARGET"
 	@echo "   build one specific cross compiler for 'TARGET', as in"
-	@echo "   $(TCC_X)"
+	@echo "   $(T++_X)"
 	@echo ""
 	@echo "Custom configuration:"
 	@echo "   The makefile includes a file 'config-extra.mak' if it is present."
@@ -381,7 +381,7 @@ help:
 	@echo "      NATIVE_DEFINES += -D..."
 	@echo ""
 	@echo "   Or for example to configure the search paths for a cross-compiler"
-	@echo "   that expects the linux files in <tccdir>/i386-linux:"
+	@echo "   that expects the linux files in <t++dir>/i386-linux:"
 	@echo ""
 	@echo "      ROOT-i386 = {B}/i386-linux"
 	@echo "      CRT-i386  = {B}/i386-linux/usr/lib"

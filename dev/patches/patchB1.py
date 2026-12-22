@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # T++ PATCH B1: default arguments.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 0) side table + fill helper (insert before tpp_capture) ----
 old = "static TokenString *tpp_capture(int stop1, int stop2)"
@@ -36,5 +36,5 @@ static TokenString *tpp_def_get(Sym *p)
 
 static TokenString *tpp_capture(int stop1, int stop2)""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("B1 draft (to fix dynarray) in")

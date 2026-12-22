@@ -57,8 +57,8 @@ P0:
 /* ---------------------------------------------- */
 /* setjmp/longjmp support */
 
-.globl tinyc_getbp
-tinyc_getbp:
+.globl tinypp_getbp
+tinypp_getbp:
     mov %rbp,%rax
     ret
 

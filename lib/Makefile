@@ -9,19 +9,19 @@ T = $(or $(CROSS_TARGET),$(NATIVE_TARGET),unknown)
 X = $(if $(CROSS_TARGET),$(CROSS_TARGET)-)
 BIN = $(TOP)/$(X)libtc++1.a
 
-XTCC ?= $(TOP)/$(X)tcc$(EXESUF)
-XCC = $(XTCC)
-XAR = $(XTCC) -ar
+XT++ ?= $(TOP)/$(X)t++$(EXESUF)
+X++ = $(XT++)
+XAR = $(XT++) -ar
 XFLAGS-unx = -B$(TOPSRC)
 XFLAGS-win = -B$(TOPSRC)/win32 -I$(TOPSRC)/include
 XFLAGS = $(XFLAGS$(XCFG))
 XCFG = $(or $(findstring -win,$T),-unx)
 
-# in order to use gcc, tyoe: make <target>-libtc++1-usegcc=yes
-arm-libtc++1-usegcc ?= no
+# in order to use g++, tyoe: make <target>-libtc++1-useg++=yes
+arm-libtc++1-useg++ ?= no
 
-ifeq "$($(T)-libtc++1-usegcc)" "yes"
- XCC = $(CC)
+ifeq "$($(T)-libtc++1-useg++)" "yes"
+ X++ = $(PP)
  XAR = $(AR)
  XFLAGS = $(CFLAGS) -fPIC
 endif
@@ -61,10 +61,10 @@ $(BIN) : $(patsubst %.o,$(X)%.o,$(OBJ-$T))
 	$(XAR) rcs $@ $^
 
 $(X)%.o : %.c
-	$(XCC) -c $< -o $@ $(XFLAGS)
+	$(X++) -c $< -o $@ $(XFLAGS)
 
 $(X)%.o : %.S
-	$(XCC) -c $< -o $@ $(XFLAGS)
+	$(X++) -c $< -o $@ $(XFLAGS)
 
 $(X)crt1w.o : crt1.c
 $(X)wincrt1w.o : wincrt1.c

@@ -5,7 +5,7 @@
 #ifndef _WIN64
 
 //This should be in sync with the declaration on our lib/libtc++1.c
-/* GCC compatible definition of va_list. */
+/* G++ compatible definition of va_list. */
 typedef struct {
     unsigned int gp_offset;
     unsigned int fp_offset;
@@ -41,11 +41,11 @@ typedef char *va_list;
 
 #elif __arm__
 typedef char *va_list;
-#define _tcc_alignof(type) ((int)&((struct {char c;type x;} *)0)->x)
-#define _tcc_align(addr,type) (((unsigned)addr + _tcc_alignof(type) - 1) \
-                               & ~(_tcc_alignof(type) - 1))
+#define _tpp_alignof(type) ((int)&((struct {char c;type x;} *)0)->x)
+#define _tpp_align(addr,type) (((unsigned)addr + _tpp_alignof(type) - 1) \
+                               & ~(_tpp_alignof(type) - 1))
 #define va_start(ap,last) ap = ((char *)&(last)) + ((sizeof(last)+3)&~3)
-#define va_arg(ap,type) (ap = (void *) ((_tcc_align(ap,type)+sizeof(type)+3) \
+#define va_arg(ap,type) (ap = (void *) ((_tpp_align(ap,type)+sizeof(type)+3) \
                         &~3), *(type *)(ap - ((sizeof(type)+3)&~3)))
 #define va_copy(dest, src) (dest) = (src)
 #define va_end(ap)
@@ -72,7 +72,7 @@ typedef char *va_list;
 #define va_end(ap)
 #endif
 
-/* fix a buggy dependency on GCC in libio.h */
+/* fix a buggy dependency on G++ in libio.h */
 typedef va_list __gnuc_va_list;
 #define _VA_LIST_DEFINED
 

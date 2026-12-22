@@ -1,5 +1,5 @@
-#!/usr/local/bin/tcc -run
-#include <tcclib.h>
+#!/usr/local/bin/t++ -run
+#include <t++lib.h>
 
 int main()
 {

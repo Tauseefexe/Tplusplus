@@ -2,7 +2,7 @@
 
 /* hanoi.c: solves the tower of hanoi problem. (Programming exercise.) */
 /* By Terry R. McConnell (12/2/97) */
-/* Compile: cc -o hanoi hanoi.c */
+/* Compile: ++ -o hanoi hanoi.c */
 
 /* This program does no error checking. But then, if it's right, 
    it's right ... right ? */

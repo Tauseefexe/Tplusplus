@@ -19,7 +19,7 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-#include "tcc.h"
+#include "t++.h"
 
 /********************************************************/
 /* global variables */
@@ -92,7 +92,7 @@ static inline int64_t expr_const64(void);
 static void vpush64(int ty, unsigned long long v);
 static void vpush(CType *type);
 static int gvtst(int inv, int t);
-static void gen_inline_functions(TCCState *s);
+static void gen_inline_functions(TPPState *s);
 static void skip_or_save_block(TokenString **str);
 static void gv_dup(void);
 
@@ -115,8 +115,8 @@ ST_FUNC int ieee_finite(double d)
 
 /* compiling intel long double natively */
 #if (defined __i386__ || defined __x86_64__) \
-    && (defined TCC_TARGET_I386 || defined TCC_TARGET_X86_64)
-# define TCC_IS_NATIVE_387
+    && (defined TPP_TARGET_I386 || defined TPP_TARGET_X86_64)
+# define TPP_IS_NATIVE_387
 #endif
 
 ST_FUNC void test_lvalue(void)
@@ -128,7 +128,7 @@ ST_FUNC void test_lvalue(void)
 ST_FUNC void check_vstack(void)
 {
     if (pvtop != vtop)
-        tcc_error("internal compiler error: vstack leak (%d)", vtop - pvtop);
+        tpp_error("internal compiler error: vstack leak (%d)", vtop - pvtop);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -148,7 +148,7 @@ void pv (const char *lbl, int a, int b)
 
 /* ------------------------------------------------------------------------- */
 /* start of translation unit info */
-ST_FUNC void tcc_debug_start(TCCState *s1)
+ST_FUNC void tpp_debug_start(TPPState *s1)
 {
     if (s1->do_debug) {
         char buf[512];
@@ -178,7 +178,7 @@ ST_FUNC void tcc_debug_start(TCCState *s1)
 }
 
 /* put end of translation unit info */
-ST_FUNC void tcc_debug_end(TCCState *s1)
+ST_FUNC void tpp_debug_end(TPPState *s1)
 {
     if (!s1->do_debug)
         return;
@@ -188,7 +188,7 @@ ST_FUNC void tcc_debug_end(TCCState *s1)
 }
 
 /* generate line number info */
-ST_FUNC void tcc_debug_line(TCCState *s1)
+ST_FUNC void tpp_debug_line(TPPState *s1)
 {
     if (!s1->do_debug)
         return;
@@ -200,7 +200,7 @@ ST_FUNC void tcc_debug_line(TCCState *s1)
 }
 
 /* put function symbol */
-ST_FUNC void tcc_debug_funcstart(TCCState *s1, Sym *sym)
+ST_FUNC void tpp_debug_funcstart(TPPState *s1, Sym *sym)
 {
     char buf[512];
 
@@ -221,7 +221,7 @@ ST_FUNC void tcc_debug_funcstart(TCCState *s1, Sym *sym)
 }
 
 /* put function size */
-ST_FUNC void tcc_debug_funcend(TCCState *s1, int size)
+ST_FUNC void tpp_debug_funcend(TPPState *s1, int size)
 {
     if (!s1->do_debug)
         return;
@@ -229,7 +229,7 @@ ST_FUNC void tcc_debug_funcend(TCCState *s1, int size)
 }
 
 /* ------------------------------------------------------------------------- */
-ST_FUNC int tccgen_compile(TCCState *s1)
+ST_FUNC int tppgen_compile(TPPState *s1)
 {
     cur_text_section = NULL;
     funcname = "";
@@ -259,9 +259,9 @@ ST_FUNC int tccgen_compile(TCCState *s1)
     func_asm_type.ref->sc.f.func_call = FUNC_CDECL;
     func_asm_type.ref->sc.f.func_type = FUNC_ELLIPSIS;
 
-    tcc_debug_start(s1);
+    tpp_debug_start(s1);
 
-#ifdef TCC_TARGET_ARM
+#ifdef TPP_TARGET_ARM
     arm_init(s1);
 #endif
 
@@ -275,7 +275,7 @@ ST_FUNC int tccgen_compile(TCCState *s1)
     gen_inline_functions(s1);
     check_vstack();
     /* end of translation unit info */
-    tcc_debug_end(s1);
+    tpp_debug_end(s1);
     return 0;
 }
 
@@ -312,7 +312,7 @@ ST_FUNC void update_storage(Sym *sym)
         esym->st_info = ELFW(ST_INFO)(sym_bind, ELFW(ST_TYPE)(esym->st_info));
     }
 
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     if (sym->a.dllimport)
         esym->st_other |= ST_PE_IMPORT;
     if (sym->a.dllexport)
@@ -342,19 +342,19 @@ ST_FUNC void put_extern_sym2(Sym *sym, int sh_num,
     ElfSym *esym;
     const char *name;
     char buf1[256];
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
     char buf[32];
 #endif
 
     if (!sym->sc.c) {
         name = get_tok_str(sym->v, NULL);
-#ifdef CONFIG_TCC_BCHECK
-        if (tcc_state->do_bounds_check) {
+#ifdef CONFIG_TPP_BCHECK
+        if (tpp_state->do_bounds_check) {
             /* XXX: avoid doing that for statics ? */
             /* if bound checking is activated, we change some function
                names by adding the "__bound" prefix */
             switch(sym->v) {
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
             /* XXX: we rely only on malloc hooks */
             case TOK_malloc:
             case TOK_free:
@@ -388,7 +388,7 @@ ST_FUNC void put_extern_sym2(Sym *sym, int sh_num,
         else
             sym_bind = STB_GLOBAL;
         other = 0;
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
         if (sym_type == STT_FUNC && sym->type.ref) {
             Sym *ref = sym->type.ref;
             if (ref->sc.f.func_call == FUNC_STDCALL && can_add_underscore) {
@@ -399,7 +399,7 @@ ST_FUNC void put_extern_sym2(Sym *sym, int sh_num,
             }
         }
 #endif
-        if (tcc_state->leading_underscore && can_add_underscore) {
+        if (tpp_state->leading_underscore && can_add_underscore) {
             buf1[0] = '_';
             pstrcpy(buf1 + 1, sizeof(buf1) - 1, name);
             name = buf1;
@@ -457,7 +457,7 @@ static Sym *__sym_malloc(void)
     Sym *sym_pool, *sym, *last_sym;
     int i;
 
-    sym_pool = (Sym*)tcc_malloc(SYM_POOL_NB * sizeof(Sym));
+    sym_pool = (Sym*)tpp_malloc(SYM_POOL_NB * sizeof(Sym));
     dynarray_add(&sym_pools, &nb_sym_pools, sym_pool);
 
     last_sym = sym_free_first;
@@ -481,7 +481,7 @@ static inline Sym *sym_malloc(void)
     sym_free_first = sym->next;
     return sym;
 #else
-    sym = tcc_malloc(sizeof(Sym));
+    sym = tpp_malloc(sizeof(Sym));
     return sym;
 #endif
 }
@@ -492,7 +492,7 @@ ST_INLN void sym_free(Sym *sym)
     sym->next = sym_free_first;
     sym_free_first = sym;
 #else
-    tcc_free(sym);
+    tpp_free(sym);
 #endif
 }
 
@@ -708,7 +708,7 @@ ST_FUNC Sym *sym_push(int v, CType *type, int r, int c)
         *ps = s;
         s->sc.sym_scope = local_scope;
         if (s->prev_tok && s->prev_tok->sc.sym_scope == s->sc.sym_scope)
-            tcc_error("redeclaration of '%s'",
+            tpp_error("redeclaration of '%s'",
                 get_tok_str(v & ~SYM_STRUCT, NULL));
     }
     return s;
@@ -769,7 +769,7 @@ static void vsetc(CType *type, int r, CValue *vc)
     int v;
 
     if (vtop >= vstack + (VSTACK_SIZE - 1))
-        tcc_error("memory full (vstack)");
+        tpp_error("memory full (vstack)");
     /* cannot let cpu flags if other instruction are generated. Also
        avoid leaving VT_JMP anywhere except on the top of the stack
        because it would complicate the code generator.
@@ -816,7 +816,7 @@ ST_FUNC void vpop(void)
 {
     int v;
     v = vtop->r & VT_VALMASK;
-#if defined(TCC_TARGET_I386) || defined(TCC_TARGET_X86_64)
+#if defined(TPP_TARGET_I386) || defined(TPP_TARGET_X86_64)
     /* for x86, we need to pop the FP stack */
     if (v == TREG_ST0) {
         o(0xd8dd); /* fstp %st(0) */
@@ -887,7 +887,7 @@ static void vseti(int r, int v)
 ST_FUNC void vpushv(SValue *v)
 {
     if (vtop >= vstack + (VSTACK_SIZE - 1))
-        tcc_error("memory full (vstack)");
+        tpp_error("memory full (vstack)");
     vtop++;
     *vtop = *v;
 }
@@ -988,7 +988,7 @@ static void patch_type(Sym *sym, CType *type)
 {
     if (!(type->t & VT_EXTERN)) {
         if (!(sym->type.t & VT_EXTERN))
-            tcc_error("redefinition of '%s'", get_tok_str(sym->v, NULL));
+            tpp_error("redefinition of '%s'", get_tok_str(sym->v, NULL));
         sym->type.t &= ~VT_EXTERN;
     }
 
@@ -1005,14 +1005,14 @@ static void patch_type(Sym *sym, CType *type)
             sym->type.t = (type->t & ~VT_EXTERN) | (sym->type.t & VT_STATIC);
             return;
         }
-        tcc_error("incompatible types for redefinition of '%s'",
+        tpp_error("incompatible types for redefinition of '%s'",
                   get_tok_str(sym->v, NULL));
 
     } else if ((sym->type.t & VT_BTYPE) == VT_FUNC) {
         int static_proto = sym->type.t & VT_STATIC;
         /* warn if static follows non-static function declaration */
         if ((type->t & VT_STATIC) && !static_proto && !(type->t & VT_INLINE))
-            tcc_warning("static storage ignored for redefinition of '%s'",
+            tpp_warning("static storage ignored for redefinition of '%s'",
                 get_tok_str(sym->v, NULL));
 
         if (0 == (type->t & VT_EXTERN)) {
@@ -1029,10 +1029,10 @@ static void patch_type(Sym *sym, CType *type)
             if (sym->type.ref->sc.c < 0)
                 sym->type.ref->sc.c = type->ref->sc.c;
             else if (sym->type.ref->sc.c != type->ref->sc.c)
-                tcc_error("conflicting type for '%s'", get_tok_str(sym->v, NULL));
+                tpp_error("conflicting type for '%s'", get_tok_str(sym->v, NULL));
         }
         if ((type->t ^ sym->type.t) & VT_STATIC)
-            tcc_warning("storage mismatch for redefinition of '%s'",
+            tpp_warning("storage mismatch for redefinition of '%s'",
                 get_tok_str(sym->v, NULL));
     }
 }
@@ -1044,9 +1044,9 @@ static void patch_storage(Sym *sym, AttributeDef *ad, CType *type)
     if (type)
         patch_type(sym, type);
 
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     if (sym->a.dllimport != ad->a.dllimport)
-        tcc_error("incompatible dll linkage for redefinition of '%s'",
+        tpp_error("incompatible dll linkage for redefinition of '%s'",
             get_tok_str(sym->v, NULL));
     sym->a.dllexport |= ad->a.dllexport;
 #endif
@@ -1147,7 +1147,7 @@ ST_FUNC void save_reg_upstack(int r, int n)
                 sv.r = VT_LOCAL | VT_LVAL;
                 sv.c.i = loc;
                 store(r, &sv);
-#if defined(TCC_TARGET_I386) || defined(TCC_TARGET_X86_64)
+#if defined(TPP_TARGET_I386) || defined(TPP_TARGET_X86_64)
                 /* x86 specific: need to pop fp register ST0 if saved */
                 if (r == TREG_ST0) {
                     o(0xd8dd); /* fstp %st(0) */
@@ -1178,7 +1178,7 @@ ST_FUNC void save_reg_upstack(int r, int n)
     }
 }
 
-#ifdef TCC_TARGET_ARM
+#ifdef TPP_TARGET_ARM
 /* find a register of class 'rc2' with at most one reference on stack.
  * If none, call get_reg(rc) */
 ST_FUNC int get_reg_ex(int rc, int rc2)
@@ -1270,7 +1270,7 @@ ST_FUNC void gaddrof(void)
 
 }
 
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
 /* generate lvalue bound code */
 static void gbound(void)
 {
@@ -1449,17 +1449,17 @@ ST_FUNC int gv(int rc)
 	    init_putv(&vtop->type, data_section, offset);
 	    vtop->r |= VT_LVAL;
         }
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
         if (vtop->r & VT_MUSTBOUND) 
             gbound();
 #endif
 
         r = vtop->r & VT_VALMASK;
         rc2 = (rc & RC_FLOAT) ? RC_FLOAT : RC_INT;
-#ifndef TCC_TARGET_ARM64
+#ifndef TPP_TARGET_ARM64
         if (rc == RC_IRET)
             rc2 = RC_LRET;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
         else if (rc == RC_FRET)
             rc2 = RC_QRET;
 #endif
@@ -1563,7 +1563,7 @@ ST_FUNC int gv(int rc)
             }
         }
         vtop->r = r;
-#ifdef TCC_TARGET_C67
+#ifdef TPP_TARGET_C67
         /* uses register pairs for doubles */
         if ((vtop->type.t & VT_BTYPE) == VT_DOUBLE) 
             vtop->r2 = r+1;
@@ -1604,11 +1604,11 @@ ST_FUNC void gv2(int rc1, int rc2)
     }
 }
 
-#ifndef TCC_TARGET_ARM64
+#ifndef TPP_TARGET_ARM64
 /* wrapper around RC_FRET to return a register by type */
 static int rc_fret(int t)
 {
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     if (t == VT_LDOUBLE) {
         return RC_ST0;
     }
@@ -1620,7 +1620,7 @@ static int rc_fret(int t)
 /* wrapper around REG_FRET to return a register by type */
 static int reg_fret(int t)
 {
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
     if (t == VT_LDOUBLE) {
         return TREG_ST0;
     }
@@ -1651,7 +1651,7 @@ static void lexpand(void)
 }
 #endif
 
-#ifdef TCC_TARGET_ARM
+#ifdef TPP_TARGET_ARM
 /* expand long long on stack */
 ST_FUNC void lexpand_nr(void)
 {
@@ -1725,7 +1725,7 @@ static void gv_dup(void)
         sv.type.t = VT_INT;
         if (is_float(t)) {
             rc = RC_FLOAT;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
             if ((t & VT_BTYPE) == VT_LDOUBLE) {
                 rc = RC_ST0;
             }
@@ -1788,7 +1788,7 @@ static void gen_opl(int op)
     case TOK_UMOD:
         func = TOK___umoddi3;
     gen_mod_func:
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
         reg_iret = TREG_R2;
         reg_lret = TREG_R3;
 #endif
@@ -2042,7 +2042,7 @@ static void gen_opic(int op)
             /* if division by zero, generate explicit division */
             if (l2 == 0) {
                 if (const_wanted)
-                    tcc_error("division by zero in constant");
+                    tpp_error("division by zero in constant");
                 goto general_case;
             }
             switch(op) {
@@ -2195,7 +2195,7 @@ static void gen_opif(int op)
         case '/': 
             if (f2 == 0.0) {
                 if (const_wanted)
-                    tcc_error("division by zero in constant");
+                    tpp_error("division by zero in constant");
                 goto general_case;
             }
             f1 /= f2; 
@@ -2249,7 +2249,7 @@ static void check_comparison_pointer_types(SValue *p1, SValue *p2, int op)
     CType *type1, *type2, tmp_type1, tmp_type2;
     int bt1, bt2;
     
-    /* null pointers are accepted for all comparisons as gcc */
+    /* null pointers are accepted for all comparisons as g++ */
     if (is_null_pointer(p1) || is_null_pointer(p2))
         return;
     type1 = &p1->type;
@@ -2259,7 +2259,7 @@ static void check_comparison_pointer_types(SValue *p1, SValue *p2, int op)
     /* accept comparison between pointer and integer with a warning */
     if ((is_integer_btype(bt1) || is_integer_btype(bt2)) && op != '-') {
         if (op != TOK_LOR && op != TOK_LAND )
-            tcc_warning("comparison between pointer and integer");
+            tpp_warning("comparison between pointer and integer");
         return;
     }
 
@@ -2273,7 +2273,7 @@ static void check_comparison_pointer_types(SValue *p1, SValue *p2, int op)
         type2 = pointed_type(type2);
     } else if (bt2 != VT_FUNC) { 
     invalid_operands:
-        tcc_error("invalid operands to binary %s", get_tok_str(op, NULL));
+        tpp_error("invalid operands to binary %s", get_tok_str(op, NULL));
     }
     if ((type1->t & VT_BTYPE) == VT_VOID || 
         (type2->t & VT_BTYPE) == VT_VOID)
@@ -2283,11 +2283,11 @@ static void check_comparison_pointer_types(SValue *p1, SValue *p2, int op)
     tmp_type1.t &= ~(VT_DEFSIGN | VT_UNSIGNED | VT_CONSTANT | VT_VOLATILE);
     tmp_type2.t &= ~(VT_DEFSIGN | VT_UNSIGNED | VT_CONSTANT | VT_VOLATILE);
     if (!is_compatible_types(&tmp_type1, &tmp_type2)) {
-        /* gcc-like error if '-' is used */
+        /* g++-like error if '-' is used */
         if (op == '-')
             goto invalid_operands;
         else
-            tcc_warning("comparison of distinct pointer types lacks a cast");
+            tpp_warning("comparison of distinct pointer types lacks a cast");
     }
 }
 
@@ -2313,7 +2313,7 @@ redo:
     if (bt1 == VT_STRUCT || bt2 == VT_STRUCT) {
         if (tpp_try_binop(op))
             return;
-        tcc_error("operation on a struct");
+        tpp_error("operation on a struct");
     } else if (bt1 == VT_FUNC || bt2 == VT_FUNC) {
 	if (bt2 == VT_FUNC) {
 	    mk_pointer(&vtop->type);
@@ -2342,7 +2342,7 @@ redo:
         /* if both pointers, then it must be the '-' op */
         if (bt1 == VT_PTR && bt2 == VT_PTR) {
             if (op != '-')
-                tcc_error("cannot use pointers here");
+                tpp_error("cannot use pointers here");
             check_comparison_pointer_types(vtop - 1, vtop, op);
             /* XXX: check that types are compatible */
              {
@@ -2356,7 +2356,7 @@ redo:
         } else {
             /* exactly one pointer : must be '+' or '-'. */
             if (op != '-' && op != '+')
-                tcc_error("cannot use pointers here");
+                tpp_error("cannot use pointers here");
             /* Put pointer as first operand */
             if (bt2 == VT_PTR) {
                 vswap();
@@ -2372,7 +2372,7 @@ redo:
             {
                 u = pointed_size(&vtop[-1].type);
                 if (u < 0)
-                    tcc_error("unknown array element size");
+                    tpp_error("unknown array element size");
 #if PTR_SIZE == 8
                 vpushll(u);
 #else
@@ -2382,7 +2382,7 @@ redo:
             }
             gen_op('*');
 #if 0
-/* #ifdef CONFIG_TCC_BCHECK
+/* #ifdef CONFIG_TPP_BCHECK
     The main reason to removing this code:
 	#include <stdio.h>
 	int main ()
@@ -2399,7 +2399,7 @@ redo:
     */
             /* if evaluating constant expression, no code should be
                generated, so no bound check */
-            if (tcc_state->do_bounds_check && !const_wanted) {
+            if (tpp_state->do_bounds_check && !const_wanted) {
                 /* if bounded pointers, we generate a special code to
                    test bounds */
                 if (op == '-') {
@@ -2428,7 +2428,7 @@ redo:
         /* floats can only be used for a few operations */
         if (op != '+' && op != '-' && op != '*' && op != '/' &&
             (op < TOK_ULT || op > TOK_GT))
-            tcc_error("invalid operands for binary operation");
+            tpp_error("invalid operands for binary operation");
         goto std_op;
     } else if (op == TOK_SHR || op == TOK_SAR || op == TOK_SHL) {
         t = bt1 == VT_LLONG ? VT_LLONG : VT_INT;
@@ -2500,11 +2500,11 @@ redo:
         gv(is_float(vtop->type.t & VT_BTYPE) ? RC_FLOAT : RC_INT);
 }
 
-#ifndef TCC_TARGET_ARM
+#ifndef TPP_TARGET_ARM
 /* generic itof for unsigned long long case */
 static void gen_cvt_itof1(int t)
 {
-#ifdef TCC_TARGET_ARM64
+#ifdef TPP_TARGET_ARM64
     gen_cvt_itof(t);
 #else
     if ((vtop->type.t & (VT_BTYPE | VT_UNSIGNED)) == 
@@ -2532,7 +2532,7 @@ static void gen_cvt_itof1(int t)
 /* generic ftoi for unsigned long long case */
 static void gen_cvt_ftoi1(int t)
 {
-#ifdef TCC_TARGET_ARM64
+#ifdef TPP_TARGET_ARM64
     gen_cvt_ftoi(t);
 #else
     int st;
@@ -2647,7 +2647,7 @@ static void gen_cast_raw(CType *type)
         df = is_float(dbt);
         c = (vtop->r & (VT_VALMASK | VT_LVAL | VT_SYM)) == VT_CONST;
         p = (vtop->r & (VT_VALMASK | VT_LVAL | VT_SYM)) == (VT_CONST | VT_SYM);
-#if !defined TCC_IS_NATIVE && !defined TCC_IS_NATIVE_387
+#if !defined TPP_IS_NATIVE && !defined TPP_IS_NATIVE_387
         c &= dbt != VT_LDOUBLE;
 #endif
         if (c) {
@@ -2774,9 +2774,9 @@ static void gen_cast_raw(CType *type)
                     /* need to convert from 32bit to 64bit */
                     gv(RC_INT);
                     if (sbt != (VT_INT | VT_UNSIGNED)) {
-#if defined(TCC_TARGET_ARM64)
+#if defined(TPP_TARGET_ARM64)
                         gen_cvt_sxtw();
-#elif defined(TCC_TARGET_X86_64)
+#elif defined(TPP_TARGET_X86_64)
                         int r = gv(RC_INT);
                         /* x86_64 specific: movslq */
                         o(0x6348);
@@ -2795,7 +2795,7 @@ static void gen_cast_raw(CType *type)
                        (dbt & VT_BTYPE) == VT_SHORT) {
                 if (sbt == VT_PTR) {
                     vtop->type.t = VT_INT;
-                    tcc_warning("nonportable conversion from pointer to char/short");
+                    tpp_warning("nonportable conversion from pointer to char/short");
                 }
                 force_charshort_cast(dbt);
 #if PTR_SIZE == 4
@@ -2854,14 +2854,14 @@ ST_FUNC int type_size(CType *type, int *a)
         *a = LDOUBLE_ALIGN;
         return LDOUBLE_SIZE;
     } else if (bt == VT_DOUBLE || bt == VT_LLONG) {
-#ifdef TCC_TARGET_I386
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_I386
+#ifdef TPP_TARGET_PE
         *a = 8;
 #else
         *a = 4;
 #endif
-#elif defined(TCC_TARGET_ARM)
-#ifdef TCC_ARM_EABI
+#elif defined(TPP_TARGET_ARM)
+#ifdef TPP_ARM_EABI
         *a = 8; 
 #else
         *a = 4;
@@ -2940,7 +2940,7 @@ static int is_compatible_func(CType *type1, CType *type2)
 /* return true if type1 and type2 are the same.  If unqualified is
    true, qualifiers on the types are ignored.
 
-   - enums are not checked as gcc __builtin_types_compatible_p () 
+   - enums are not checked as g++ __builtin_types_compatible_p () 
  */
 static int compare_types(CType *type1, CType *type2, int unqualified)
 {
@@ -3137,13 +3137,13 @@ static void gen_assign_cast(CType *dt)
 		void func2() {
 		  return func1();
 		}
-	      gcc accepts this program
+	      g++ accepts this program
 	      */
 	else
-    	    tcc_error("cannot cast from/to void");
+    	    tpp_error("cannot cast from/to void");
     }
     if (dt->t & VT_CONSTANT)
-        tcc_warning("assignment of read-only location");
+        tpp_warning("assignment of read-only location");
     /* T++: C++ implicit conversion rules */
     if (!gen_cast_explicit) {
         if (sbt == VT_PTR && dbt == VT_PTR) {
@@ -3151,20 +3151,20 @@ static void gen_assign_cast(CType *dt)
             if ((se->t & VT_BTYPE) == VT_VOID && (de->t & VT_BTYPE) != VT_VOID) {
                 char buf[256];
                 type_to_str(buf, sizeof buf, dt, NULL);
-                tcc_error("invalid conversion from 'void*' to '%s' (use an explicit cast)", buf);
+                tpp_error("invalid conversion from 'void*' to '%s' (use an explicit cast)", buf);
             }
             if ((se->t & VT_CONSTANT) && !(de->t & VT_CONSTANT)) {
                 char buf[256];
                 type_to_str(buf, sizeof buf, dt, NULL);
-                tcc_error("invalid conversion from 'const T*' to '%s' (loses const qualifier)", buf);
+                tpp_error("invalid conversion from 'const T*' to '%s' (loses const qualifier)", buf);
             }
         }
         if (IS_ENUM(dt->t)) {
             if (IS_ENUM(st->t) || IS_ENUM_VAL(st->t)) {
                 if (st->ref != dt->ref && !is_null_pointer(vtop))
-                    tcc_error("invalid conversion between distinct enum types (use an explicit cast)");
+                    tpp_error("invalid conversion between distinct enum types (use an explicit cast)");
             } else if (!is_null_pointer(vtop)) {
-                tcc_error("invalid conversion from integer to enum type (use an explicit cast)");
+                tpp_error("invalid conversion from integer to enum type (use an explicit cast)");
             }
         }
     }
@@ -3176,7 +3176,7 @@ static void gen_assign_cast(CType *dt)
             goto type_ok;
         /* accept implicit pointer to integer cast with warning */
         if (is_integer_btype(sbt)) {
-            tcc_warning("assignment makes pointer from integer without a cast");
+            tpp_warning("assignment makes pointer from integer without a cast");
             goto type_ok;
         }
         type1 = pointed_type(dt);
@@ -3184,7 +3184,7 @@ static void gen_assign_cast(CType *dt)
         if (sbt == VT_FUNC) {
             if ((type1->t & VT_BTYPE) != VT_VOID &&
                 !is_compatible_types(pointed_type(dt), st))
-                tcc_warning("assignment from incompatible pointer type");
+                tpp_warning("assignment from incompatible pointer type");
             goto type_ok;
         }
         if (sbt != VT_PTR)
@@ -3197,27 +3197,27 @@ static void gen_assign_cast(CType *dt)
             //printf("types %08x %08x\n", type1->t, type2->t);
             /* exact type match, except for qualifiers */
             if (!is_compatible_unqualified_types(type1, type2)) {
-		/* Like GCC don't warn by default for merely changes
+		/* Like G++ don't warn by default for merely changes
 		   in pointer target signedness.  Do warn for different
 		   base types, though, in particular for unsigned enums
 		   and signed int targets.  */
 		if ((type1->t & (VT_BTYPE|VT_LONG)) != (type2->t & (VT_BTYPE|VT_LONG))
                     || IS_ENUM(type1->t) || IS_ENUM(type2->t)
                     )
-		    tcc_warning("assignment from incompatible pointer type");
+		    tpp_warning("assignment from incompatible pointer type");
 	    }
         }
         /* check const and volatile */
         if ((!(type1->t & VT_CONSTANT) && (type2->t & VT_CONSTANT)) ||
             (!(type1->t & VT_VOLATILE) && (type2->t & VT_VOLATILE)))
-            tcc_warning("assignment discards qualifiers from pointer target type");
+            tpp_warning("assignment discards qualifiers from pointer target type");
         break;
     case VT_BYTE:
     case VT_SHORT:
     case VT_INT:
     case VT_LLONG:
         if (sbt == VT_PTR || sbt == VT_FUNC) {
-            tcc_warning("assignment makes integer from pointer without a cast");
+            tpp_warning("assignment makes integer from pointer without a cast");
         } else if (sbt == VT_STRUCT) {
             goto case_VT_STRUCT;
         }
@@ -3229,7 +3229,7 @@ static void gen_assign_cast(CType *dt)
         error:
             type_to_str(buf1, sizeof(buf1), st, NULL);
             type_to_str(buf2, sizeof(buf2), dt, NULL);
-            tcc_error("cannot cast '%s' to '%s'", buf1, buf2);
+            tpp_error("cannot cast '%s' to '%s'", buf1, buf2);
         }
         break;
     }
@@ -3253,7 +3253,7 @@ ST_FUNC void vstore(void)
         vtop->type.t = ft & VT_TYPE;
         /* XXX: factorize */
         if (ft & VT_CONSTANT)
-            tcc_warning("assignment of read-only location");
+            tpp_warning("assignment of read-only location");
     } else {
         delayed_cast = 0;
         if (!(ft & VT_BITFIELD))
@@ -3272,7 +3272,7 @@ ST_FUNC void vstore(void)
             gaddrof();
 
             /* address of memcpy() */
-#ifdef TCC_ARM_EABI
+#ifdef TPP_ARM_EABI
             if(!(align & 7))
                 vpush_global_sym(&func_asm_type, TOK_memcpy8);
             else if(!(align & 3))
@@ -3344,7 +3344,7 @@ ST_FUNC void vstore(void)
     } else if (dbt == VT_VOID) {
         --vtop;
     } else {
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
             /* bound check case */
             if (vtop[-1].r & VT_MUSTBOUND) {
                 vswap();
@@ -3355,7 +3355,7 @@ ST_FUNC void vstore(void)
             rc = RC_INT;
             if (is_float(ft)) {
                 rc = RC_FLOAT;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
                 if ((ft & VT_BTYPE) == VT_LDOUBLE) {
                     rc = RC_ST0;
                 } else if ((ft & VT_BTYPE) == VT_QFLOAT) {
@@ -3481,7 +3481,7 @@ redo:
         case TOK_SECTION2:
             skip('(');
 	    parse_mult_str(&astr, "section name");
-            ad->section = find_section(tcc_state, (char *)astr.data);
+            ad->section = find_section(tpp_state, (char *)astr.data);
             skip(')');
 	    cstr_free(&astr);
             break;
@@ -3518,14 +3518,14 @@ redo:
                 next();
                 n = expr_const();
                 if (n <= 0 || (n & (n - 1)) != 0) 
-                    tcc_error("alignment must be a positive power of two");
+                    tpp_error("alignment must be a positive power of two");
                 skip(')');
             } else {
                 n = MAX_ALIGN;
             }
             ad->a.aligned = exact_log2p1(n);
 	    if (n != 1 << (ad->a.aligned - 1))
-	      tcc_error("alignment of %d is larger than implemented", n);
+	      tpp_error("alignment of %d is larger than implemented", n);
             break;
         case TOK_PACKED1:
         case TOK_PACKED2:
@@ -3537,12 +3537,12 @@ redo:
             break;
         case TOK_UNUSED1:
         case TOK_UNUSED2:
-            /* currently, no need to handle it because tcc does not
+            /* currently, no need to handle it because t++ does not
                track unused objects */
             break;
         case TOK_NORETURN1:
         case TOK_NORETURN2:
-            /* currently, no need to handle it because tcc does not
+            /* currently, no need to handle it because t++ does not
                track unused objects */
             break;
         case TOK_CDECL1:
@@ -3555,7 +3555,7 @@ redo:
         case TOK_STDCALL3:
             ad->f.func_call = FUNC_STDCALL;
             break;
-#ifdef TCC_TARGET_I386
+#ifdef TPP_TARGET_I386
         case TOK_REGPARM1:
         case TOK_REGPARM2:
             skip('(');
@@ -3591,7 +3591,7 @@ redo:
                     ad->attr_mode = VT_INT + 1;
                     break;
                 default:
-                    tcc_warning("__mode__(%s) not supported\n", get_tok_str(tok, NULL));
+                    tpp_warning("__mode__(%s) not supported\n", get_tok_str(tok, NULL));
                     break;
             }
             next();
@@ -3604,8 +3604,8 @@ redo:
             ad->a.dllimport = 1;
             break;
         default:
-            if (tcc_state->warn_unsupported)
-                tcc_warning("'%s' attribute ignored", get_tok_str(t, NULL));
+            if (tpp_state->warn_unsupported)
+                tpp_warning("'%s' attribute ignored", get_tok_str(t, NULL));
             /* skip parameters */
             if (tok == '(') {
                 int parenthesis = 0;
@@ -3707,7 +3707,7 @@ static TppClass *tpp_class_get(Sym *cls)
 {
     TppClass *r = tpp_class_find(cls);
     if (!r) {
-        r = (TppClass*)tcc_malloc(sizeof(TppClass));
+        r = (TppClass*)tpp_malloc(sizeof(TppClass));
         r->cls = cls;
         r->ctor = NULL;
         r->dtor = NULL;
@@ -3737,7 +3737,7 @@ static void tpp_pre_layout(Sym *cls)
             CType pt;
             Sym *pad;
             if (!br || !br->has_vptr)
-                tcc_error("T++ v1: the root class of a class hierarchy must declare the first member function (vptr placement)");
+                tpp_error("T++ v1: the root class of a class hierarchy must declare the first member function (vptr placement)");
             pt.t = VT_STRUCT;
             pt.ref = reg->base;
             pad = sym_push(anon_sym++ | SYM_FIELD, &pt, 0, 0);
@@ -3749,7 +3749,7 @@ static void tpp_pre_layout(Sym *cls)
             if (br && br->has_vptr) {
                 reg->has_vptr = 1; /* inherited */
             } else if (reg->base) {
-                tcc_error("T++ v1: the root class of a class hierarchy must declare the first member function (vptr placement)");
+                tpp_error("T++ v1: the root class of a class hierarchy must declare the first member function (vptr placement)");
             } else {
                 CType pt;
                 Sym *pad;
@@ -3768,7 +3768,7 @@ static void tpp_pre_layout(Sym *cls)
             if (!(f->v & SYM_FIELD))
                 continue;
             if (f->type.t & VT_BITFIELD)
-                tcc_error("T++ v1: bit-fields not supported in classes with methods");
+                tpp_error("T++ v1: bit-fields not supported in classes with methods");
             size = type_size(&f->type, &align);
             if (size < 0)
                 continue;
@@ -3786,7 +3786,7 @@ static void tpp_pre_layout(Sym *cls)
         if (!(f->v & SYM_FIELD))
             continue;
         if (f->type.t & VT_BITFIELD)
-            tcc_error("T++ v1: bit-fields not supported in classes with methods");
+            tpp_error("T++ v1: bit-fields not supported in classes with methods");
         size = type_size(&f->type, &align);
         if (size < 0)
             continue;
@@ -3807,7 +3807,7 @@ static const char *tpp_class_name(Sym *cls)
 
 /* ---- function overload sets (T++ patch D) ---- */
 #define TPP_OVL_MAX 16
-#define CXX (tcc_state->filetype == AFF_TYPE_CXX)
+#define CXX (tpp_state->filetype == AFF_TYPE_CXX)
 static int tpp_class_kw;
 struct TppTpl;
 static Sym *tpp_tpl_instantiate_fn(struct TppTpl *t, SValue *arg0, int nreal);
@@ -3834,7 +3834,7 @@ static TppOvl *tpp_ovl_get(Sym *cls, int name_tok)
         if (tpp_ovls[i]->cls == cls && tpp_ovls[i]->name_tok == name_tok)
             return tpp_ovls[i];
     {
-        TppOvl *ov = (TppOvl*)tcc_mallocz(sizeof(TppOvl));
+        TppOvl *ov = (TppOvl*)tpp_mallocz(sizeof(TppOvl));
         ov->cls = cls;
         ov->name_tok = name_tok;
         ov->nb = 0;
@@ -3973,12 +3973,12 @@ static Sym *tpp_ovl_add(TppOvl *ov, Sym *fn, CType *ftype)
     if (dup)
         return dup;
     if (ov->nb >= TPP_OVL_MAX)
-        tcc_error("T++ v1: too many overloads of '%s'",
+        tpp_error("T++ v1: too many overloads of '%s'",
                   get_tok_str(ov->name_tok, NULL));
     ov->fns[ov->nb++] = fn;
     /* NB: the first member keeps its plain symbol name; later members are
        created already mangled (see tpp_ovl_free_sym / tpp_compile_method).
-       Never rename in place: tccelf_end_file's symtab merge assumes stable
+       Never rename in place: tppelf_end_file's symtab merge assumes stable
        string offsets. */
     (void)i;
     return fn;
@@ -4097,9 +4097,9 @@ static Sym *tpp_ovl_resolve(TppOvl *ov, SValue *args, int nreal, const char *ctx
         }
     }
     if (best_i < 0)
-        tcc_error("no matching function for call to '%s'", ctx);
+        tpp_error("no matching function for call to '%s'", ctx);
     if (nbest > 1)
-        tcc_error("call to overloaded '%s' is ambiguous", ctx);
+        tpp_error("call to overloaded '%s' is ambiguous", ctx);
     return ov->fns[best_i];
 }
 
@@ -4137,7 +4137,7 @@ static Sym *tpp_ovl_finish(TppOvl *ov, int nreal, int *nb_args,
             sa = sa->next;
     }
     if (sa)
-        tcc_error("too few arguments to %s", ctx);
+        tpp_error("too few arguments to %s", ctx);
     return best;
 }
 
@@ -4234,7 +4234,7 @@ static int tpp_parse_operator_name(void)
     default:
         ntok = tpp_op_name_tok(t);
         if (!ntok)
-            tcc_error("invalid operator '%s'", get_tok_str(t, NULL));
+            tpp_error("invalid operator '%s'", get_tok_str(t, NULL));
         next();
         return ntok;
     }
@@ -4320,7 +4320,7 @@ static void tpp_pre_call(TppOvl *ov, int nreal, int nb_extra, const char *ctx)
                     sa = sa->next;
             }
             if (sa)
-                tcc_error("too few arguments to %s", ctx);
+                tpp_error("too few arguments to %s", ctx);
         }
     } else {
         fn = (vtop - nb)->sym;
@@ -4357,13 +4357,13 @@ static void tpp_pre_call(TppOvl *ov, int nreal, int nb_extra, const char *ctx)
         /* return in register(s) */
         if (is_float(ret.type.t)) {
             ret.r = reg_fret(ret.type.t);
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
             if ((ret.type.t & VT_BTYPE) == VT_QFLOAT)
                 ret.r2 = REG_QRET;
 #endif
         } else {
-#ifndef TCC_TARGET_ARM64
-#ifdef TCC_TARGET_X86_64
+#ifndef TPP_TARGET_ARM64
+#ifdef TPP_TARGET_X86_64
             if ((ret.type.t & VT_BTYPE) == VT_QLONG)
 #else
             if ((ret.type.t & VT_BTYPE) == VT_LLONG)
@@ -4427,7 +4427,7 @@ static int tpp_try_binop(int op)
     TppOvl *ov;
     int ntok;
     SValue rhs, lhs;
-    if (tcc_state->filetype != AFF_TYPE_CXX)
+    if (tpp_state->filetype != AFF_TYPE_CXX)
         return 0;
     lc = tpp_cls_of(&vtop[-1].type);
     rc = tpp_cls_of(&vtop->type);
@@ -4481,7 +4481,7 @@ static int tpp_try_unaryop(int op, int dummy)
     TppOvl *ov;
     int ntok;
     SValue lhs;
-    if (tcc_state->filetype != AFF_TYPE_CXX)
+    if (tpp_state->filetype != AFF_TYPE_CXX)
         return 0;
     c = tpp_cls_of(&vtop->type);
     if (!c)
@@ -4531,7 +4531,7 @@ static int tpp_try_compound(int t)
     TppOvl *ov;
     int ntok;
     SValue lhs, rhs;
-    if (tcc_state->filetype != AFF_TYPE_CXX)
+    if (tpp_state->filetype != AFF_TYPE_CXX)
         return 0;
     c = tpp_cls_of(&vtop->type);
     if (!c)
@@ -4594,7 +4594,7 @@ static int tpp_try_assign(void)
     TppOvl *ov;
     int ntok;
     SValue lhs, rhs;
-    if (tcc_state->filetype != AFF_TYPE_CXX)
+    if (tpp_state->filetype != AFF_TYPE_CXX)
         return 0;
     c = tpp_cls_of(&vtop[-1].type);
     if (!c)
@@ -4652,7 +4652,7 @@ static int tpp_try_subscript(void)
     Sym *c, *m;
     TppOvl *ov;
     SValue obj, idx;
-    if (tcc_state->filetype != AFF_TYPE_CXX)
+    if (tpp_state->filetype != AFF_TYPE_CXX)
         return 0;
     c = tpp_cls_of(&vtop->type);
     if (!c)
@@ -4708,7 +4708,7 @@ static int tpp_try_fncall(void)  /* operator()(args...) on a class object */
     SValue obj;
     int nreal = 0;
     TppOvl *ov;
-    if (tcc_state->filetype != AFF_TYPE_CXX)
+    if (tpp_state->filetype != AFF_TYPE_CXX)
         return 0;
     c = tpp_cls_of(&vtop->type);
     if (!c)
@@ -4780,7 +4780,7 @@ static void tpp_temporary(Sym *cls)
     }
     size = type_size(&ot, &align);
     if (size < 0)
-        tcc_error("incomplete type in temporary");
+        tpp_error("incomplete type in temporary");
     loc = (loc - size) & -align;
     addr = loc;
     ov = tpp_ovl_find(cls, 0);
@@ -4814,7 +4814,7 @@ static void tpp_temporary(Sym *cls)
     } else {
         next(); /* '(' */
         if (tok != ')')
-            tcc_error("no matching constructor for temporary");
+            tpp_error("no matching constructor for temporary");
         skip(')');
         /* zero-initialize the temporary */
         {
@@ -4872,7 +4872,7 @@ static Sym *tpp_ovl_free_sym(int v, CType *type, AttributeDef *ad, int r,
     if (tpp_cur_ns && !local_stack && !cpp_linkage_depth &&
         !(v & SYM_FIELD) && v < SYM_FIRST_ANOM)
         v = tpp_ns_key_tok(v);
-    if (tcc_state->filetype != AFF_TYPE_CXX ||
+    if (tpp_state->filetype != AFF_TYPE_CXX ||
         (type->t & VT_BTYPE) != VT_FUNC)
         return is_def ? external_global_sym(v, type, 0)
                       : external_sym(v, type, r, ad);
@@ -4998,7 +4998,7 @@ static int nb_tpp_defs;
 
 static void tpp_def_set(Sym *p, TokenString *s)
 {
-    tpp_defs = (TppDef*)tcc_realloc(tpp_defs, (nb_tpp_defs + 1) * sizeof(TppDef));
+    tpp_defs = (TppDef*)tpp_realloc(tpp_defs, (nb_tpp_defs + 1) * sizeof(TppDef));
     tpp_defs[nb_tpp_defs].p = p;
     tpp_defs[nb_tpp_defs].s = s;
     nb_tpp_defs++;
@@ -5327,7 +5327,7 @@ static int tpp_deduce_type(CType *param, CType *arg, int nmark,
 
 static void tpp_tpl_queue(TokenString *text, int nv)
 {
-    TppTplJob *j = (TppTplJob*)tcc_mallocz(sizeof(TppTplJob)), **q = &tpp_tpl_jobs;
+    TppTplJob *j = (TppTplJob*)tpp_mallocz(sizeof(TppTplJob)), **q = &tpp_tpl_jobs;
     j->text = text;
     j->nv = nv;
     j->kind = 0;
@@ -5340,7 +5340,7 @@ static void tpp_tpl_queue(TokenString *text, int nv)
 static void tpp_tpl_queue_method(Sym *cls, Sym *fn, int is_ctor, int is_dtor,
                                  TokenString *text)
 {
-    TppTplJob *j = (TppTplJob*)tcc_mallocz(sizeof(TppTplJob)), **q = &tpp_tpl_jobs;
+    TppTplJob *j = (TppTplJob*)tpp_mallocz(sizeof(TppTplJob)), **q = &tpp_tpl_jobs;
     j->text = text;
     j->kind = 1;
     j->cls = cls;
@@ -5545,7 +5545,7 @@ static void tpp_tpl_use_class(int name_tok, CType *type)
         return;
     nargs = tpp_parse_tpl_args(args, TPP_TPL_MAXP);
     if (nargs != t->nparams)
-        tcc_error("T++: wrong number of template arguments");
+        tpp_error("T++: wrong number of template arguments");
     snprintf(buf, sizeof buf, "%s",
              (char *)get_tok_str(name_tok, NULL));
     for (i = 0; i < nargs; i++) {
@@ -5612,7 +5612,7 @@ static void tpp_tpl_use_class(int name_tok, CType *type)
 
 static void tpp_dtor_add(Sym *o)
 {
-    tpp_dtor_objs = (Sym**)tcc_realloc(tpp_dtor_objs,
+    tpp_dtor_objs = (Sym**)tpp_realloc(tpp_dtor_objs,
                                 (nb_tpp_dtor_objs + 1) * sizeof(Sym *));
     tpp_dtor_objs[nb_tpp_dtor_objs++] = o;
 }
@@ -5805,7 +5805,7 @@ static void tpp_default_construct(Sym *obj, Sym *cls)
         return;
     ctor = tpp_default_ctor(cls);
     if (!ctor && tpp_ovl_find(cls, 0))
-        tcc_error("no default constructor for '%s'", tpp_class_name(cls));
+        tpp_error("no default constructor for '%s'", tpp_class_name(cls));
     if (ctor) {
         vset(&obj->type, obj->r, obj->sc.c);
         vtop->sym = obj;
@@ -5894,7 +5894,7 @@ static void tpp_emit_init_list(void)
         Sym *owner, *f;
         int tailv;
         if (!ts)
-            tcc_error("T++ v1: initializer list outside a constructor");
+            tpp_error("T++ v1: initializer list outside a constructor");
         if (reg && reg->base &&
             it->name == ((reg->base->v & ~(SYM_FIELD|SYM_STRUCT)))) {
             /* base-class constructor: Base(args...) */
@@ -5937,7 +5937,7 @@ static void tpp_emit_init_list(void)
         /* field: this->name = expr */
         f = tpp_find_field2(cur_class_sym, it->name, &owner);
         if (!f)
-            tcc_error("T++ v1: unknown member '%s' in initializer list",
+            tpp_error("T++ v1: unknown member '%s' in initializer list",
                       get_tok_str(it->name, NULL));
         vset(&ts->type, ts->r, ts->sc.c);
         vtop->sym = ts;
@@ -5975,7 +5975,7 @@ static void tpp_do_call(Sym *fn)
     }
     sa = fn->type.ref->next->next; /* parameters after hidden 'this' */
     {
-        TppOvl *ov = (tcc_state->filetype == AFF_TYPE_CXX)
+        TppOvl *ov = (tpp_state->filetype == AFF_TYPE_CXX)
                      ? tpp_ovl_by_member(fn) : NULL;
         int defer = (ov && ov->nb >= 2);
         if (defer) {
@@ -6011,7 +6011,7 @@ static void tpp_do_call(Sym *fn)
                     sa = sa->next;
             }
             if (sa)
-                tcc_error("too few arguments to method call");
+                tpp_error("too few arguments to method call");
         }
     }
     skip(')');
@@ -6047,13 +6047,13 @@ static void tpp_do_call(Sym *fn)
         if (ret_nregs2) {
             if (is_float(ret.type.t)) {
                 ret.r = reg_fret(ret.type.t);
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
                 if ((ret.type.t & VT_BTYPE) == VT_QFLOAT)
                     ret.r2 = REG_QRET;
 #endif
             } else {
-#ifndef TCC_TARGET_ARM64
-#ifdef TCC_TARGET_X86_64
+#ifndef TPP_TARGET_ARM64
+#ifdef TPP_TARGET_X86_64
                 if ((ret.type.t & VT_BTYPE) == VT_QLONG)
 #else
                 if ((ret.type.t & VT_BTYPE) == VT_LLONG)
@@ -6149,7 +6149,7 @@ static TppStatic *tpp_static_add(Sym *cls, int name, CType *type, int vis,
 {
     TppStatic *p = tpp_static_find(cls, name);
     if (!p) {
-        p = (TppStatic*)tcc_mallocz(sizeof(TppStatic));
+        p = (TppStatic*)tpp_mallocz(sizeof(TppStatic));
         p->cls = cls;
         p->name = name;
         p->type = *type;
@@ -6206,7 +6206,7 @@ static void tpp_check_vis(Sym *member, Sym *owner, const char *what)
         return;
     if (vis == TPP_VIS_PROTECTED && tpp_is_derived(owner, cur_class_sym))
         return;
-    tcc_error("%s '%s' is %s in '%s'", what,
+    tpp_error("%s '%s' is %s in '%s'", what,
               get_tok_str(member->v & ~(SYM_FIELD|SYM_STRUCT), NULL),
               vis == TPP_VIS_PRIVATE ? "private" : "protected",
               tpp_class_name(owner));
@@ -6253,7 +6253,7 @@ static void tpp_method_body(Sym *cls, Sym *fn, int is_ctor, int is_dtor)
             TppInitItem *it;
             if (tok < TOK_IDENT)
                 expect("member or base name in initializer list");
-            it = (TppInitItem*)tcc_mallocz(sizeof(TppInitItem));
+            it = (TppInitItem*)tpp_mallocz(sizeof(TppInitItem));
             it->name = tok;
             next();
             if (tok != '(')
@@ -6314,7 +6314,7 @@ static void tpp_compile_method(Sym *cls, CType *decl_type, int name_v)
     if (is_ctor) {
         /* constructor: no name, "return type" is the class itself */
         if ((fref->type.t & VT_BTYPE) != VT_STRUCT || fref->type.ref != cls)
-            tcc_error("constructor must match its class name");
+            tpp_error("constructor must match its class name");
         fref->type.t = VT_VOID; /* constructors return void */
         fref->type.ref = NULL;
     }
@@ -6348,10 +6348,10 @@ static void tpp_compile_method(Sym *cls, CType *decl_type, int name_v)
             ElfSym *e = elfsym(dup);
             if (e && e->st_shndx != SHN_UNDEF) {
                 if (is_dtor)
-                    tcc_error("destructor already defined");
+                    tpp_error("destructor already defined");
                 if (is_ctor)
-                    tcc_error("constructor already defined");
-                tcc_error("member function already defined");
+                    tpp_error("constructor already defined");
+                tpp_error("member function already defined");
             }
             fn = dup; /* earlier declaration: this is its definition */
         } else if (ov->nb == 0) {
@@ -6387,7 +6387,7 @@ static void tpp_compile_method(Sym *cls, CType *decl_type, int name_v)
     if (is_dtor) {
         TppClass *reg = tpp_class_get(cls);
         if (reg->dtor && reg->dtor != fn)
-            tcc_error("destructor already defined");
+            tpp_error("destructor already defined");
         reg->dtor = fn;
     }
     if (static_m) {
@@ -6422,12 +6422,12 @@ static void tpp_compile_method(Sym *cls, CType *decl_type, int name_v)
             oc = br ? br->base : NULL;
         }
         if (virt_m && idx < 0 && !name_v && !is_dtor)
-            tcc_error("T++ v1: constructors cannot be virtual");
+            tpp_error("T++ v1: constructors cannot be virtual");
         if (virt_m && idx < 0) idx = reg->nb_virt;
         if (idx >= 0 && !virt_m && !(is_dtor || name_v)) idx = -1;
-        if (idx >= 64) tcc_error("T++ v1: too many virtual functions");
+        if (idx >= 64) tpp_error("T++ v1: too many virtual functions");
         if (idx >= 0) {
-        if (idx >= 64) tcc_error("T++ v1: too many virtual functions");
+        if (idx >= 64) tpp_error("T++ v1: too many virtual functions");
         reg->virt[idx] = fn;
         if (idx >= reg->nb_virt) reg->nb_virt = idx + 1;
         reg->has_vptr = 1;
@@ -6709,7 +6709,7 @@ static Sym *tpp_typeinfo_sym(CType *t)
         else if (b == VT_DOUBLE) s2 = (tt.t & VT_LONG) ? "long double" : "double";
         snprintf(name, sizeof name, "%s", s2);
     }
-    e = (TppTiEnt*)tcc_mallocz(sizeof(TppTiEnt));
+    e = (TppTiEnt*)tpp_mallocz(sizeof(TppTiEnt));
     e->key = key;
     e->cls = cls;
     e->code = code;
@@ -6784,13 +6784,13 @@ static void tpp_unary_cast_new_delete(void)
             CType pt = type, src = vtop->type;
             Sym *tis;
             if ((pt.t & VT_BTYPE) != VT_PTR)
-                tcc_error("T++ v1: dynamic_cast target must be a pointer");
+                tpp_error("T++ v1: dynamic_cast target must be a pointer");
             if ((src.t & VT_BTYPE) != VT_PTR)
-                tcc_error("T++ v1: dynamic_cast source must be a pointer");
+                tpp_error("T++ v1: dynamic_cast source must be a pointer");
             {
                 CType *pe = pointed_type(&pt);
                 if ((pe->t & VT_BTYPE) != VT_STRUCT || !pe->ref)
-                    tcc_error("T++ v1: dynamic_cast target must be a class pointer");
+                    tpp_error("T++ v1: dynamic_cast target must be a class pointer");
                 tis = tpp_typeinfo_sym(pe);
             }
             /* __tpp_dynamic_cast(obj, name) */
@@ -6832,7 +6832,7 @@ static void tpp_unary_cast_new_delete(void)
             type_decl(&type, &ad, &dummy_v, TYPE_ABSTRACT);
         size = type_size(&type, &align);
         if (size < 0)
-            tcc_error("incomplete type in 'new'");
+            tpp_error("incomplete type in 'new'");
         if (tok == '[') {
             is_arr = 1;
             next();
@@ -6896,7 +6896,7 @@ static void tpp_unary_cast_new_delete(void)
             if (tok == '(') {
                 next();
                 if (tok != ')')
-                    tcc_error("'new': type has no constructor");
+                    tpp_error("'new': type has no constructor");
                 next();
             }
             tpp_set_vptr_value(type.ref);
@@ -6940,7 +6940,7 @@ static void tpp_unary_cast_new_delete(void)
                 vtop->r2 = t.r2;
             }
             {
-                TppOvl *ov = (tcc_state->filetype == AFF_TYPE_CXX)
+                TppOvl *ov = (tpp_state->filetype == AFF_TYPE_CXX)
                              ? tpp_ovl_by_member(ctor) : NULL;
                 int defer = (ov && ov->nb >= 2);
                 if (defer) {
@@ -7017,7 +7017,7 @@ static void tpp_unary_cast_new_delete(void)
                 vtop->sym = t.sym;
             }
         } else if (tok == '(') {
-            tcc_error("'new': type has no constructor");
+            tpp_error("'new': type has no constructor");
         }
         return;
     }
@@ -7036,14 +7036,14 @@ static void tpp_unary_cast_new_delete(void)
         unary();
         type = vtop->type;
         if ((type.t & VT_BTYPE) != VT_PTR)
-            tcc_error("'delete' needs a pointer");
+            tpp_error("'delete' needs a pointer");
         obj = *vtop;
         reg = tpp_class_find(pointed_type(&type)->ref);
         dtor = ((pointed_type(&type)->t & VT_BTYPE) == VT_STRUCT && reg)
             ? reg->dtor : NULL;
         if (dtor) {
             if (is_arr)
-                tcc_error("'delete[]' of a class with destructor is not supported (no element count)");
+                tpp_error("'delete[]' of a class with destructor is not supported (no element count)");
             /* call dtor(obj): stack has [obj] */
             vset(&dtor->type, dtor->r, dtor->sc.c);
             vtop->sym = dtor;
@@ -7084,8 +7084,8 @@ static void struct_layout(CType *type, AttributeDef *ad)
 {
     int size, align, maxalign, offset, c, bit_pos, bit_size;
     int packed, a, bt, prevbt, prev_bit_size;
-    int pcc = !tcc_state->ms_bitfields;
-    int pragma_pack = *tcc_state->pack_stack_ptr;
+    int pcc = !tpp_state->ms_bitfields;
+    int pragma_pack = *tpp_state->pack_stack_ptr;
     Sym *f;
 
     maxalign = 1;
@@ -7148,7 +7148,7 @@ static void struct_layout(CType *type, AttributeDef *ad)
 
 	} else {
 	    /* A bit-field.  Layout is more complicated.  There are two
-	       options: PCC (GCC) compatible and MS compatible */
+	       options: PCC (G++) compatible and MS compatible */
             if (pcc) {
 		/* In PCC layout a bit-field is placed adjacent to the
                    preceding bit-fields, except if:
@@ -7181,7 +7181,7 @@ static void struct_layout(CType *type, AttributeDef *ad)
 		   of the containing struct using the base types alignment,
 		   except for packed fields (which here have correct align).  */
 		if (f->v & SYM_FIRST_ANOM
-                    // && bit_size // ??? gcc on ARM/rpi does that
+                    // && bit_size // ??? g++ on ARM/rpi does that
                     )
 		    align = 1;
 
@@ -7377,7 +7377,7 @@ static void struct_decl(CType *type, int u)
                 goto do_decl;
             if (u == VT_ENUM && IS_ENUM(s->type.t))
                 goto do_decl;
-            tcc_error("redefinition of '%s'", get_tok_str(v, NULL));
+            tpp_error("redefinition of '%s'", get_tok_str(v, NULL));
         }
     } else {
         v = anon_sym++;
@@ -7387,12 +7387,12 @@ static void struct_decl(CType *type, int u)
     type1.ref = NULL;
     /* we put an undefined size for struct/union */
     s = sym_push(v | SYM_STRUCT, &type1, 0, -1);
-    s->r = 0; /* default alignment is zero as gcc */
+    s->r = 0; /* default alignment is zero as g++ */
 do_decl:
     type->t = s->type.t;
     type->ref = s;
 
-    if (tok == ':' && tcc_state->filetype == AFF_TYPE_CXX) {
+    if (tok == ':' && tpp_state->filetype == AFF_TYPE_CXX) {
         /* T++: single inheritance `class B : public A { ... }` */
         Sym *bs;
         next();
@@ -7402,7 +7402,7 @@ do_decl:
             expect("base class name");
         bs = struct_find(tok);
         if (!bs || bs == s)
-            tcc_error("T++ v1: unknown base class '%s'", get_tok_str(tok, NULL));
+            tpp_error("T++ v1: unknown base class '%s'", get_tok_str(tok, NULL));
         tpp_class_get(s)->base = bs;
         next();
     }
@@ -7410,7 +7410,7 @@ do_decl:
     if (tok == '{') {
         next();
         if (s->sc.c != -1)
-            tcc_error("struct/union/enum already defined");
+            tpp_error("struct/union/enum already defined");
         /* cannot be empty */
         /* non empty enums are not allowed */
         ps = &s->next;
@@ -7426,7 +7426,7 @@ do_decl:
                     expect("identifier");
                 ss = sym_find(v);
                 if (ss && !local_stack)
-                    tcc_error("redefinition of enumerator '%s'",
+                    tpp_error("redefinition of enumerator '%s'",
                               get_tok_str(v, NULL));
                 next();
                 if (tok == '=') {
@@ -7497,7 +7497,7 @@ do_decl:
                     next();
                     dv = tok;
                     if (dv != tpp_cls_name_tok)
-                        tcc_error("T++ v1: destructor name must match the class name");
+                        tpp_error("T++ v1: destructor name must match the class name");
                     next();
                     skip('(');
                     skip(')');
@@ -7513,7 +7513,7 @@ do_decl:
                         }
                     }
                     if (tok != '{' && tok != ';')
-                        tcc_error("T++ v1: destructor needs its body inside the class");
+                        tpp_error("T++ v1: destructor needs its body inside the class");
                     tpp_meth_is_dtor = 1;
                     tpp_meth_vis = tpp_cur_vis;
                     tpp_meth_is_virtual = tpp_m_virt;
@@ -7561,7 +7561,7 @@ do_decl:
                                 tpp_compile_method(s, &type1, 0);
                             } else {
                                 if (tok != '{' && tok != ';')
-                                    tcc_error("T++ v1: member function '%s' needs its body inside the class",
+                                    tpp_error("T++ v1: member function '%s' needs its body inside the class",
                                               get_tok_str(v, NULL));
                                 tpp_compile_method(s, &type1, v);
                             }
@@ -7572,10 +7572,10 @@ do_decl:
                         if (v == 0) {
                             /* T++: C++ allows anonymous union members only */
                             if ((type1.t & VT_UNION) != VT_UNION)
-                                tcc_error("anonymous struct members are not valid C++ (use an anonymous union)");
+                                tpp_error("anonymous struct members are not valid C++ (use an anonymous union)");
                         }
                         if (type_size(&type1, &align) < 0)
-                            tcc_error("field '%s' has incomplete type (flexible array members are not valid C++)",
+                            tpp_error("field '%s' has incomplete type (flexible array members are not valid C++)",
                                       get_tok_str(v, NULL));
                         if (type1.t & VT_STORAGE) {
                             if ((type1.t & (VT_STATIC|VT_EXTERN|VT_TYPEDEF)) == VT_STATIC) {
@@ -7586,7 +7586,7 @@ do_decl:
                                     if (tok != TOK_CINT && tok != TOK_CUINT &&
                                         tok != TOK_CLLONG && tok != TOK_CULLONG &&
                                         tok != TOK_CCHAR)
-                                        tcc_error("T++ v1: in-class static initializer must be a constant (use 'int S::n = expr;' otherwise)");
+                                        tpp_error("T++ v1: in-class static initializer must be a constant (use 'int S::n = expr;' otherwise)");
                                     st->cval = tokc.i;
                                     st->has_cval = 1;
                                     next();
@@ -7596,7 +7596,7 @@ do_decl:
                                 next();
                                 goto tpp_next_member;
                             }
-                            tcc_error("invalid type for '%s'", 
+                            tpp_error("invalid type for '%s'", 
                                   get_tok_str(v, NULL));
                         }
                     }
@@ -7605,10 +7605,10 @@ do_decl:
                         bit_size = expr_const();
                         /* XXX: handle v = 0 case for messages */
                         if (bit_size < 0)
-                            tcc_error("negative width in bit-field '%s'", 
+                            tpp_error("negative width in bit-field '%s'", 
                                   get_tok_str(v, NULL));
                         if (v && bit_size == 0)
-                            tcc_error("zero width for bit-field '%s'", 
+                            tpp_error("zero width for bit-field '%s'", 
                                   get_tok_str(v, NULL));
 			parse_attribute(&ad1);
                     }
@@ -7620,17 +7620,17 @@ do_decl:
                             bt != VT_SHORT &&
                             bt != VT_BOOL &&
                             bt != VT_LLONG)
-                            tcc_error("bitfields must have scalar type");
+                            tpp_error("bitfields must have scalar type");
                         bsize = size * 8;
                         if (bit_size > bsize) {
-                            tcc_error("width of '%s' exceeds its type",
+                            tpp_error("width of '%s' exceeds its type",
                                   get_tok_str(v, NULL));
                         } else if (bit_size == bsize
                                     && !ad.a.packed && !ad1.a.packed) {
                             /* no need for bit fields */
                             ;
                         } else if (bit_size == 64) {
-                            tcc_error("field width 64 not implemented");
+                            tpp_error("field width 64 not implemented");
                         } else {
                             type1.t = (type1.t & ~VT_STRUCT_MASK)
                                 | VT_BITFIELD
@@ -7652,7 +7652,7 @@ do_decl:
 		    }
                     if (v) {
                         if (tpp_cls_with_method == s)
-                            tcc_error("T++ v1: data members must be declared before methods");
+                            tpp_error("T++ v1: data members must be declared before methods");
                         ss = sym_push(v | SYM_FIELD, &type1, 0, 0);
                         ss->a = ad1.a;
                         ss->a.cppvis = tpp_cur_vis;
@@ -7736,7 +7736,7 @@ static int parse_btype(CType *type, AttributeDef *ad)
         basic_type1:
             if (u == VT_SHORT || u == VT_LONG) {
                 if (st != -1 || (bt != -1 && bt != VT_INT))
-                    tmbt: tcc_error("too many basic types");
+                    tmbt: tpp_error("too many basic types");
                 st = u;
             } else {
                 if (bt != -1 || (st != -1 && u != VT_INT))
@@ -7767,9 +7767,9 @@ static int parse_btype(CType *type, AttributeDef *ad)
             }
             next();
             break;
-#ifdef TCC_TARGET_ARM64
+#ifdef TPP_TARGET_ARM64
         case TOK_UINT128:
-            /* GCC's __uint128_t appears in some Linux header files. Make it a
+            /* G++'s __uint128_t appears in some Linux header files. Make it a
                synonym for long double to get the size and alignment right. */
             u = VT_LDOUBLE;
             goto basic_type;
@@ -7829,24 +7829,24 @@ static int parse_btype(CType *type, AttributeDef *ad)
         case TOK_SIGNED2:
         case TOK_SIGNED3:
             if ((t & (VT_DEFSIGN|VT_UNSIGNED)) == (VT_DEFSIGN|VT_UNSIGNED))
-                tcc_error("signed and unsigned modifier");
+                tpp_error("signed and unsigned modifier");
             t |= VT_DEFSIGN;
             next();
             typespec_found = 1;
             break;
         case TOK_REGISTER:
-            tcc_error("'register' is not valid C++ (removed in C++17)");
+            tpp_error("'register' is not valid C++ (removed in C++17)");
         case TOK_AUTO:
-            tcc_error("'auto' is not supported by T++ (declare the type explicitly)");
+            tpp_error("'auto' is not supported by T++ (declare the type explicitly)");
         case TOK_RESTRICT1:
-            tcc_error("'restrict' is not valid C++ (use '__restrict')");
+            tpp_error("'restrict' is not valid C++ (use '__restrict')");
         case TOK_RESTRICT2:
         case TOK_RESTRICT3:
             next();
             break;
         case TOK_UNSIGNED:
             if ((t & (VT_DEFSIGN|VT_UNSIGNED)) == VT_DEFSIGN)
-                tcc_error("signed and unsigned modifier");
+                tpp_error("signed and unsigned modifier");
             t |= VT_DEFSIGN | VT_UNSIGNED;
             next();
             typespec_found = 1;
@@ -7864,7 +7864,7 @@ static int parse_btype(CType *type, AttributeDef *ad)
             goto storage;
        storage:
             if (t & (VT_EXTERN|VT_STATIC|VT_TYPEDEF) & ~g)
-                tcc_error("multiple storage classes");
+                tpp_error("multiple storage classes");
             t |= g;
             next();
             if (tok == TOK_STR) {
@@ -8081,7 +8081,7 @@ static int parse_btype(CType *type, AttributeDef *ad)
         type_found = 1;
     }
 the_end:
-    if (tcc_state->char_is_unsigned) {
+    if (tpp_state->char_is_unsigned) {
         if ((t & (VT_DEFSIGN|VT_BTYPE)) == VT_BYTE)
             t |= VT_UNSIGNED;
     }
@@ -8089,7 +8089,7 @@ the_end:
     bt = t & (VT_BTYPE|VT_LONG);
     if (bt == VT_LONG)
         t |= LONG_SIZE == 8 ? VT_LLONG : VT_INT;
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
     if (bt == VT_LDOUBLE)
         t = (t & ~(VT_BTYPE|VT_LONG)) | VT_DOUBLE;
 #endif
@@ -8160,7 +8160,7 @@ static int post_type(CType *type, AttributeDef *ad, int storage, int td)
                     break;
                 type_decl(&pt, &ad1, &n, TYPE_DIRECT | TYPE_ABSTRACT);
                 if ((pt.t & VT_BTYPE) == VT_VOID)
-                    tcc_error("parameter declared as void");
+                    tpp_error("parameter declared as void");
                 arg_size += (type_size(&pt, &align) + PTR_SIZE - 1) / PTR_SIZE;
                 convert_parameter_type(&pt);
                 s = sym_push(n | SYM_FIELD, &pt, 0, 0);
@@ -8180,7 +8180,7 @@ static int post_type(CType *type, AttributeDef *ad, int storage, int td)
                     break;
                 }
 		if (!parse_btype(&pt, &ad1))
-		    tcc_error("invalid type");
+		    tpp_error("invalid type");
             }
 	} else if (tpp_ctor_of(type)) {
 	  /* T++: Point p(args...); -- constructor arguments, not a
@@ -8191,11 +8191,11 @@ static int post_type(CType *type, AttributeDef *ad, int storage, int td)
 	} else if (td)
 	  return 0;
 	else
-	  tcc_error("parameter declaration expected (K&R parameter lists are not valid C++)");
+	  tpp_error("parameter declaration expected (K&R parameter lists are not valid C++)");
         skip(')');
         skip_exception_spec();
         /* NOTE: const is ignored in returned type as it has a special
-           meaning in gcc / C++ */
+           meaning in g++ / C++ */
         type->t &= ~VT_CONSTANT; 
         /* some ancient pre-K&R C allows a function to return an array
            and the array brackets to be put after the arguments, such 
@@ -8219,7 +8219,7 @@ static int post_type(CType *type, AttributeDef *ad, int storage, int td)
         /* array definition */
         next();
         if (tok == TOK_RESTRICT1)
-            tcc_error("'restrict' is not valid C++ (use '__restrict')");
+            tpp_error("'restrict' is not valid C++ (use '__restrict')");
         n = -1;
         t1 = 0;
         if (tok != ']') {
@@ -8236,16 +8236,16 @@ static int post_type(CType *type, AttributeDef *ad, int storage, int td)
             if ((vtop->r & (VT_VALMASK | VT_LVAL | VT_SYM)) == VT_CONST) {
                 n = vtop->c.i;
                 if (n < 0)
-                    tcc_error("invalid array size");
+                    tpp_error("invalid array size");
             } else {
-                tcc_error("variable length arrays are not valid C++ (use a constant size)");
+                tpp_error("variable length arrays are not valid C++ (use a constant size)");
             }
         }
         skip(']');
         /* parse next post type */
         post_type(type, ad, storage, 0);
         if (type->t == VT_FUNC)
-            tcc_error("declaration of an array of functions");
+            tpp_error("declaration of an array of functions");
         
         
         if (n != -1)
@@ -8320,7 +8320,7 @@ static CType *type_decl(CType *type, AttributeDef *ad, int *v, int td)
             qualifiers |= VT_VOLATILE;
             goto redo;
         case TOK_RESTRICT1:
-            tcc_error("'restrict' is not valid C++ (use '__restrict')");
+            tpp_error("'restrict' is not valid C++ (use '__restrict')");
         case TOK_RESTRICT2:
         case TOK_RESTRICT3:
             goto redo;
@@ -8421,8 +8421,8 @@ ST_FUNC void indir(void)
         && (vtop->type.t & VT_BTYPE) != VT_FUNC) {
         vtop->r |= lvalue_type(vtop->type.t);
         /* if bound checking, the referenced pointer must be checked */
-#ifdef CONFIG_TCC_BCHECK
-        if (tcc_state->do_bounds_check)
+#ifdef CONFIG_TPP_BCHECK
+        if (tpp_state->do_bounds_check)
             vtop->r |= VT_MUSTBOUND;
 #endif
     }
@@ -8445,7 +8445,7 @@ static void gfunc_param_typed(Sym *func, Sym *arg)
             gen_cast(&type);
         }
     } else if (arg == NULL) {
-        tcc_error("too many arguments to function");
+        tpp_error("too many arguments to function");
     } else {
         type = arg->type;
         if (type.t & VT_REFERENCE) {
@@ -8457,7 +8457,7 @@ static void gfunc_param_typed(Sym *func, Sym *arg)
                 t2.t &= ~(VT_CONSTANT | VT_VOLATILE | VT_REFERENCE);
                 size = type_size(&t2, &align);
                 if (size < 0)
-                    tcc_error("incomplete type for reference argument");
+                    tpp_error("incomplete type for reference argument");
                 if (size < 8)
                     size = 8;
                 loc = (loc - size) & -16;
@@ -8528,7 +8528,7 @@ static void parse_builtin_params(int nc, const char *args)
 	switch (c) {
 	    case 'e': expr_eq(); continue;
 	    case 't': parse_type(&t); vpush(&t); continue;
-	    default: tcc_error("internal error"); break;
+	    default: tpp_error("internal error"); break;
 	}
     }
     skip(')');
@@ -8546,7 +8546,7 @@ ST_FUNC void unary(void)
     sizeof_caller = in_sizeof;
     in_sizeof = 0;
     type.ref = NULL;
-    /* XXX: GCC 2.95.3 does not generate a table although it should be
+    /* XXX: G++ 2.95.3 does not generate a table although it should be
        better here */
  tok_next:
     switch(tok) {
@@ -8554,7 +8554,7 @@ ST_FUNC void unary(void)
         next();
         goto tok_next;
     case TOK_LCHAR:
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
         t = VT_SHORT|VT_UNSIGNED;
         goto push_tokc;
 #endif
@@ -8614,7 +8614,7 @@ ST_FUNC void unary(void)
         }
         break;
     case TOK_LSTR:
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
         t = VT_SHORT | VT_UNSIGNED;
 #else
         t = VT_INT;
@@ -8623,7 +8623,7 @@ ST_FUNC void unary(void)
     case TOK_STR:
         /* string parsing */
         t = VT_BYTE;
-        if (tcc_state->char_is_unsigned)
+        if (tpp_state->char_is_unsigned)
             t = VT_BYTE | VT_UNSIGNED;
     str_init:
         /* C++: string literals are const */
@@ -8642,7 +8642,7 @@ ST_FUNC void unary(void)
             skip(')');
             /* ISOC99 compound literals have no C++ equivalent */
             if (tok == '{')
-                tcc_error("compound literals are not valid C++");
+                tpp_error("compound literals are not valid C++");
             {
                 if (sizeof_caller) {
                     vpush(&type);
@@ -8654,11 +8654,11 @@ ST_FUNC void unary(void)
         } else if (tok == '{') {
 	    int saved_nocode_wanted = nocode_wanted;
             if (const_wanted)
-                tcc_error("expected constant");
+                tpp_error("expected constant");
             /* save all registers */
             save_regs(0);
             /* statement expression : we do not accept break/continue
-               inside as GCC does.  We do retain the nocode_wanted state,
+               inside as G++ does.  We do retain the nocode_wanted state,
 	       as statement expressions can't ever be entered from the
 	       outside, so any reactivation of code emission (from labels
 	       or loop heads) can be disabled again after the end of it. */
@@ -8716,7 +8716,7 @@ ST_FUNC void unary(void)
         next();
         unary();
         if ((vtop->type.t & VT_BTYPE) == VT_PTR)
-            tcc_error("pointer not accepted for unary plus");
+            tpp_error("pointer not accepted for unary plus");
         /* In order to force cast, we add zero, except for floating point
 	   where we really need an noop (otherwise -0.0 will be transformed
 	   into +0.0).  */
@@ -8778,7 +8778,7 @@ ST_FUNC void unary(void)
             align = 1 << (s->a.aligned - 1);
         if (t == TOK_SIZEOF) {
             if (size < 0)
-                tcc_error("sizeof applied to an incomplete type");
+                tpp_error("sizeof applied to an incomplete type");
             vpushs(size);
         } else {
             vpushs(align);
@@ -8840,7 +8840,7 @@ ST_FUNC void unary(void)
             next();
             skip('(');
             if (tok != TOK_CINT) {
-                tcc_error("%s only takes positive integers",
+                tpp_error("%s only takes positive integers",
                           tok1 == TOK_builtin_return_address ?
                           "__builtin_return_address" :
                           "__builtin_frame_address");
@@ -8864,15 +8864,15 @@ ST_FUNC void unary(void)
             }
         }
         break;
-#ifdef TCC_TARGET_X86_64
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_X86_64
+#ifdef TPP_TARGET_PE
     case TOK_builtin_va_start:
 	parse_builtin_params(0, "ee");
         r = vtop->r & VT_VALMASK;
         if (r == VT_LLOCAL)
             r = VT_LOCAL;
         if (r != VT_LOCAL)
-            tcc_error("__builtin_va_start expects a local variable");
+            tpp_error("__builtin_va_start expects a local variable");
         vtop->r = r;
 	vtop->type = char_pointer_type;
 	vtop->c.i += 8;
@@ -8888,7 +8888,7 @@ ST_FUNC void unary(void)
 #endif
 #endif
 
-#ifdef TCC_TARGET_ARM64
+#ifdef TPP_TARGET_ARM64
     case TOK___va_start: {
 	parse_builtin_params(0, "ee");
         //xx check types
@@ -8985,7 +8985,7 @@ ST_FUNC void unary(void)
 	    skip(',');
 	    if (tok == TOK_DEFAULT) {
 		if (has_default)
-		    tcc_error("too many 'default'");
+		    tpp_error("too many 'default'");
 		has_default = 1;
 		if (!has_match)
 		    learn = 1;
@@ -8998,7 +8998,7 @@ ST_FUNC void unary(void)
 		type_decl(&cur_type, &ad_tmp, &itmp, TYPE_ABSTRACT);
 		if (compare_types(&controlling_type, &cur_type, 0)) {
 		    if (has_match) {
-		      tcc_error("type match twice");
+		      tpp_error("type match twice");
 		    }
 		    has_match = 1;
 		    learn = 1;
@@ -9018,7 +9018,7 @@ ST_FUNC void unary(void)
 	if (!str) {
 	    char buf[60];
 	    type_to_str(buf, sizeof buf, &controlling_type, NULL);
-	    tcc_error("type '%s' does not match any association", buf);
+	    tpp_error("type '%s' does not match any association", buf);
 	}
 	begin_macro(str, 1);
 	next();
@@ -9050,7 +9050,7 @@ ST_FUNC void unary(void)
         if (t < TOK_UIDENT)
             expect("identifier");
         s = sym_find(t);
-        if (!s && tcc_state->filetype == AFF_TYPE_CXX) {
+        if (!s && tpp_state->filetype == AFF_TYPE_CXX) {
             /* overload-set member was renamed (e.g. _Z1fi) */
             TppOvl *ovl_ = tpp_ovl_find(NULL, t);
             if (ovl_)
@@ -9110,7 +9110,7 @@ ST_FUNC void unary(void)
                         s = ts->sym_struct;
                 }
                 if (!s)
-                    tcc_error("'%s' undeclared in namespace", get_tok_str(t, NULL));
+                    tpp_error("'%s' undeclared in namespace", get_tok_str(t, NULL));
                 tpp_global_only = 0;
             } else
             if (qcls) {
@@ -9119,28 +9119,28 @@ ST_FUNC void unary(void)
                     int vis = st->vis;
                     if (vis >= TPP_VIS_PRIVATE && cur_class_sym != qcls &&
                         !(vis == TPP_VIS_PROTECTED && tpp_is_derived(qcls, cur_class_sym)))
-                        tcc_error("member '%s' is %s in '%s'",
+                        tpp_error("member '%s' is %s in '%s'",
                                   get_tok_str(t, NULL),
                                   vis == TPP_VIS_PRIVATE ? "private" : "protected",
                                   tpp_class_name(qcls));
                     s = st->is_method ? st->sym : tpp_static_sym(st);
                     if (!s)
-                        tcc_error("static member '%s' used before definition",
+                        tpp_error("static member '%s' used before definition",
                                   get_tok_str(t, NULL));
                 } else {
                     Sym *owner;
                     s = tpp_find_method2(qcls, t, &owner);
                     if (s)
-                        tcc_error("T++ v1: unbound member function pointers ('%s') not supported",
+                        tpp_error("T++ v1: unbound member function pointers ('%s') not supported",
                                   get_tok_str(t, NULL));
-                    tcc_error("no member '%s' in '%s'",
+                    tpp_error("no member '%s' in '%s'",
                               get_tok_str(t, NULL), tpp_class_name(qcls));
                 }
             } else {
                 /* enum scope: `E::x` behaves like plain `x` */
                 s = sym_find(t);
                 if (!s)
-                    tcc_error("'%s' undeclared", get_tok_str(t, NULL));
+                    tpp_error("'%s' undeclared", get_tok_str(t, NULL));
             }
             tpp_global_only = 0;
         }
@@ -9200,7 +9200,7 @@ ST_FUNC void unary(void)
             tpp_temporary(s);
             break;
         }
-        if (!s && tok == '(' && (tcc_state->filetype == AFF_TYPE_CXX)) {
+        if (!s && tok == '(' && (tpp_state->filetype == AFF_TYPE_CXX)) {
             Sym *ts4 = tpp_class_by_name_tok(t);
             if (!ts4) {
                 /* ns-scoped class temporary: try `Ns::name` keys (any ns:
@@ -9240,9 +9240,9 @@ ST_FUNC void unary(void)
         if (!s || IS_ASM_SYM(s)) {
             const char *name = get_tok_str(t, NULL);
             if (tok != '(')
-                tcc_error("'%s' undeclared", name);
+                tpp_error("'%s' undeclared", name);
             if (!s)
-                tcc_error("implicit declaration of function '%s' is not valid C++ (declare it first)",
+                tpp_error("implicit declaration of function '%s' is not valid C++ (declare it first)",
                           name);
             /* asm-label function: model as variadic to accept any call */
             s = external_global_sym(t, &func_asm_type, 0);
@@ -9321,7 +9321,7 @@ ST_FUNC void unary(void)
                     int vis = st->vis;
                     if (vis >= TPP_VIS_PRIVATE && cur_class_sym != cls0 &&
                         !(vis == TPP_VIS_PROTECTED && tpp_is_derived(cls0, cur_class_sym)))
-                        tcc_error("member '%s' is %s in '%s'",
+                        tpp_error("member '%s' is %s in '%s'",
                                   get_tok_str(tok, NULL),
                                   vis == TPP_VIS_PRIVATE ? "private" : "protected",
                                   tpp_class_name(cls0));
@@ -9339,7 +9339,7 @@ ST_FUNC void unary(void)
                     if (fn->a.cppvis >= TPP_VIS_PRIVATE &&
                         cur_class_sym != owner &&
                         !(fn->a.cppvis == TPP_VIS_PROTECTED && tpp_is_derived(owner, cur_class_sym)))
-                        tcc_error("member '%s' is %s in '%s'",
+                        tpp_error("member '%s' is %s in '%s'",
                                   get_tok_str(tok, NULL),
                                   fn->a.cppvis == TPP_VIS_PRIVATE ? "private" : "protected",
                                   tpp_class_name(owner));
@@ -9392,7 +9392,7 @@ ST_FUNC void unary(void)
                     tpp_do_call(fn);
                     continue;
                 }
-                tcc_error("field not found: %s",  get_tok_str(tok & ~SYM_FIELD, &tokc));
+                tpp_error("field not found: %s",  get_tok_str(tok & ~SYM_FIELD, &tokc));
             }
             /* add field offset to pointer */
             vtop->type = char_pointer_type; /* change type to 'char *' */
@@ -9404,9 +9404,9 @@ ST_FUNC void unary(void)
             /* an array is never an lvalue */
             if (!(vtop->type.t & VT_ARRAY)) {
                 vtop->r |= lvalue_type(vtop->type.t);
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
                 /* if bound checking, the referenced pointer must be checked */
-                if (tcc_state->do_bounds_check && (vtop->r & VT_VALMASK) != VT_LOCAL)
+                if (tpp_state->do_bounds_check && (vtop->r & VT_VALMASK) != VT_LOCAL)
                     vtop->r |= VT_MUSTBOUND;
 #endif
             }
@@ -9456,7 +9456,7 @@ ST_FUNC void unary(void)
                 if (!ret_nregs) {
                     /* get some space for the returned structure */
                     size = type_size(&s->type, &align);
-#ifdef TCC_TARGET_ARM64
+#ifdef TPP_TARGET_ARM64
                 /* On arm64, a small struct is return in registers.
                    It is much easier to write it to memory if we know
                    that we are allowed to write some extra bytes, so
@@ -9483,13 +9483,13 @@ ST_FUNC void unary(void)
                 /* return in register */
                 if (is_float(ret.type.t)) {
                     ret.r = reg_fret(ret.type.t);
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
                     if ((ret.type.t & VT_BTYPE) == VT_QFLOAT)
                       ret.r2 = REG_QRET;
 #endif
                 } else {
-#ifndef TCC_TARGET_ARM64
-#ifdef TCC_TARGET_X86_64
+#ifndef TPP_TARGET_ARM64
+#ifdef TPP_TARGET_X86_64
                     if ((ret.type.t & VT_BTYPE) == VT_QLONG)
 #else
                     if ((ret.type.t & VT_BTYPE) == VT_LLONG)
@@ -9502,9 +9502,9 @@ ST_FUNC void unary(void)
             }
             {
                 /* overload sets: resolve after the arguments are parsed */
-                TppOvl *ov = (tcc_state->filetype == AFF_TYPE_CXX && vtop->sym)
+                TppOvl *ov = (tpp_state->filetype == AFF_TYPE_CXX && vtop->sym)
                              ? tpp_ovl_by_member(vtop->sym) : NULL;
-                if (!ov && tcc_state->filetype == AFF_TYPE_CXX && vtop->sym)
+                if (!ov && tpp_state->filetype == AFF_TYPE_CXX && vtop->sym)
                     ov = tpp_ovl_find(NULL, vtop->sym->v & ~(SYM_FIELD | SYM_STRUCT));
                 int defer = (ov && (ov->nb >= 2 || (ov->tpl && ov->nb >= 0)));
                 int nfix = nb_args;
@@ -9537,7 +9537,7 @@ ST_FUNC void unary(void)
                             sa = sa->next;
                     }
                     if (sa)
-                        tcc_error("too few arguments to function");
+                        tpp_error("too few arguments to function");
                 }
                 skip(')');
                 if (defer) {
@@ -9555,7 +9555,7 @@ ST_FUNC void unary(void)
                         int new_struct = ((rt2.t & VT_BTYPE) == VT_STRUCT);
                         if (old_struct != new_struct ||
                             (new_struct && rt2.ref != s->type.ref->type.ref))
-                            tcc_error("T++ v1: overloads must agree on their return types");
+                            tpp_error("T++ v1: overloads must agree on their return types");
                         if (!new_struct) {
                             ret_nregs = 1;
                             ret.type = rt2;
@@ -9822,7 +9822,7 @@ static void expr_cond(void)
                each branch */
             if (is_float(vtop->type.t)) {
                 rc = RC_FLOAT;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
                 if ((vtop->type.t & VT_BTYPE) == VT_LDOUBLE) {
                     rc = RC_ST0;
                 }
@@ -9939,7 +9939,7 @@ static void expr_cond(void)
             rc = RC_INT;
             if (is_float(type.t)) {
                 rc = RC_FLOAT;
-#ifdef TCC_TARGET_X86_64
+#ifdef TPP_TARGET_X86_64
                 if ((type.t & VT_BTYPE) == VT_LDOUBLE) {
                     rc = RC_ST0;
                 }
@@ -10049,7 +10049,7 @@ ST_FUNC int expr_const(void)
     int64_t wc = expr_const64();
     c = wc;
     if (c != wc && (unsigned)c != wc)
-        tcc_error("constant exceeds 32 bit");
+        tpp_error("constant exceeds 32 bit");
     return c;
 }
 
@@ -10081,7 +10081,7 @@ static int is_label(void)
     }
 }
 
-#ifndef TCC_TARGET_ARM64
+#ifndef TPP_TARGET_ARM64
 static void gfunc_return(CType *func_type)
 {
     if ((func_type->t & VT_BTYPE) == VT_STRUCT) {
@@ -10220,8 +10220,8 @@ static void block(int *bsym, int *csym, int is_expr)
     Sym *s;
 
     /* generate line number info */
-    if (tcc_state->do_debug)
-        tcc_debug_line(tcc_state);
+    if (tpp_state->do_debug)
+        tpp_debug_line(tpp_state);
 
     if (is_expr) {
         /* default return value is (void) */
@@ -10452,7 +10452,7 @@ static void block(int *bsym, int *csym, int is_expr)
                 ctp = ctype;
                 size = type_size(&ctp, &align);
                 if (size < 0)
-                    tcc_error("incomplete type in catch");
+                    tpp_error("incomplete type in catch");
                 loc = (loc - size) & -(align > 0 ? align : 1);
                 caddr = loc;
                 if (have_ref) {
@@ -10557,9 +10557,9 @@ static void block(int *bsym, int *csym, int is_expr)
                 tis = tpp_typeinfo_sym(&tt);
             size = type_size(&tt, &align);
             if (size < 0)
-                tcc_error("incomplete type in throw");
+                tpp_error("incomplete type in throw");
             if (size > 256)
-                tcc_error("T++ v1: thrown value too large (max 256 bytes)");
+                tpp_error("T++ v1: thrown value too large (max 256 bytes)");
             loc = (loc - size) & -(align > 0 ? align : 1);
             slot = loc;
             /* store the value into the temp slot */
@@ -10623,7 +10623,7 @@ static void block(int *bsym, int *csym, int is_expr)
     } else if (tok == TOK_BREAK) {
         /* compute jump */
         if (!bsym)
-            tcc_error("cannot break");
+            tpp_error("cannot break");
         if (tpp_loop_depth > 0)
             tpp_dtor_emit_from(tpp_loop_marks[tpp_loop_depth - 1]);
         *bsym = gjmp(*bsym);
@@ -10633,7 +10633,7 @@ static void block(int *bsym, int *csym, int is_expr)
     } else if (tok == TOK_CONTINUE) {
         /* compute jump */
         if (!csym)
-            tcc_error("cannot continue");
+            tpp_error("cannot continue");
         if (tpp_loop_depth > 0)
             tpp_dtor_emit_from(tpp_cont_marks[tpp_loop_depth - 1]);
         *csym = gjmp(*csym);
@@ -10737,7 +10737,7 @@ static void block(int *bsym, int *csym, int is_expr)
         qsort(sw.p, sw.n, sizeof(void*), case_cmp);
         for (b = 1; b < sw.n; b++)
             if (sw.p[b - 1]->v2 >= sw.p[b]->v1)
-                tcc_error("duplicate case value");
+                tpp_error("duplicate case value");
         /* Our switch table sorting is signed, so the compared
            value needs to be as well when it's 64bit.  */
         if ((switchval.type.t & VT_BTYPE) == VT_LLONG)
@@ -10753,7 +10753,7 @@ static void block(int *bsym, int *csym, int is_expr)
         gsym(a);
     } else
     if (tok == TOK_CASE) {
-        struct case_t *cr = (struct case_t *)tcc_malloc(sizeof(struct case_t));
+        struct case_t *cr = (struct case_t *)tpp_malloc(sizeof(struct case_t));
         if (!cur_switch)
             expect("switch");
 	nocode_wanted &= ~0x20000000;
@@ -10763,7 +10763,7 @@ static void block(int *bsym, int *csym, int is_expr)
             next();
             cr->v2 = expr_const64();
             if (cr->v2 < cr->v1)
-                tcc_warning("empty case range");
+                tpp_warning("empty case range");
         }
         cr->sym = ind;
         dynarray_add(&cur_switch->p, &cur_switch->n, cr);
@@ -10777,17 +10777,17 @@ static void block(int *bsym, int *csym, int is_expr)
         if (!cur_switch)
             expect("switch");
         if (cur_switch->def_sym)
-            tcc_error("too many 'default'");
+            tpp_error("too many 'default'");
         cur_switch->def_sym = ind;
         is_expr = 0;
         goto block_after_label;
     } else
     if (tok == TOK_GOTO) {
         if (nb_tpp_dtor_objs > tpp_fn_dtor_mark)
-            tcc_error("T++ v1: 'goto' across an object with a destructor is not supported");
+            tpp_error("T++ v1: 'goto' across an object with a destructor is not supported");
         next();
         if (tok == '*' && gnu_ext) {
-            tcc_error("computed gotos are not valid C++");
+            tpp_error("computed gotos are not valid C++");
             next();
             gexpr();
             if ((vtop->type.t & VT_BTYPE) != VT_PTR)
@@ -10827,7 +10827,7 @@ static void block(int *bsym, int *csym, int is_expr)
             s = label_find(b);
             if (s) {
                 if (s->r == LABEL_DEFINED)
-                    tcc_error("duplicate label '%s'", get_tok_str(s->v, NULL));
+                    tpp_error("duplicate label '%s'", get_tok_str(s->v, NULL));
                 gsym(s->sc.jnext);
                 s->r = LABEL_DEFINED;
             } else {
@@ -10843,7 +10843,7 @@ static void block(int *bsym, int *csym, int is_expr)
                     for (di = 0; di < cpp_ninits; di++) {
                         if (cpp_inits[di].seq > cpp_gotos[gi].seq &&
                             cpp_inits[di].depth <= local_scope)
-                            tcc_error("jump to label '%s' crosses initialization (not valid C++)",
+                            tpp_error("jump to label '%s' crosses initialization (not valid C++)",
                                       get_tok_str(b, NULL));
                     }
                 }
@@ -10852,7 +10852,7 @@ static void block(int *bsym, int *csym, int is_expr)
         block_after_label:
 	    nocode_wanted &= ~0x20000000;
             if (tok == '}') {
-                tcc_warning("deprecated use of label at end of compound statement");
+                tpp_warning("deprecated use of label at end of compound statement");
             } else {
                 if (is_expr)
                     vpop();
@@ -10890,7 +10890,7 @@ static void skip_or_save_block(TokenString **str)
 	int t;
 	if (tok == TOK_EOF) {
 	     if (str || level > 0)
-	       tcc_error("unexpected end of file");
+	       tpp_error("unexpected end of file");
 	     else
 	       break;
 	}
@@ -10926,11 +10926,11 @@ static void parse_init_elem(int expr_type)
         if (((vtop->r & (VT_VALMASK | VT_LVAL)) != VT_CONST
 	     && ((vtop->r & (VT_SYM|VT_LVAL)) != (VT_SYM|VT_LVAL)
 		 || vtop->sym->v < SYM_FIRST_ANOM))
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
                  || ((vtop->r & VT_SYM) && vtop->sym->a.dllimport)
 #endif
             )
-            tcc_error("initializer element is not constant");
+            tpp_error("initializer element is not constant");
         break;
     case EXPR_ANY:
         expr_eq();
@@ -10946,7 +10946,7 @@ static void init_putz(Section *sec, unsigned long c, int size)
     } else {
         vpush_global_sym(&func_asm_type, TOK_memset);
         vseti(VT_LOCAL, c);
-#ifdef TCC_TARGET_ARM
+#ifdef TPP_TARGET_ARM
         vpushs(size);
         vpushi(0);
 #else
@@ -10977,7 +10977,7 @@ static int decl_designator(CType *type, Section *sec, unsigned long c,
     /* NOTE: we only support ranges for last designator */
     while (nb_elems == 1 && (tok == '[' || tok == '.')) {
         if (tok == '[') {
-            tcc_error("array designators are not valid C++ (initialize in order)");
+            tpp_error("array designators are not valid C++ (initialize in order)");
             if (!(type->t & VT_ARRAY))
                 expect("array type");
             next();
@@ -10990,7 +10990,7 @@ static int decl_designator(CType *type, Section *sec, unsigned long c,
             s = type->ref;
 	    if (index < 0 || (s->sc.c >= 0 && index_last >= s->sc.c) ||
 		index_last < index)
-	        tcc_error("invalid index");
+	        tpp_error("invalid index");
             if (cur_field)
 		(*cur_field)->sc.c = index_last;
             type = pointed_type(type);
@@ -11024,7 +11024,7 @@ static int decl_designator(CType *type, Section *sec, unsigned long c,
         if (type->t & VT_ARRAY) {
 	    index = (*cur_field)->sc.c;
 	    if (type->ref->sc.c >= 0 && index >= type->ref->sc.c)
-	        tcc_error("index too large");
+	        tpp_error("index too large");
             type = pointed_type(type);
             c += index * type_size(type, &align);
         } else {
@@ -11032,7 +11032,7 @@ static int decl_designator(CType *type, Section *sec, unsigned long c,
 	    while (f && (f->v & SYM_FIRST_ANOM) && (f->type.t & VT_BITFIELD))
 	        *cur_field = f = f->next;
             if (!f)
-                tcc_error("too many field init");
+                tpp_error("too many field init");
 	    type = &f->type;
             c += f->sc.c;
         }
@@ -11099,7 +11099,7 @@ static void init_putv(CType *type, Section *sec, unsigned long c)
                 || (type->t & VT_BITFIELD))
             && !((vtop->r & VT_CONST) && vtop->sym->v >= SYM_FIRST_ANOM)
             )
-            tcc_error("initializer element is not computable at load time");
+            tpp_error("initializer element is not computable at load time");
 
         if (NODATA_WANTED) {
             vtop--;
@@ -11129,7 +11129,7 @@ static void init_putv(CType *type, Section *sec, unsigned long c)
 	    ElfSym *esym;
 	    ElfW_Rel *rel;
 	    esym = elfsym(vtop->sym);
-	    ssec = tcc_state->sections[esym->st_shndx];
+	    ssec = tpp_state->sections[esym->st_shndx];
 	    memmove (ptr, ssec->data + esym->st_value, size);
 	    if (ssec->reloc) {
 		/* We need to copy over all memory contents, and that
@@ -11199,10 +11199,10 @@ static void init_putv(CType *type, Section *sec, unsigned long c)
 		*(double *)ptr = vtop->c.d;
 		break;
 	    case VT_LDOUBLE:
-#if defined TCC_IS_NATIVE_387
+#if defined TPP_IS_NATIVE_387
                 if (sizeof (long double) >= 10) /* zero pad ten-byte LD */
                     memcpy(ptr, &vtop->c.ld, 10);
-#ifdef __TINYC__
+#ifdef __TINYPP__
                 else if (sizeof (long double) == sizeof (double))
                     __asm__("fldl %1\nfstpt %0\n" : "=m" (*ptr) : "m" (vtop->c.ld));
 #endif
@@ -11215,7 +11215,7 @@ static void init_putv(CType *type, Section *sec, unsigned long c)
                 else if (sizeof(double) == LDOUBLE_SIZE)
 		    *(double *)ptr = (double)vtop->c.ld;
                 else
-                    tcc_error("can't cross compile long double constants");
+                    tpp_error("can't cross compile long double constants");
 		break;
 #if PTR_SIZE != 8
 	    case VT_LLONG:
@@ -11326,7 +11326,7 @@ static void decl_initializer(CType *type, Section *sec, unsigned long c,
         if ((first && tok != TOK_LSTR && tok != TOK_STR) || 
             tok == '{') {
             if (tok != '{')
-                tcc_error("character array initializer must be a literal,"
+                tpp_error("character array initializer must be a literal,"
                     " optionally enclosed in braces");
             skip('{');
             no_oblock = 0;
@@ -11335,7 +11335,7 @@ static void decl_initializer(CType *type, Section *sec, unsigned long c,
         /* only parse strings here if correct type (otherwise: handle
            them as ((w)char *) expressions */
         if ((tok == TOK_LSTR && 
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
              (t1->t & VT_BTYPE) == VT_SHORT && (t1->t & VT_UNSIGNED)
 #else
              (t1->t & VT_BTYPE) == VT_INT
@@ -11356,7 +11356,7 @@ static void decl_initializer(CType *type, Section *sec, unsigned long c,
                     nb = n - len;
                 if (!size_only) {
                     if (cstr_len > nb)
-                        tcc_warning("initializer-string for array is too long");
+                        tpp_warning("initializer-string for array is too long");
                     /* in order to go faster for common case (char
                        string in global variable, we handle it
                        specifically */
@@ -11487,8 +11487,8 @@ static void decl_initializer_alloc(CType *type, AttributeDef *ad, int r,
     Section *sec;
     Sym *sym = NULL;
     int saved_nocode_wanted = nocode_wanted;
-#ifdef CONFIG_TCC_BCHECK
-    int bcheck = tcc_state->do_bounds_check && !NODATA_WANTED;
+#ifdef CONFIG_TPP_BCHECK
+    int bcheck = tpp_state->do_bounds_check && !NODATA_WANTED;
 #endif
 
     if (type->t & VT_STATIC)
@@ -11503,7 +11503,7 @@ static void decl_initializer_alloc(CType *type, AttributeDef *ad, int r,
        initializers handling */
     if (size < 0) {
         if (!has_init) 
-            tcc_error("unknown type size");
+            tpp_error("unknown type size");
         /* get all init string */
         if (has_init == 2) {
 	    init_str = tok_str_alloc();
@@ -11530,7 +11530,7 @@ static void decl_initializer_alloc(CType *type, AttributeDef *ad, int r,
         /* if still unknown size, error */
         size = type_size(type, &align);
         if (size < 0) 
-            tcc_error("unknown type size");
+            tpp_error("unknown type size");
     }
     /* If there's a flex member and it was used in the initializer
        adjust size.  */
@@ -11548,14 +11548,14 @@ static void decl_initializer_alloc(CType *type, AttributeDef *ad, int r,
 
     if ((r & VT_VALMASK) == VT_LOCAL) {
         sec = NULL;
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
         if (bcheck && (type->t & VT_ARRAY)) {
             loc--;
         }
 #endif
         loc = (loc - size) & -align;
         addr = loc;
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
         /* handles bounds */
         /* XXX: currently, since we do only one pass, we cannot track
            '&' operators, so we add only arrays */
@@ -11571,7 +11571,7 @@ static void decl_initializer_alloc(CType *type, AttributeDef *ad, int r,
 #endif
         if (v) {
             /* local variable */
-#ifdef CONFIG_TCC_ASM
+#ifdef CONFIG_TPP_ASM
 	    if (ad->asm_label) {
 		int reg = asm_parse_regvar(ad->asm_label);
 		if (reg >= 0)
@@ -11613,13 +11613,13 @@ static void decl_initializer_alloc(CType *type, AttributeDef *ad, int r,
         if (!sec) {
             if (has_init)
                 sec = data_section;
-            else if (tcc_state->nocommon)
+            else if (tpp_state->nocommon)
                 sec = bss_section;
         }
 
         if (sec) {
 	    addr = section_add(sec, size, align);
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
             /* add padding if bound check */
             if (bcheck)
                 section_add(sec, 1, 1);
@@ -11646,7 +11646,7 @@ static void decl_initializer_alloc(CType *type, AttributeDef *ad, int r,
 	    vtop->r |= r;
         }
 
-#ifdef CONFIG_TCC_BCHECK
+#ifdef CONFIG_TPP_BCHECK
         /* handles bounds now because the symbol must be defined
            before for the relocation */
         if (bcheck) {
@@ -11693,7 +11693,7 @@ static void gen_function(Sym *sym)
     func_ind = ind;
     /* Initialize VLA state */
     /* put debug symbol */
-    tcc_debug_funcstart(tcc_state, sym);
+    tpp_debug_funcstart(tpp_state, sym);
     /* push a dummy symbol to enable local sym storage */
     sym_push2(&local_stack, SYM_FIELD, 0, 0);
     local_scope = 1; /* for function parameters */
@@ -11715,7 +11715,7 @@ static void gen_function(Sym *sym)
     /* end of function */
     /* patch symbol size */
     elfsym(sym)->st_size = ind - func_ind;
-    tcc_debug_funcend(tcc_state, ind - func_ind);
+    tpp_debug_funcend(tpp_state, ind - func_ind);
     /* It's better to crash than to generate wrong code */
     cur_text_section = NULL;
     funcname = ""; /* for safety */
@@ -11726,7 +11726,7 @@ static void gen_function(Sym *sym)
     check_vstack();
 }
 
-static void gen_inline_functions(TCCState *s)
+static void gen_inline_functions(TPPState *s)
 {
     Sym *sym;
     int inline_generated, i, ln;
@@ -11760,7 +11760,7 @@ static void gen_inline_functions(TCCState *s)
     file->line_num = ln;
 }
 
-ST_FUNC void free_inline_functions(TCCState *s)
+ST_FUNC void free_inline_functions(TPPState *s)
 {
     int i;
     /* free tokens of unused inline functions */
@@ -11800,7 +11800,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
             int ntp = 0;
             next();
             if (tok != TOK_LT)
-                tcc_error("T++: expected '<' after template");
+                tpp_error("T++: expected '<' after template");
             next();
             while (tok != TOK_GT && tok != TOK_EOF) {
                 if (tok == TOK_CLASS || tok == TOK_TYPENAME) {
@@ -11808,9 +11808,9 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                     if (tok == ',' || tok == TOK_GT)
                         continue;
                     if (tok < TOK_IDENT)
-                        tcc_error("T++: template type parameter expected");
+                        tpp_error("T++: template type parameter expected");
                     if (ntp >= TPP_TPL_MAXP)
-                        tcc_error("T++: too many template parameters");
+                        tpp_error("T++: too many template parameters");
                     {
                         CType mt;
                         Sym *m = sym_find(tok);
@@ -11831,11 +11831,11 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                     }
                     next();
                     if (tok == '=')
-                        tcc_error("T++: default template arguments not supported");
+                        tpp_error("T++: default template arguments not supported");
                 } else if (tok == ',') {
                     next();
                 } else {
-                    tcc_error("T++: only type template parameters are supported");
+                    tpp_error("T++: only type template parameters are supported");
                 }
             }
             if (tok != TOK_GT)
@@ -11849,15 +11849,15 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                 TppTpl *tpl;
                 next();
                 if (tok < TOK_IDENT)
-                    tcc_error("T++: template class needs a name");
+                    tpp_error("T++: template class needs a name");
                 name_tok = tok;
                 next();
                 if (tok != '{')
-                    tcc_error("T++: template class needs a body");
+                    tpp_error("T++: template class needs a body");
                 body = tpp_capture_thru('}');
                 if (tok == ';')
                     next();
-                tpl = (TppTpl*)tcc_mallocz(sizeof(TppTpl));
+                tpl = (TppTpl*)tpp_mallocz(sizeof(TppTpl));
                 tpl->is_class = 1;
                 tpl->kind_kw = kw;
                 tpl->name_tok = name_tok;
@@ -11880,10 +11880,10 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                 memset(&ad, 0, sizeof ad);
                 tpp_replay(hdr, tok);
                 if (!parse_btype(&ftype, &ad))
-                    tcc_error("T++: template function needs a return type");
+                    tpp_error("T++: template function needs a return type");
                 type_decl(&ftype, &ad, &v, TYPE_DIRECT);
                 if (!v)
-                    tcc_error("T++: template function needs a name");
+                    tpp_error("T++: template function needs a name");
                 if (tok == '{')
                     body = tpp_capture_thru('}');
                 else {
@@ -11895,10 +11895,10 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                     if (tok == ';')
                         next();
                 }
-                tpl = (TppTpl*)tcc_mallocz(sizeof(TppTpl));
+                tpl = (TppTpl*)tpp_mallocz(sizeof(TppTpl));
                 tpl->is_class = 0;
                 tpl->name_tok = v;
-                tpl->generic = (CType*)tcc_mallocz(sizeof(CType));
+                tpl->generic = (CType*)tpp_mallocz(sizeof(CType));
                 *tpl->generic = ftype;
                 tpl->hdr = hdr;
                 tpl->body = body;
@@ -11939,7 +11939,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
             if (tok < TOK_IDENT)
                 expect("namespace name");
             if (tpp_nb_ns >= 256)
-                tcc_error("too many namespaces");
+                tpp_error("too many namespaces");
             {
                 TppNs *ns = &tpp_ns_pool[tpp_nb_ns++];
                 ns->parent = save;
@@ -11955,7 +11955,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                     expect("namespace name");
                 src_ns = tpp_ns_by_name(tok);
                 if (!src_ns)
-                    tcc_error("unknown namespace '%s'", get_tok_str(tok, NULL));
+                    tpp_error("unknown namespace '%s'", get_tok_str(tok, NULL));
                 if (tpp_nb_ns_alias < 64) {
                     tpp_ns_alias_tok[tpp_nb_ns_alias] =
                         tpp_ns_pool[tpp_nb_ns - 1].name_tok;
@@ -11989,7 +11989,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                         expect("namespace name");
                     u = tpp_ns_by_name(tok);
                     if (!u)
-                        tcc_error("unknown namespace '%s'", get_tok_str(tok, NULL));
+                        tpp_error("unknown namespace '%s'", get_tok_str(tok, NULL));
                     next();
                     while (tok == ':') {
                         TppNs *sub;
@@ -12004,7 +12004,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                             expect("identifier");
                         sub = tpp_ns_child(u, tok);
                         if (!sub)
-                            tcc_error("unknown namespace '%s'", get_tok_str(tok, NULL));
+                            tpp_error("unknown namespace '%s'", get_tok_str(tok, NULL));
                         u = sub;
                         next();
                     }
@@ -12021,10 +12021,10 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                 Sym *s;
                 next();
                 if (tok != ':')
-                    tcc_error("'::' expected in using declaration");
+                    tpp_error("'::' expected in using declaration");
                 next();
                 if (tok != ':')
-                    tcc_error("'::' expected in using declaration");
+                    tpp_error("'::' expected in using declaration");
                 next();
                 if (tok < TOK_IDENT)
                     expect("identifier");
@@ -12032,7 +12032,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                 next();
                 qn = tpp_ns_by_name(q);
                 if (!qn)
-                    tcc_error("'using' only supports namespace members in T++ v2");
+                    tpp_error("'using' only supports namespace members in T++ v2");
                 {
                     int key = tpp_ns_key_in(qn, t2);
                     TokenSym *ts = table_ident[key - TOK_IDENT];
@@ -12043,7 +12043,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                     }
                 }
                 if (!s)
-                    tcc_error("'%s' not found in namespace", get_tok_str(t2, NULL));
+                    tpp_error("'%s' not found in namespace", get_tok_str(t2, NULL));
                 if (tpp_nb_alias < 64) {
                     tpp_alias_tok[tpp_nb_alias] = t2;
                     tpp_alias_sym[tpp_nb_alias] = s;
@@ -12052,7 +12052,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                 skip(';');
                 continue;
             }
-            tcc_error("unsupported using declaration");
+            tpp_error("unsupported using declaration");
         }
         /* T++: extern "C" { ... } linkage specification (native linkage) */
         if (tok == TOK_STR) {
@@ -12087,7 +12087,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                 continue;
             }
             if (tok != TOK_EOF)
-                tcc_error("type specifier missing (implicit 'int' is not valid C++)");
+                tpp_error("type specifier missing (implicit 'int' is not valid C++)");
             break;
         }
         /* T++: extern "C" { ... } body (linkage string consumed by parse_btype) */
@@ -12100,7 +12100,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
 	    if ((btype.t & VT_BTYPE) == VT_STRUCT) {
 		int v = btype.ref->v;
 		if (!(v & SYM_FIELD) && (v & ~SYM_STRUCT) >= SYM_FIRST_ANOM)
-        	    tcc_warning("unnamed struct/union that defines no instances");
+        	    tpp_warning("unnamed struct/union that defines no instances");
                 next();
                 continue;
 	    }
@@ -12119,13 +12119,13 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                 int dv, cnametok = tpp_plain_name_tok(qcls->v & ~(SYM_FIELD | SYM_STRUCT));
                 next(); /* first ':' */
                 if (tok != ':')
-                    tcc_error("'::' expected");
+                    tpp_error("'::' expected");
                 next(); /* second ':' */
                 if (tok == '~') {
                     next();
                     dv = tok;
                     if (dv != cnametok)
-                        tcc_error("destructor name must match the class name");
+                        tpp_error("destructor name must match the class name");
                     next();
                     skip('(');
                     skip(')');
@@ -12142,7 +12142,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                     tpp_decl_qual_tok = 0;
                     type_decl(&type, &ad, &v2, TYPE_DIRECT);
                     if (v2 != cnametok)
-                        tcc_error("constructor name must match the class name");
+                        tpp_error("constructor name must match the class name");
                     skip_exception_spec();
                     tpp_meth_vis = TPP_VIS_PUBLIC;
                     tpp_compile_method(qcls, &type, 0);
@@ -12169,7 +12169,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                 if (!qcls)
                     qcls = struct_find(q);
                 if (!qcls)
-                    tcc_error("T++ v1: '%s' is not a class/struct", get_tok_str(q, NULL));
+                    tpp_error("T++ v1: '%s' is not a class/struct", get_tok_str(q, NULL));
                 if ((type.t & VT_BTYPE) == VT_FUNC) {
                     st = tpp_static_find(qcls, v);
                     if (st && st->is_method)
@@ -12180,7 +12180,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                 }
                 st = tpp_static_find(qcls, v);
                 if (!st)
-                    tcc_error("T++ v1: static member '%s' not declared in '%s'",
+                    tpp_error("T++ v1: static member '%s' not declared in '%s'",
                               get_tok_str(v, NULL), tpp_class_name(qcls));
                 v = tpp_mangled_tok_of(qcls, v, 0);
             }
@@ -12193,7 +12193,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
 #endif
             if ((type.t & VT_BTYPE) == VT_FUNC) {
                 if ((type.t & VT_STATIC) && (l == VT_LOCAL)) {
-                    tcc_error("function without file scope cannot be static");
+                    tpp_error("function without file scope cannot be static");
                 }
             }
 
@@ -12207,10 +12207,10 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                     expect(";");
             }
 
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
             if (ad.a.dllimport || ad.a.dllexport) {
                 if (type.t & (VT_STATIC|VT_TYPEDEF))
-                    tcc_error("cannot have dll linkage with static or typedef");
+                    tpp_error("cannot have dll linkage with static or typedef");
                 if (ad.a.dllimport) {
                     if ((type.t & VT_BTYPE) == VT_FUNC)
                         ad.a.dllimport = 0;
@@ -12221,7 +12221,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
 #endif
             if (tok == '{') {
                 if (l != VT_CONST)
-                    tcc_error("cannot use local functions");
+                    tpp_error("cannot use local functions");
                 if ((type.t & VT_BTYPE) != VT_FUNC)
                     expect("function definition");
 
@@ -12251,12 +12251,12 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                     const char *filename;
                            
                     filename = file ? file->filename : "";
-                    fn = (struct InlineFunc *)tcc_malloc(sizeof *fn + strlen(filename));
+                    fn = (struct InlineFunc *)tpp_malloc(sizeof *fn + strlen(filename));
                     strcpy(fn->filename, filename);
                     fn->sym = sym;
 		    skip_or_save_block(&fn->func_str);
-                    dynarray_add(&tcc_state->inline_fns,
-				 &tcc_state->nb_inline_fns, fn);
+                    dynarray_add(&tpp_state->inline_fns,
+				 &tpp_state->nb_inline_fns, fn);
                 } else {
                     /* compute text section */
                     cur_text_section = ad.section;
@@ -12273,7 +12273,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                     if (sym && sym->sc.sym_scope == local_scope) {
                         if (!is_compatible_types(&sym->type, &type)
                             || !(sym->type.t & VT_TYPEDEF))
-                            tcc_error("incompatible redefinition of '%s'",
+                            tpp_error("incompatible redefinition of '%s'",
                                 get_tok_str(v, NULL));
                         sym->type = type;
                     } else {
@@ -12295,7 +12295,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                     if (((type.t & VT_EXTERN) && (!has_init || l != VT_CONST)) ||
 			((type.t & VT_BTYPE) == VT_FUNC)) {
                         /* external variable or function */
-                        /* NOTE: as GCC, uninitialized global static
+                        /* NOTE: as G++, uninitialized global static
                            arrays of null size are considered as
                            extern */
                         type.t |= VT_EXTERN;
@@ -12306,7 +12306,7 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                             alias_target = sym_find(ad.alias_target);
                             esym = elfsym(alias_target);
                             if (!esym)
-                                tcc_error("unsupported forward __alias__ attribute");
+                                tpp_error("unsupported forward __alias__ attribute");
                             /* Local statics have a scope until now (for
                                warnings), remove it here.  */
                             sym->sc.sym_scope = 0;
@@ -12327,11 +12327,11 @@ static int decl0(int l, int is_for_loop_init, Sym *func_sym)
                             Sym *obj;
                             int rr;
                             if (l != VT_LOCAL)
-                                tcc_error("T++ v1: constructors for global objects not supported");
+                                tpp_error("T++ v1: constructors for global objects not supported");
                             decl_initializer_alloc(&type, &ad, r, 0, v, l);
                             obj = sym_find(v);
                             if (!obj)
-                                tcc_error("T++: internal error: object not found");
+                                tpp_error("T++: internal error: object not found");
                             rr = obj->r;
                             if ((rr & VT_VALMASK) < VT_CONST)
                                 rr = (rr & ~VT_VALMASK) | VT_LOCAL;

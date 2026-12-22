@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # T++ PATCH C3: complete default construction (locals, new, members, bases).
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 0) shared helper: set vptr / call default ctor on an object ----
 old = "/* set this->vptr = vtable of the class being constructed */"
@@ -112,5 +112,5 @@ src = src.replace(old, """        if (!is_arr && ctor && tok != '(') {
             }
         } else if (!is_arr && ctor && tok == '(') {""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("C3 part 1 in")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # T++ Tier 2 Phase B2: operator names in declarators, class temporaries,
 # and struct returns in method calls.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- operator-name parser (after tpp_op_name_tok) ----
 old = """/* class sym of a struct-typed SValue type, or NULL */
@@ -40,7 +40,7 @@ static int tpp_parse_operator_name(void)
     default:
         ntok = tpp_op_name_tok(t);
         if (!ntok)
-            tcc_error("invalid operator '%s'", get_tok_str(t, NULL));
+            tpp_error("invalid operator '%s'", get_tok_str(t, NULL));
         next();
         return ntok;
     }
@@ -82,7 +82,7 @@ static void tpp_temporary(Sym *cls)
     }
     size = type_size(&ot, &align);
     if (size < 0)
-        tcc_error("incomplete type in temporary");
+        tpp_error("incomplete type in temporary");
     loc = (loc - size) & -align;
     addr = loc;
     ov = tpp_ovl_find(cls, 0);
@@ -118,7 +118,7 @@ static void tpp_temporary(Sym *cls)
     } else {
         next(); /* '(' */
         if (tok != ')')
-            tcc_error("no matching constructor for temporary");
+            tpp_error("no matching constructor for temporary");
         skip(')');
         /* zero-initialize the temporary */
         {
@@ -159,7 +159,7 @@ src = src.replace(old, """        tpp_global_only = 0;
             tpp_temporary(s);
             break;
         }
-        if (!s && tok == '(' && (tcc_state->filetype == AFF_TYPE_CXX)) {
+        if (!s && tok == '(' && (tpp_state->filetype == AFF_TYPE_CXX)) {
             Sym *ts4 = tpp_class_by_name_tok(t);
             if (!ts4)
                 ts4 = struct_find(t);
@@ -177,7 +177,7 @@ old = """    skip(')');
     ret.type = fn->type.ref->type; /* return type */
     ret.r2 = VT_CONST;
     if ((ret.type.t & VT_BTYPE) == VT_STRUCT)
-        tcc_error("T++ v1: methods returning class objects not supported");
+        tpp_error("T++ v1: methods returning class objects not supported");
     ret.r = is_float(ret.type.t) ? reg_fret(ret.type.t) : REG_IRET;
     ret.c.i = 0;
     vsetc(&ret.type, ret.r, &ret.c);
@@ -251,5 +251,5 @@ src = src.replace(old, """    skip(')');
     }
 }""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("PATCH T2-B2 applied")

@@ -19,17 +19,17 @@ FILTER = 2>&1 | sed 's,$(SRC)/,,g'
 
 %.test: %.c %.expect
 	@echo PPTest $* ...
-	-@$(TCC) -E -P $< $(FILTER) >$*.output 2>&1 ; \
+	-@$(T++) -E -P $< $(FILTER) >$*.output 2>&1 ; \
 	    diff $(DIFF_OPTS) $(SRC)/$*.expect $*.output \
 	    && rm -f $*.output
 
 %.test: %.S %.expect
 	@echo PPTest $* ...
-	-@$(TCC) -E -P $< $(FILTER) >$*.output 2>&1 ; \
+	-@$(T++) -E -P $< $(FILTER) >$*.output 2>&1 ; \
 	    diff $(DIFF_OPTS) $(SRC)/$*.expect $*.output \
 	    && rm -f $*.output
 
-# automatically generate .expect files with gcc:
+# automatically generate .expect files with gcc -E (reference):
 %.expect: # %.c
 	gcc -E -P $*.[cS] >$*.expect 2>&1
 

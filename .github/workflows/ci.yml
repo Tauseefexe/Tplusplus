@@ -6,7 +6,7 @@ on:
 
 jobs:
   build-and-test:
-    name: Build & test (gcc)
+    name: Build & test (g++)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -17,7 +17,7 @@ jobs:
           make
           make libtc++1.a
 
-      - name: TCC test suite (incl. g++ self-build)
+      - name: T++ test suite (incl. g++ self-build)
         run: make -C tests test
 
       - name: cppneg (32 negative C++ checks)
@@ -28,18 +28,18 @@ jobs:
 
       - name: demo.cpp byte-exact output
         run: |
-          ./tcc demo.cpp -o /tmp/demo.bin
+          ./t++ demo.cpp -o /tmp/demo.bin
           test "$(/tmp/demo.bin | md5sum | cut -d' ' -f1)" = "b8af3a77400ad4cd41ac8fa60f486334"
 
       - name: tpp1 (9 output lines)
         run: |
-          ./tcc tests/tpp1.cpp -o /tmp/tpp1.bin
+          ./t++ tests/tpp1.cpp -o /tmp/tpp1.bin
           test "$(/tmp/tpp1.bin | wc -l)" = "9"
 
       - name: -run in-memory execution
         run: |
           printf 'int printf(const char*,...);int main(){printf("ok\\n");return 0;}' > /tmp/r.c
-          ./tcc -run /tmp/r.c | grep -q ok
+          ./t++ -run /tmp/r.c | grep -q ok
 
   build-gxx:
     name: Build with g++ (self-compat)
@@ -49,7 +49,7 @@ jobs:
       - name: Build with g++
         run: |
           ./configure
-          make CC=g++
+          make PP=g++
 
   windows-cross:
     name: Windows cross build (t++.exe)
@@ -62,7 +62,7 @@ jobs:
         run: |
           ./configure
           make cross-x86_64-win32
-          mv x86_64-win32-tcc.exe t++.exe
+          mv x86_64-win32-t++.exe t++.exe
       - uses: actions/upload-artifact@v4
         with:
           name: tplusplus-win64

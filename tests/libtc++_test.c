@@ -1,7 +1,7 @@
 /*
  * Simple Test program for libtc++
  *
- * libtc++ can be useful to use tcc as a "backend" for a code generator.
+ * libtc++ can be useful to use t++ as a "backend" for a code generator.
  */
 #include <stdlib.h>
 #include <stdio.h>
@@ -19,7 +19,7 @@ int add(int a, int b)
 const char hello[] = "Hello World!";
 
 char my_program[] =
-"#include <tcclib.h>\n" /* include the "Simple libc header for TCC" */
+"#include <t++lib.h>\n" /* include the "Simple libc header for T++" */
 "extern int add(int a, int b);\n"
 "#ifdef _WIN32\n" /* dynamically linked data needs 'dllimport' */
 " __attribute__((dllimport))\n"
@@ -43,46 +43,46 @@ char my_program[] =
 
 int main(int argc, char **argv)
 {
-    TCCState *s;
+    TPPState *s;
     int i;
     int (*func)(int);
 
-    s = tcc_new();
+    s = tpp_new();
     if (!s) {
-        fprintf(stderr, "Could not create tcc state\n");
+        fprintf(stderr, "Could not create t++ state\n");
         exit(1);
     }
 
-    /* if tcclib.h and libtc++1.a are not installed, where can we find them */
+    /* if t++lib.h and libtc++1.a are not installed, where can we find them */
     for (i = 1; i < argc; ++i) {
         char *a = argv[i];
         if (a[0] == '-') {
             if (a[1] == 'B')
-                tcc_set_lib_path(s, a+2);
+                tpp_set_lib_path(s, a+2);
             else if (a[1] == 'I')
-                tcc_add_include_path(s, a+2);
+                tpp_add_include_path(s, a+2);
             else if (a[1] == 'L')
-                tcc_add_library_path(s, a+2);
+                tpp_add_library_path(s, a+2);
         }
     }
 
     /* MUST BE CALLED before any compilation */
-    tcc_set_output_type(s, TCC_OUTPUT_MEMORY);
+    tpp_set_output_type(s, TPP_OUTPUT_MEMORY);
 
-    if (tcc_compile_string(s, my_program) == -1)
+    if (tpp_compile_string(s, my_program) == -1)
         return 1;
 
     /* as a test, we add symbols that the compiled program can use.
-       You may also open a dll with tcc_add_dll() and use symbols from that */
-    tcc_add_symbol(s, "add", add);
-    tcc_add_symbol(s, "hello", hello);
+       You may also open a dll with tpp_add_dll() and use symbols from that */
+    tpp_add_symbol(s, "add", add);
+    tpp_add_symbol(s, "hello", hello);
 
     /* relocate the code */
-    if (tcc_relocate(s, TCC_RELOCATE_AUTO) < 0)
+    if (tpp_relocate(s, TPP_RELOCATE_AUTO) < 0)
         return 1;
 
     /* get entry symbol */
-    func = (int (*)(int))tcc_get_symbol(s, "foo");
+    func = (int (*)(int))tpp_get_symbol(s, "foo");
     if (!func)
         return 1;
 
@@ -90,7 +90,7 @@ int main(int argc, char **argv)
     func(32);
 
     /* delete the state */
-    tcc_delete(s);
+    tpp_delete(s);
 
     return 0;
 }

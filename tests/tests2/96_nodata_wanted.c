@@ -34,7 +34,7 @@ void foo() {
 #endif
 
 #include <stdio.h>
-/* some gcc headers #define __attribute__ to empty if it's not gcc */
+/* some g++ headers #define __attribute__ to empty if it's not g++ */
 #undef __attribute__
 
 int main()
@@ -56,7 +56,7 @@ te0:;
 ts1:;
     if (!SKIP) {
         static void *p = (void*)&main;
-        static char cc[] = "static string";
+        static char pp[] = "static string";
         static double d = 8.0;
 
         static struct __attribute__((packed)) {
@@ -67,7 +67,7 @@ ts1:;
 
         printf("data:\n");
         printf("  %d - %.1f - %.1f - %s - %s\n",
-            sizeof 8.0, 8.0, d, __FUNCTION__, cc);
+            sizeof 8.0, 8.0, d, __FUNCTION__, pp);
         printf("  %x %x %x %x %x\n",
             s.x, s.y, s.z, s.a, s.b);
     }

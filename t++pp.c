@@ -19,7 +19,7 @@
  * Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
  */
 
-#include "tcc.h"
+#include "t++.h"
 
 /********************************************************/
 /* global variables */
@@ -59,9 +59,9 @@ static struct TinyAlloc *cstr_alloc;
 
 static TokenString *macro_stack;
 
-static const char tcc_keywords[] = 
+static const char tpp_keywords[] = 
 #define DEF(id, str) str "\0"
-#include "tcctok.h"
+#include "t++tok.h"
 #undef DEF
 ;
 
@@ -100,13 +100,13 @@ static void next_nomacro_spc(void);
 ST_FUNC void skip(int c)
 {
     if (tok != c)
-        tcc_error("'%c' expected (got \"%s\")", c, get_tok_str(tok, &tokc));
+        tpp_error("'%c' expected (got \"%s\")", c, get_tok_str(tok, &tokc));
     next();
 }
 
 ST_FUNC void expect(const char *msg)
 {
-    tcc_error("%s expected", msg);
+    tpp_error("%s expected", msg);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -115,8 +115,8 @@ ST_FUNC void expect(const char *msg)
 #define USE_TAL
 
 #ifndef USE_TAL
-#define tal_free(al, p) tcc_free(p)
-#define tal_realloc(al, p, size) tcc_realloc(p, size)
+#define tal_free(al, p) tpp_free(p)
+#define tal_realloc(al, p, size) tpp_realloc(p, size)
 #define tal_new(a,b,c)
 #define tal_delete(a)
 #else
@@ -167,8 +167,8 @@ typedef struct tal_header_t {
 
 static TinyAlloc *tal_new(TinyAlloc **pal, unsigned limit, unsigned size)
 {
-    TinyAlloc *al = (TinyAlloc*)tcc_mallocz(sizeof(TinyAlloc));
-    al->p = al->buffer = (uint8_t*)tcc_malloc(size);
+    TinyAlloc *al = (TinyAlloc*)tpp_mallocz(sizeof(TinyAlloc));
+    al->p = al->buffer = (uint8_t*)tpp_malloc(size);
     al->limit = limit;
     al->size = size;
     if (pal) *pal = al;
@@ -207,8 +207,8 @@ tail_call:
     }
 #endif
     next = al->next;
-    tcc_free(al->buffer);
-    tcc_free(al);
+    tpp_free(al->buffer);
+    tpp_free(al);
     al = next;
     goto tail_call;
 }
@@ -237,7 +237,7 @@ tail_call:
         goto tail_call;
     }
     else
-        tcc_free(p);
+        tpp_free(p);
 }
 
 static void *tal_realloc_impl(TinyAlloc **pal, void *p, unsigned size TAL_DEBUG_PARAMS)
@@ -302,7 +302,7 @@ tail_call:
     }
     if (is_own) {
         al->nb_allocs--;
-        ret = tcc_malloc(size);
+        ret = tpp_malloc(size);
         header = (((tal_header_t *)p) - 1);
         memcpy(ret, p, header->size);
 #ifdef TAL_DEBUG
@@ -312,7 +312,7 @@ tail_call:
         al = al->next;
         goto tail_call;
     } else
-        ret = tcc_realloc(p, size);
+        ret = tpp_realloc(p, size);
 #ifdef TAL_INFO
     al->nb_missed++;
 #endif
@@ -417,12 +417,12 @@ static TokenSym *tok_alloc_new(TokenSym **pts, const char *str, int len)
     int i;
 
     if (tok_ident >= SYM_FIRST_ANOM) 
-        tcc_error("memory full (symbols)");
+        tpp_error("memory full (symbols)");
 
     /* expand token table if needed */
     i = tok_ident - TOK_IDENT;
     if ((i % TOK_ALLOC_INCR) == 0) {
-        ptable = (TokenSym**)tcc_realloc(table_ident, (i + TOK_ALLOC_INCR) * sizeof(TokenSym *));
+        ptable = (TokenSym**)tpp_realloc(table_ident, (i + TOK_ALLOC_INCR) * sizeof(TokenSym *));
         table_ident = ptable;
     }
 
@@ -651,7 +651,7 @@ static int handle_stray_noerror(void)
 static void handle_stray(void)
 {
     if (handle_stray_noerror())
-        tcc_error("stray '\\' in program");
+        tpp_error("stray '\\' in program");
 }
 
 /* skip the stray and handle the \\n case. Output an error if
@@ -670,7 +670,7 @@ static int handle_stray1(uint8_t *p)
     ch = *p;
     if (handle_stray_noerror()) {
         if (!(parse_flags & PARSE_FLAG_ACCEPT_STRAYS))
-            tcc_error("stray '\\' in program");
+            tpp_error("stray '\\' in program");
         *--file->buf_ptr = '\\';
     }
     p = file->buf_ptr;
@@ -783,7 +783,7 @@ ST_FUNC uint8_t *parse_comment(uint8_t *p)
                     c = handle_eob();
                     p = file->buf_ptr;
                     if (c == CH_EOF)
-                        tcc_error("unexpected end of file in comment");
+                        tpp_error("unexpected end of file in comment");
                     if (c == '\\') {
                         /* skip '\[\r]\n', otherwise just skip the stray */
                         while (c == '\\') {
@@ -813,7 +813,7 @@ ST_FUNC uint8_t *parse_comment(uint8_t *p)
             c = handle_eob();
             p = file->buf_ptr;
             if (c == CH_EOF) {
-                tcc_error("unexpected end of file in comment");
+                tpp_error("unexpected end of file in comment");
             } else if (c == '\\') {
                 p++;
             }
@@ -867,7 +867,7 @@ static uint8_t *parse_pp_string(uint8_t *p,
             if (c == CH_EOF) {
             unterminated_string:
                 /* XXX: indicate line number of start of string */
-                tcc_error("missing terminating %c character", sep);
+                tpp_error("missing terminating %c character", sep);
             } else if (c == '\\') {
                 /* escape : just skip \[\r]\n */
                 PEEKC_EOB(c, p);
@@ -1311,7 +1311,7 @@ ST_INLN void define_push(int v, int macro_type, int *str, Sym *first_arg)
     table_ident[v - TOK_IDENT]->sym_define = s;
 
     if (o && !macro_is_equal(o->d, s->d))
-	tcc_warning("%s redefined", get_tok_str(v, NULL));
+	tpp_warning("%s redefined", get_tok_str(v, NULL));
 }
 
 /* undefined a define symbol. Its name is just set to zero */
@@ -1388,9 +1388,9 @@ ST_FUNC void label_pop(Sym **ptop, Sym *slast, int keep)
     for(s = *ptop; s != slast; s = s1) {
         s1 = s->prev;
         if (s->r == LABEL_DECLARED) {
-            tcc_warning("label '%s' declared but not used", get_tok_str(s->v, NULL));
+            tpp_warning("label '%s' declared but not used", get_tok_str(s->v, NULL));
         } else if (s->r == LABEL_FORWARD) {
-                tcc_error("label '%s' used but not defined",
+                tpp_error("label '%s' used but not defined",
                       get_tok_str(s->v, NULL));
         } else {
             if (s->sc.c) {
@@ -1408,8 +1408,8 @@ ST_FUNC void label_pop(Sym **ptop, Sym *slast, int keep)
         *ptop = slast;
 }
 
-/* fake the nth "#if defined test_..." for tcc -dt -run */
-static void maybe_run_test(TCCState *s)
+/* fake the nth "#if defined test_..." for t++ -dt -run */
+static void maybe_run_test(TPPState *s)
 {
     const char *p;
     if (s->include_stack_ptr != s->include_stack)
@@ -1440,8 +1440,8 @@ static int expr_preprocess(void)
                 next_nomacro();
             if (tok < TOK_IDENT)
                 expect("identifier");
-            if (tcc_state->run_test)
-                maybe_run_test(tcc_state);
+            if (tpp_state->run_test)
+                maybe_run_test(tpp_state);
             c = define_find(tok) != 0;
             if (t == '(') {
                 next_nomacro();
@@ -1478,7 +1478,7 @@ ST_FUNC void parse_define(void)
 
     v = tok;
     if (v < TOK_IDENT || v == TOK_DEFINED)
-        tcc_error("invalid macro name '%s'", get_tok_str(tok, &tokc));
+        tpp_error("invalid macro name '%s'", get_tok_str(tok, &tokc));
     /* XXX: should check if same macro (ANSI) */
     first = NULL;
     t = MACRO_OBJ;
@@ -1506,7 +1506,7 @@ ST_FUNC void parse_define(void)
             }
             if (varg < TOK_IDENT)
         bad_list:
-                tcc_error("bad macro parameter list");
+                tpp_error("bad macro parameter list");
             s = sym_push2(&define_stack, varg | SYM_FIELD, is_vaargs, 0);
             *ps = s;
             ps = &s->next;
@@ -1554,11 +1554,11 @@ ST_FUNC void parse_define(void)
     tok_str_add(&tokstr_buf, 0);
     if (3 == spc)
 bad_twosharp:
-        tcc_error("'##' cannot appear at either end of macro");
+        tpp_error("'##' cannot appear at either end of macro");
     define_push(v, t, tok_str_dup(&tokstr_buf), first);
 }
 
-static CachedInclude *search_cached_include(TCCState *s1, const char *filename, int add)
+static CachedInclude *search_cached_include(TPPState *s1, const char *filename, int add)
 {
     const unsigned char *s;
     unsigned int h;
@@ -1589,7 +1589,7 @@ static CachedInclude *search_cached_include(TCCState *s1, const char *filename, 
     if (!add)
         return NULL;
 
-    e = (CachedInclude*)tcc_malloc(sizeof(CachedInclude) + strlen(filename));
+    e = (CachedInclude*)tpp_malloc(sizeof(CachedInclude) + strlen(filename));
     strcpy(e->filename, filename);
     e->ifndef_macro = e->once = 0;
     dynarray_add(&s1->cached_includes, &s1->nb_cached_includes, e);
@@ -1602,7 +1602,7 @@ static CachedInclude *search_cached_include(TCCState *s1, const char *filename, 
     return e;
 }
 
-static void pragma_parse(TCCState *s1)
+static void pragma_parse(TPPState *s1)
 {
     next_nomacro();
     if (tok == TOK_push_macro || tok == TOK_pop_macro) {
@@ -1630,14 +1630,14 @@ static void pragma_parse(TCCState *s1)
         if (s)
             table_ident[v - TOK_IDENT]->sym_define = s->d ? s : NULL;
         else
-            tcc_warning("unbalanced #pragma pop_macro");
+            tpp_warning("unbalanced #pragma pop_macro");
         pp_debug_tok = t, pp_debug_symv = v;
 
     } else if (tok == TOK_once) {
         search_cached_include(s1, file->filename, 1)->once = pp_once;
 
-    } else if (s1->output_type == TCC_OUTPUT_PREPROCESS) {
-        /* tcc -E: keep pragmas below unchanged */
+    } else if (s1->output_type == TPP_OUTPUT_PREPROCESS) {
+        /* t++ -E: keep pragmas below unchanged */
         unget_tok(' ');
         unget_tok(TOK_PRAGMA);
         unget_tok('#');
@@ -1655,7 +1655,7 @@ static void pragma_parse(TCCState *s1)
             next();
             if (s1->pack_stack_ptr <= s1->pack_stack) {
             stk_error:
-                tcc_error("out of pack stack");
+                tpp_error("out of pack stack");
             }
             s1->pack_stack_ptr--;
         } else {
@@ -1689,7 +1689,7 @@ static void pragma_parse(TCCState *s1)
         skip(',');
         if (tok != TOK_STR)
             goto pragma_err;
-        p = tcc_strdup((char *)tokc.str.data);
+        p = tpp_strdup((char *)tokc.str.data);
         next();
         if (tok != ')')
             goto pragma_err;
@@ -1697,24 +1697,24 @@ static void pragma_parse(TCCState *s1)
             dynarray_add(&s1->pragma_libs, &s1->nb_pragma_libs, p);
         } else {
             if (t == TOK_option)
-                tcc_set_options(s1, p);
-            tcc_free(p);
+                tpp_set_options(s1, p);
+            tpp_free(p);
         }
 
     } else if (s1->warn_unsupported) {
-        tcc_warning("#pragma %s is ignored", get_tok_str(tok, &tokc));
+        tpp_warning("#pragma %s is ignored", get_tok_str(tok, &tokc));
     }
     return;
 
 pragma_err:
-    tcc_error("malformed #pragma directive");
+    tpp_error("malformed #pragma directive");
     return;
 }
 
 /* is_bof is true if first non space token at beginning of file */
 ST_FUNC void preprocess(int is_bof)
 {
-    TCCState *s1 = tcc_state;
+    TPPState *s1 = tpp_state;
     int i, c, n, saved_parse_flags;
     char buf[1024], *q;
     Sym *s;
@@ -1793,14 +1793,14 @@ ST_FUNC void preprocess(int is_bof)
 	    /* check syntax and remove '<>|""' */
 	    if ((len < 2 || ((buf[0] != '"' || buf[len-1] != '"') &&
 			     (buf[0] != '<' || buf[len-1] != '>'))))
-	        tcc_error("'#include' expects \"FILENAME\" or <FILENAME>");
+	        tpp_error("'#include' expects \"FILENAME\" or <FILENAME>");
 	    c = buf[len-1];
 	    memmove(buf, buf + 1, len - 2);
 	    buf[len - 2] = '\0';
         }
 
         if (s1->include_stack_ptr >= s1->include_stack + INCLUDE_STACK_SIZE)
-            tcc_error("#include recursion too deep");
+            tpp_error("#include recursion too deep");
         /* store current file in stack, but increment stack later below */
         *s1->include_stack_ptr = file;
         i = tok == TOK_INCLUDE_NEXT ? file->include_next_index : 0;
@@ -1822,7 +1822,7 @@ ST_FUNC void preprocess(int is_bof)
                     continue;
                 /* https://savannah.nongnu.org/bugs/index.php?50847 */
                 path = file->true_filename;
-                pstrncpy(buf1, path, tcc_basename(path) - path);
+                pstrncpy(buf1, path, tpp_basename(path) - path);
 
             } else {
                 /* search in all the include paths */
@@ -1843,7 +1843,7 @@ ST_FUNC void preprocess(int is_bof)
                 goto include_done;
             }
 
-            if (tcc_open(s1, buf1) < 0)
+            if (tpp_open(s1, buf1) < 0)
                 continue;
 
             file->include_next_index = i + 1;
@@ -1852,7 +1852,7 @@ ST_FUNC void preprocess(int is_bof)
 #endif
             /* update target deps */
             dynarray_add(&s1->target_deps, &s1->nb_target_deps,
-                    tcc_strdup(buf1));
+                    tpp_strdup(buf1));
             /* push current file in stack */
             ++s1->include_stack_ptr;
             /* add include file debug info */
@@ -1862,7 +1862,7 @@ ST_FUNC void preprocess(int is_bof)
             ch = file->buf_ptr[0];
             goto the_end;
         }
-        tcc_error("include file '%s' not found", buf);
+        tpp_error("include file '%s' not found", buf);
 include_done:
         break;
     case TOK_IFNDEF:
@@ -1876,7 +1876,7 @@ include_done:
     do_ifdef:
         next_nomacro();
         if (tok < TOK_IDENT)
-            tcc_error("invalid argument for '#if%sdef'", c ? "n" : "");
+            tpp_error("invalid argument for '#if%sdef'", c ? "n" : "");
         if (is_bof) {
             if (c) {
 #ifdef INC_DEBUG
@@ -1888,22 +1888,22 @@ include_done:
         c = (define_find(tok) != 0) ^ c;
     do_if:
         if (s1->ifdef_stack_ptr >= s1->ifdef_stack + IFDEF_STACK_SIZE)
-            tcc_error("memory full (ifdef)");
+            tpp_error("memory full (ifdef)");
         *s1->ifdef_stack_ptr++ = c;
         goto test_skip;
     case TOK_ELSE:
         if (s1->ifdef_stack_ptr == s1->ifdef_stack)
-            tcc_error("#else without matching #if");
+            tpp_error("#else without matching #if");
         if (s1->ifdef_stack_ptr[-1] & 2)
-            tcc_error("#else after #else");
+            tpp_error("#else after #else");
         c = (s1->ifdef_stack_ptr[-1] ^= 3);
         goto test_else;
     case TOK_ELIF:
         if (s1->ifdef_stack_ptr == s1->ifdef_stack)
-            tcc_error("#elif without matching #if");
+            tpp_error("#elif without matching #if");
         c = s1->ifdef_stack_ptr[-1];
         if (c > 1)
-            tcc_error("#elif after #else");
+            tpp_error("#elif after #else");
         /* last #if/#elif expression was true: we skip */
         if (c == 1) {
             c = 0;
@@ -1923,7 +1923,7 @@ include_done:
         break;
     case TOK_ENDIF:
         if (s1->ifdef_stack_ptr <= file->ifdef_stack_ptr)
-            tcc_error("#endif without matching #if");
+            tpp_error("#endif without matching #if");
         s1->ifdef_stack_ptr--;
         /* '#ifndef macro' was at the start of file. Now we check if
            an '#endif' is exactly at the end of file */
@@ -1946,14 +1946,14 @@ include_done:
         next();
         if (tok != TOK_CINT)
     _line_err:
-            tcc_error("wrong #line format");
+            tpp_error("wrong #line format");
         n = tokc.i;
     _line_num:
         next();
         if (tok != TOK_LINEFEED) {
             if (tok == TOK_STR) {
                 if (file->true_filename == file->filename)
-                    file->true_filename = tcc_strdup(file->filename);
+                    file->true_filename = tpp_strdup(file->filename);
                 pstrcpy(file->filename, sizeof(file->filename), (char *)tokc.str.data);
             } else if (parse_flags & PARSE_FLAG_ASM_FILE)
                 break;
@@ -1984,9 +1984,9 @@ include_done:
         }
         *q = '\0';
         if (c == TOK_ERROR)
-            tcc_error("#error %s", buf);
+            tpp_error("#error %s", buf);
         else
-            tcc_warning("#warning %s", buf);
+            tpp_warning("#warning %s", buf);
         break;
     case TOK_PRAGMA:
         pragma_parse(s1);
@@ -2000,7 +2000,7 @@ include_done:
         if (tok == '!' && is_bof)
             /* '!' is ignored at beginning to allow C scripts. */
             goto ignore;
-        tcc_warning("Ignoring unknown preprocessing directive #%s", get_tok_str(tok, &tokc));
+        tpp_warning("Ignoring unknown preprocessing directive #%s", get_tok_str(tok, &tokc));
     ignore:
         file->buf_ptr = parse_line_comment(file->buf_ptr - 1);
         goto the_end;
@@ -2099,9 +2099,9 @@ static void parse_escape_string(CString *outstr, const uint8_t *buf, int is_long
             default:
             invalid_escape:
                 if (c >= '!' && c <= '~')
-                    tcc_warning("unknown escape sequence: \'\\%c\'", c);
+                    tpp_warning("unknown escape sequence: \'\\%c\'", c);
                 else
-                    tcc_warning("unknown escape sequence: \'\\x%x\'", c);
+                    tpp_warning("unknown escape sequence: \'\\x%x\'", c);
                 break;
             }
         } else if (is_long && c >= 0x80) {
@@ -2153,7 +2153,7 @@ static void parse_escape_string(CString *outstr, const uint8_t *buf, int is_long
 
             /* error handling */
         invalid_utf8_sequence:
-            tcc_warning("ill-formed UTF-8 subsequence starting with: \'\\x%x\'", c);
+            tpp_warning("ill-formed UTF-8 subsequence starting with: \'\\x%x\'", c);
             c = 0xFFFD;
             p += skip;
             goto add_char_nonext;
@@ -2164,7 +2164,7 @@ static void parse_escape_string(CString *outstr, const uint8_t *buf, int is_long
         if (!is_long)
             cstr_ccat(outstr, c);
         else {
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
             /* store as UTF-16 */
             if (c < 0x10000) {
                 cstr_wccat(outstr, c);
@@ -2195,14 +2195,14 @@ static void parse_string(const char *s, int len)
     sep = *s++;
     len -= 2;
     if (len >= sizeof buf)
-        p = (uint8_t*)tcc_malloc(len + 1);
+        p = (uint8_t*)tpp_malloc(len + 1);
     memcpy(p, s, len);
     p[len] = 0;
 
     cstr_reset(&tokcstr);
     parse_escape_string(&tokcstr, p, is_long);
     if (p != buf)
-        tcc_free(p);
+        tpp_free(p);
 
     if (sep == '\'') {
         int char_size, i, n, c;
@@ -2213,9 +2213,9 @@ static void parse_string(const char *s, int len)
             tok = TOK_LCHAR, char_size = sizeof(nwchar_t);
         n = tokcstr.size / char_size - 1;
         if (n < 1)
-            tcc_error("empty character constant");
+            tpp_error("empty character constant");
         if (n > 1)
-            tcc_warning("multi-character character constant");
+            tpp_warning("multi-character character constant");
         for (c = i = 0; i < n; ++i) {
             if (is_long)
                 c = ((nwchar_t *)tokcstr.data)[i];
@@ -2279,7 +2279,7 @@ static void parse_number(const char *p)
             q--;
             ch = *p++;
             b = 16;
-        } else if (tcc_ext && (ch == 'b' || ch == 'B')) {
+        } else if (tpp_ext && (ch == 'b' || ch == 'B')) {
             q--;
             ch = *p++;
             b = 2;
@@ -2300,7 +2300,7 @@ static void parse_number(const char *p)
             break;
         if (q >= token_buf + STRING_MAX_SIZE) {
         num_too_long:
-            tcc_error("number too long");
+            tpp_error("number too long");
         }
         *q++ = ch;
         ch = *p++;
@@ -2349,7 +2349,7 @@ static void parse_number(const char *p)
                         break;
                     }
                     if (t >= b)
-                        tcc_error("invalid digit");
+                        tpp_error("invalid digit");
                     bn_lshift(bn, shift, t);
                     frac_bits += shift;
                     ch = *p++;
@@ -2386,7 +2386,7 @@ static void parse_number(const char *p)
                 tokc.f = (float)d;
             } else if (t == 'L') {
                 ch = *p++;
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
                 tok = TOK_CDOUBLE;
                 tokc.d = d;
 #else
@@ -2442,7 +2442,7 @@ static void parse_number(const char *p)
                 tokc.f = strtof(token_buf, NULL);
             } else if (t == 'L') {
                 ch = *p++;
-#ifdef TCC_TARGET_PE
+#ifdef TPP_TARGET_PE
                 tok = TOK_CDOUBLE;
                 tokc.d = strtod(token_buf, NULL);
 #else
@@ -2479,7 +2479,7 @@ static void parse_number(const char *p)
             else
                 t = t - '0';
             if (t >= b)
-                tcc_error("invalid digit");
+                tpp_error("invalid digit");
             n1 = n;
             n = n * b + t;
             /* detect overflow */
@@ -2495,14 +2495,14 @@ static void parse_number(const char *p)
             t = toup(ch);
             if (t == 'L') {
                 if (lcount >= 2)
-                    tcc_error("three 'l's in integer constant");
+                    tpp_error("three 'l's in integer constant");
                 if (lcount && *(p - 1) != ch)
-                    tcc_error("incorrect integer suffix: %s", p1);
+                    tpp_error("incorrect integer suffix: %s", p1);
                 lcount++;
                 ch = *p++;
             } else if (t == 'U') {
                 if (ucount >= 1)
-                    tcc_error("two 'u's in integer constant");
+                    tpp_error("two 'u's in integer constant");
                 ucount++;
                 ch = *p++;
             } else {
@@ -2530,7 +2530,7 @@ static void parse_number(const char *p)
         }
 
         if (ov)
-            tcc_warning("integer constant overflow");
+            tpp_warning("integer constant overflow");
 
         tok = TOK_CINT;
 	if (lcount) {
@@ -2543,7 +2543,7 @@ static void parse_number(const char *p)
         tokc.i = n;
     }
     if (ch)
-        tcc_error("invalid number\n");
+        tpp_error("invalid number\n");
 }
 
 
@@ -2593,7 +2593,7 @@ static inline void next_nomacro1(void)
         if (c != CH_EOF)
             goto redo_no_start;
         {
-            TCCState *s1 = tcc_state;
+            TPPState *s1 = tpp_state;
             if ((parse_flags & PARSE_FLAG_LINEFEED)
                 && !(tok_flags & TOK_FLAG_EOF)) {
                 tok_flags |= TOK_FLAG_EOF;
@@ -2602,7 +2602,7 @@ static inline void next_nomacro1(void)
             } else if (!(parse_flags & PARSE_FLAG_PREPROCESS)) {
                 tok = TOK_EOF;
             } else if (s1->ifdef_stack_ptr != file->ifdef_stack_ptr) {
-                tcc_error("missing #endif");
+                tpp_error("missing #endif");
             } else if (s1->include_stack_ptr == s1->include_stack) {
                 /* no include left : end of file. */
                 tok = TOK_EOF;
@@ -2622,11 +2622,11 @@ static inline void next_nomacro1(void)
                 }
 
                 /* add end of include file debug info */
-                if (tcc_state->do_debug) {
+                if (tpp_state->do_debug) {
                     put_stabd(N_EINCL, 0, 0);
                 }
                 /* pop include stack */
-                tcc_close();
+                tpp_close();
                 s1->include_stack_ptr--;
                 p = file->buf_ptr;
                 if (p == file->buffer)
@@ -2957,7 +2957,7 @@ maybe_newline:
 	    goto parse_ident_fast;
         if (parse_flags & PARSE_FLAG_ASM_FILE)
             goto parse_simple;
-        tcc_error("unrecognized character \\x%02x", c);
+        tpp_error("unrecognized character \\x%02x", c);
         break;
     }
     tok_flags = 0;
@@ -3135,7 +3135,7 @@ static int paste_tokens(int t1, CValue *v1, int t2, CValue *v2)
         cstr_cat(&cstr, get_tok_str(t2, v2), -1);
     cstr_ccat(&cstr, '\0');
 
-    tcc_open_bf(tcc_state, ":paste:", cstr.size);
+    tpp_open_bf(tpp_state, ":paste:", cstr.size);
     memcpy(file->buffer, cstr.data, cstr.size);
     tok_flags = 0;
     for (;;) {
@@ -3144,12 +3144,12 @@ static int paste_tokens(int t1, CValue *v1, int t2, CValue *v2)
             break;
         if (is_space(tok))
             continue;
-        tcc_warning("pasting \"%.*s\" and \"%s\" does not give a valid"
+        tpp_warning("pasting \"%.*s\" and \"%s\" does not give a valid"
             " preprocessing token", n, cstr.data, (char*)cstr.data + n);
         ret = 0;
         break;
     }
-    tcc_close();
+    tpp_close();
     //printf("paste <%s>\n", (char*)cstr.data);
     cstr_free(&cstr);
     return ret;
@@ -3377,7 +3377,7 @@ static int macro_subst_tok(
                 if (!args && !sa && tok == ')')
                     break;
                 if (!sa)
-                    tcc_error("macro '%s' used with too many args",
+                    tpp_error("macro '%s' used with too many args",
                           get_tok_str(s->v, 0));
                 tok_str_new(&str);
                 parlevel = spc = 0;
@@ -3406,7 +3406,7 @@ static int macro_subst_tok(
                 sa1->d = str.str;
                 sa = sa->next;
                 if (tok == ')') {
-                    /* special case for gcc var args: add an empty
+                    /* special case for g++ var args: add an empty
                        var arg argument if it is omitted */
                     if (sa && sa->type.t && gnu_ext)
                         goto empty_arg;
@@ -3416,7 +3416,7 @@ static int macro_subst_tok(
                     expect(",");
             }
             if (sa) {
-                tcc_error("macro '%s' used with too few args",
+                tpp_error("macro '%s' used with too few args",
                       get_tok_str(s->v, 0));
             }
 
@@ -3507,7 +3507,7 @@ static void macro_subst(
                 spc = is_space(t = tok_str->str[tok_str->lastlen]);
         } else {
             if (t == '\\' && !(parse_flags & PARSE_FLAG_ACCEPT_STRAYS))
-                tcc_error("stray '\\' in program");
+                tpp_error("stray '\\' in program");
 no_subst:
             if (!check_space(t, &spc))
                 tok_str_add2(tok_str, t, &cval);
@@ -3520,7 +3520,7 @@ no_subst:
             if (t == TOK_NOSUBST)
                 nosubst = 1;
         }
-        /* GCC supports 'defined' as result of a macro substitution */
+        /* G++ supports 'defined' as result of a macro substitution */
         if (t == TOK_DEFINED && pp_expr)
             nosubst = 2;
     }
@@ -3579,7 +3579,7 @@ ST_INLN void unget_tok(int last_tok)
     tok = last_tok;
 }
 
-ST_FUNC void preprocess_start(TCCState *s1, int is_asm)
+ST_FUNC void preprocess_start(TPPState *s1, int is_asm)
 {
     CString cstr;
     int i;
@@ -3602,7 +3602,7 @@ ST_FUNC void preprocess_start(TCCState *s1, int is_asm)
     cstr_cat(&cstr, "\"", -1);
     cstr_cat(&cstr, file->filename, -1);
     cstr_cat(&cstr, "\"", 0);
-    tcc_define_symbol(s1, "__BASE_FILE__", (const char *)cstr.data);
+    tpp_define_symbol(s1, "__BASE_FILE__", (const char *)cstr.data);
 
     cstr_reset(&cstr);
     for (i = 0; i < s1->nb_cmd_include_files; i++) {
@@ -3612,27 +3612,27 @@ ST_FUNC void preprocess_start(TCCState *s1, int is_asm)
     }
     if (cstr.size) {
         *s1->include_stack_ptr++ = file;
-	tcc_open_bf(s1, "<command line>", cstr.size);
+	tpp_open_bf(s1, "<command line>", cstr.size);
 	memcpy(file->buffer, cstr.data, cstr.size);
     }
     cstr_free(&cstr);
 
     if (is_asm)
-        tcc_define_symbol(s1, "__ASSEMBLER__", NULL);
+        tpp_define_symbol(s1, "__ASSEMBLER__", NULL);
 
     parse_flags = is_asm ? PARSE_FLAG_ASM_FILE : 0;
     tok_flags = TOK_FLAG_BOL | TOK_FLAG_BOF;
 }
 
 /* cleanup from error/setjmp */
-ST_FUNC void preprocess_end(TCCState *s1)
+ST_FUNC void preprocess_end(TPPState *s1)
 {
     while (macro_stack)
         end_macro();
     macro_ptr = NULL;
 }
 
-ST_FUNC void tccpp_new(TCCState *s)
+ST_FUNC void tpppp_new(TPPState *s)
 {
     int i, c;
     const char *p, *r;
@@ -3664,7 +3664,7 @@ ST_FUNC void tccpp_new(TCCState *s)
     tok_str_realloc(&tokstr_buf, TOKSTR_MAX_SIZE);
     
     tok_ident = TOK_IDENT;
-    p = tcc_keywords;
+    p = tpp_keywords;
     while (*p) {
         r = p;
         for(;;) {
@@ -3677,7 +3677,7 @@ ST_FUNC void tccpp_new(TCCState *s)
     }
 }
 
-ST_FUNC void tccpp_delete(TCCState *s)
+ST_FUNC void tpppp_delete(TPPState *s)
 {
     int i, n;
 
@@ -3688,7 +3688,7 @@ ST_FUNC void tccpp_delete(TCCState *s)
     n = tok_ident - TOK_IDENT;
     for(i = 0; i < n; i++)
         tal_free(toksym_alloc, table_ident[i]);
-    tcc_free(table_ident);
+    tpp_free(table_ident);
     table_ident = NULL;
 
     /* free static buffers */
@@ -3707,7 +3707,7 @@ ST_FUNC void tccpp_delete(TCCState *s)
 }
 
 /* ------------------------------------------------------------------------- */
-/* tcc -E [-P[1]] [-dD} support */
+/* t++ -E [-P[1]] [-dD} support */
 
 static void tok_print(const char *msg, const int *str)
 {
@@ -3715,7 +3715,7 @@ static void tok_print(const char *msg, const int *str)
     int t, s = 0;
     CValue cval;
 
-    fp = tcc_state->ppfp;
+    fp = tpp_state->ppfp;
     fprintf(fp, "%s", msg);
     while (str) {
 	TOK_GET(&t, &str, &cval);
@@ -3726,7 +3726,7 @@ static void tok_print(const char *msg, const int *str)
     fprintf(fp, "\n");
 }
 
-static void pp_line(TCCState *s1, BufferedFile *f, int level)
+static void pp_line(TPPState *s1, BufferedFile *f, int level)
 {
     int d = f->line_num - f->line_ref;
 
@@ -3747,7 +3747,7 @@ static void pp_line(TCCState *s1, BufferedFile *f, int level)
     f->line_ref = f->line_num;
 }
 
-static void define_print(TCCState *s1, int v)
+static void define_print(TPPState *s1, int v)
 {
     FILE *fp;
     Sym *s;
@@ -3773,7 +3773,7 @@ static void define_print(TCCState *s1, int v)
     tok_print("", s->d);
 }
 
-static void pp_debug_defines(TCCState *s1)
+static void pp_debug_defines(TPPState *s1)
 {
     int v, t;
     const char *vs;
@@ -3802,7 +3802,7 @@ static void pp_debug_defines(TCCState *s1)
     pp_debug_tok = 0;
 }
 
-static void pp_debug_builtins(TCCState *s1)
+static void pp_debug_builtins(TPPState *s1)
 {
     int v;
     for (v = TOK_IDENT; v < tok_ident; ++v)
@@ -3829,7 +3829,7 @@ static int pp_check_he0xE(int t, const char *p)
 }
 
 /* Preprocess the current file */
-ST_FUNC int tcc_preprocess(TCCState *s1)
+ST_FUNC int tpp_preprocess(TPPState *s1)
 {
     BufferedFile **iptr;
     int token_seen, spcs, level;
@@ -3844,7 +3844,7 @@ ST_FUNC int tcc_preprocess(TCCState *s1)
                 ;
     /* Credits to Fabrice Bellard's initial revision to demonstrate its
        capability to compile and run itself, provided all numbers are
-       given as decimals. tcc -E -P10 will do. */
+       given as decimals. t++ -E -P10 will do. */
     if (s1->Pflag == LINE_MACRO_OUTPUT_FORMAT_P10)
         parse_flags |= PARSE_FLAG_TOK_NUM, s1->Pflag = 1;
 

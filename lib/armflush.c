@@ -1,15 +1,15 @@
 /* armflush.c - flush the instruction cache
 
-   __clear_cache is used in tccrun.c,  It is a built-in
-   intrinsic with gcc.  However tcc in order to compile
+   __clear_cache is used in t++run.c,  It is a built-in
+   intrinsic with g++.  However t++ in order to compile
    itself needs this function */
 
-#ifdef __TINYC__
+#ifdef __TINYPP__
 
 /* syscall wrapper */
 unsigned syscall(unsigned syscall_nr, ...);
 
-/* arm-tcc supports only fake asm currently */
+/* arm-t++ supports only fake asm currently */
 __asm__(
     ".global syscall\n"
     "syscall:\n"
@@ -40,11 +40,11 @@ __asm__(
 
 #endif
 
-/* Flushing for tccrun */
+/* Flushing for t++run */
 void __clear_cache(void *beginning, void *end)
 {
 /* __ARM_NR_cacheflush is kernel private and should not be used in user space.
- * However, there is no ARM asm parser in tcc so we use it for now */
+ * However, there is no ARM asm parser in t++ so we use it for now */
 #if 1
     syscall(__ARM_NR_cacheflush, beginning, end, 0);
 #else

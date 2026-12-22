@@ -8,9 +8,9 @@ VPATH = $(TOPSRC)/tests $(TOPSRC) $(TOP)
 CFLAGS := $(filter-out -W% -g% -O%,$(CFLAGS)) -I$(TOPSRC) $(LDFLAGS)
 
 # what tests to run
-# test1/test2/test3 use -run; the 0.9.27 tccrun defect (weak/asm regions)
+# test1/test2/test3 use -run; the 0.9.27 t++run defect (weak/asm regions)
 # segfaults there and is a known non-gate.  test4 (compiled regression
-# against test.ref) is the real tcctest gate and is what runs by default.
+# against test.ref) is the real t++test gate and is what runs by default.
 TESTS = \
  hello-exe \
  hello-run \
@@ -27,7 +27,7 @@ TESTS = \
 BTESTS = test1b test3b btest
 
 # test4 -- problem with -static
-# asmtest / asmtest2 -- minor differences with gcc
+# asmtest / asmtest2 -- minor differences with g++
 # btest -- works on i386 (including win32)
 
 # bounds-checking is supported only on i386
@@ -54,101 +54,101 @@ ifeq ($(OS),Windows_NT) # for libtc++_test to find libtc++.dll
  PATH := $(CURDIR)/$(TOP)$(if $(findstring :\,$(PATH)),;,:)$(PATH)
 endif
 
-RUN_TCC = $(NATIVE_DEFINES) -run $(TOPSRC)/tcc.c $(TCCFLAGS)
+RUN_T++ = $(NATIVE_DEFINES) -run $(TOPSRC)/t++.c $(T++FLAGS)
 DISAS = objdump -d
-DUMPTCC = (set -x; $(TOP)/tcc -vv; ldd $(TOP)/tcc; exit 1)
+DUMPT++ = (set -x; $(TOP)/t++ -vv; ldd $(TOP)/t++; exit 1)
 
 all test : clean-s $(TESTS)
 
 hello-exe: ../examples/ex1.c
 	@echo ------------ $@ ------------
-	$(TCC) $< -o hello$(EXESUF) && ./hello$(EXESUF) || $(DUMPTCC)
+	$(T++) $< -o hello$(EXESUF) && ./hello$(EXESUF) || $(DUMPT++)
 
 hello-run: ../examples/ex1.c
 	@echo ------------ $@ ------------
-	$(TCC) -run $< || $(DUMPTCC)
+	$(T++) -run $< || $(DUMPT++)
 
 libtest: libtc++_test$(EXESUF)
 	@echo ------------ $@ ------------
-	./libtc++_test$(EXESUF) $(TCCFLAGS)
+	./libtc++_test$(EXESUF) $(T++FLAGS)
 
 libtc++_test$(EXESUF): libtc++_test.c $(LIBTCPP)
-	$(CC) -o $@ $^ $(CFLAGS) $(LIBS)
+	$(PP) -o $@ -x c $(filter %.c,$^) -x none $(filter-out %.c,$^) $(CFLAGS) $(LIBS)
 
 %-dir:
 	@echo ------------ $@ ------------
 	$(MAKE) -k -C $*
 
-# test.ref - generate using cc
-test.ref: tcctest.c
-	$(CC) -o tcctest.gcc $< $(NATIVE_DEFINES) $(CFLAGS) -w -O0 -std=gnu99 -fno-omit-frame-pointer -Wno-implicit-int -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types
-	./tcctest.gcc > $@
+# test.ref - generate using ++
+test.ref: t++test.c
+	$(PP) -x c -o t++test.g++ $< $(NATIVE_DEFINES) $(CFLAGS) -w -O0 -std=gnu99 -fno-omit-frame-pointer -Wno-implicit-int -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types
+	./t++test.g++ > $@
 
 # auto test
-test1 test1b: tcctest.c test.ref
+test1 test1b: t++test.c test.ref
 	@echo ------------ $@ ------------
-	$(TCC) -run $< > test.out1
+	$(T++) -run $< > test.out1
 	@diff -u test.ref test.out1 && echo "Auto Test OK"
 
-# iterated test2 (compile tcc then compile tcctest.c !)
-test2 test2b: tcctest.c test.ref
+# iterated test2 (compile t++ then compile t++test.c !)
+test2 test2b: t++test.c test.ref
 	@echo ------------ $@ ------------
-	$(TCC) $(RUN_TCC) $(RUN_TCC) -run $< > test.out2
+	$(T++) $(RUN_T++) $(RUN_T++) -run $< > test.out2
 	@diff -u test.ref test.out2 && echo "Auto Test2 OK"
 
-# iterated test3 (compile tcc then compile tcc then compile tcctest.c !)
-test3 test3b: tcctest.c test.ref
+# iterated test3 (compile t++ then compile t++ then compile t++test.c !)
+test3 test3b: t++test.c test.ref
 	@echo ------------ $@ ------------
-	$(TCC) $(RUN_TCC) $(RUN_TCC) $(RUN_TCC) -run $< > test.out3
+	$(T++) $(RUN_T++) $(RUN_T++) $(RUN_T++) -run $< > test.out3
 	@diff -u test.ref test.out3 && echo "Auto Test3 OK"
 
-test%b : TCCFLAGS += -b
+test%b : T++FLAGS += -b
 
 # binary output test
-test4: tcctest.c test.ref
+test4: t++test.c test.ref
 	@echo ------------ $@ ------------
 # object + link output
-	$(TCC) -c -o tcctest3.o $<
-	$(TCC) -o tcctest3 tcctest3.o
-	./tcctest3 > test3.out
+	$(T++) -c -o t++test3.o $<
+	$(T++) -o t++test3 t++test3.o
+	./t++test3 > test3.out
 	@if diff -u test.ref test3.out ; then echo "Object Auto Test OK"; fi
 # dynamic output
-	$(TCC) -o tcctest1 $<
-	./tcctest1 > test1.out
+	$(T++) -o t++test1 $<
+	./t++test1 > test1.out
 	@if diff -u test.ref test1.out ; then echo "Dynamic Auto Test OK"; fi
 # dynamic output + bound check (bounds checking is i386-only)
 ifeq ($(ARCH),i386)
-	$(TCC) -b -o tcctest4 $<
-	./tcctest4 > test4.out
+	$(T++) -b -o t++test4 $<
+	./t++test4 > test4.out
 	@if diff -u test.ref test4.out ; then echo "BCheck Auto Test OK"; fi
 endif
 # static output - known problem with modern glibc ("Unknown relocation
 # type: 23"), see "test4 -- problem with -static" above.  Disabled by
 # default; run manually when debugging static linking.
-#$(TCC) -static -o tcctest2 $<
-#./tcctest2 > test2.out
+#$(T++) -static -o t++test2 $<
+#./t++test2 > test2.out
 #@if diff -u test.ref test2.out ; then echo "Static Auto Test OK"; fi
 
-# use tcc to create libtc++.so/.dll and the tcc(.exe) frontend and run them
+# use t++ to create libtc++.so/.dll and the t++(.exe) frontend and run them
 dlltest:
 	@echo ------------ $@ ------------
-	$(TCC) $(NATIVE_DEFINES) -DLIBTCPP_AS_DLL $(TOPSRC)/libtc++.c $(LIBS) -shared -o libtc++2$(DLLSUF)
-	$(TCC) $(NATIVE_DEFINES) -DONE_SOURCE=0 $(TOPSRC)/tcc.c libtc++2$(DLLSUF) $(LIBS) -Wl,-rpath=. -o tcc2$(EXESUF)
-	./tcc2$(EXESUF) $(TCCFLAGS) $(RUN_TCC) -run $(TOPSRC)/examples/ex1.c
+	$(T++) $(NATIVE_DEFINES) -DLIBTCPP_AS_DLL $(TOPSRC)/libtc++.c $(LIBS) -shared -o libtc++2$(DLLSUF)
+	$(T++) $(NATIVE_DEFINES) -DONE_SOURCE=0 $(TOPSRC)/t++.c libtc++2$(DLLSUF) $(LIBS) -Wl,-rpath=. -o tcc2$(EXESUF)
+	./tcc2$(EXESUF) $(T++FLAGS) $(RUN_T++) -run $(TOPSRC)/examples/ex1.c
 ifndef CONFIG_WIN32
 	@echo ------------ $@ with PIC ------------
-	$(CC) $(CFLAGS) -fPIC $(NATIVE_DEFINES) -DLIBTCPP_AS_DLL -c $(TOPSRC)/libtc++.c
-	$(TCC) libtc++.o $(LIBS) -shared -o libtc++2$(DLLSUF)
-	$(TCC) $(NATIVE_DEFINES) -DONE_SOURCE=0 $(TOPSRC)/tcc.c libtc++2$(DLLSUF) $(LIBS) -Wl,-rpath=. -o tcc2$(EXESUF)
-	./tcc2$(EXESUF) $(TCCFLAGS) $(RUN_TCC) -run $(TOPSRC)/examples/ex1.c
+	$(PP) -x c $(CFLAGS) -fPIC $(NATIVE_DEFINES) -DLIBTCPP_AS_DLL -c $(TOPSRC)/libtc++.c
+	$(T++) libtc++.o $(LIBS) -shared -o libtc++2$(DLLSUF)
+	$(T++) $(NATIVE_DEFINES) -DONE_SOURCE=0 $(TOPSRC)/t++.c libtc++2$(DLLSUF) $(LIBS) -Wl,-rpath=. -o tcc2$(EXESUF)
+	./tcc2$(EXESUF) $(T++FLAGS) $(RUN_T++) -run $(TOPSRC)/examples/ex1.c
 endif
 	@rm tcc2$(EXESUF) libtc++2$(DLLSUF)
 
 memtest:
 	@echo ------------ $@ ------------
-	$(CC) $(CFLAGS) $(NATIVE_DEFINES) -DMEM_DEBUG=2 $(TOPSRC)/tcc.c $(LIBS) -o memtest-tcc$(EXESUF)
-	./memtest-tcc$(EXESUF) $(TCCFLAGS) $(NATIVE_DEFINES) $(TOPSRC)/tcc.c $(LIBS)
-	./memtest-tcc$(EXESUF) $(TCCFLAGS) $(NATIVE_DEFINES) -run $(TOPSRC)/tcc.c $(TCCFLAGS) $(TOPSRC)/tests/tcctest.c
+	$(PP) -x c $(CFLAGS) $(NATIVE_DEFINES) -DMEM_DEBUG=2 $(TOPSRC)/t++.c $(LIBS) -o memtest-t++$(EXESUF)
+	./memtest-t++$(EXESUF) $(T++FLAGS) $(NATIVE_DEFINES) $(TOPSRC)/t++.c $(LIBS)
+	./memtest-t++$(EXESUF) $(T++FLAGS) $(NATIVE_DEFINES) -run $(TOPSRC)/t++.c $(T++FLAGS) $(TOPSRC)/tests/t++test.c
 
 
 # memory and bound check auto test
@@ -159,7 +159,7 @@ btest: boundtest.c
 	@echo ------------ $@ ------------
 	@for i in $(BOUNDS_OK); do \
 	   echo ; echo --- boundtest $$i ---; \
-	   if $(TCC) -b -run $< $$i ; then \
+	   if $(T++) -b -run $< $$i ; then \
 	       echo succeeded as expected; \
 	   else\
 	       echo Failed positive test $$i ; exit 1 ; \
@@ -167,7 +167,7 @@ btest: boundtest.c
 	done ;\
 	for i in $(BOUNDS_FAIL); do \
 	   echo ; echo --- boundtest $$i ---; \
-	   if $(TCC) -b -run $< $$i ; then \
+	   if $(T++) -b -run $< $$i ; then \
 	       echo Failed negative test $$i ; exit 1 ;\
 	   else\
 	       echo failed as expected; \
@@ -179,69 +179,69 @@ btest: boundtest.c
 speedtest: ex2 ex3
 	@echo ------------ $@ ------------
 	time ./ex2 1238 2 3 4 10 13 4
-	time $(TCC) -run $(TOPSRC)/examples/ex2.c 1238 2 3 4 10 13 4
+	time $(T++) -run $(TOPSRC)/examples/ex2.c 1238 2 3 4 10 13 4
 	time ./ex3 35
-	time $(TCC) -run $(TOPSRC)/examples/ex3.c 35
+	time $(T++) -run $(TOPSRC)/examples/ex3.c 35
 
-weaktest: tcctest.c test.ref
-	$(TCC) -c $< -o weaktest.tcc.o
-	$(CC) -c $< -o weaktest.gcc.o $(NATIVE_DEFINES) $(CFLAGS) -w -O0 -std=gnu99 -fno-omit-frame-pointer
-	objdump -t weaktest.tcc.o | grep ' w ' | sed -e 's/.* \([a-zA-Z0-9_]*\)$$/\1/' | LC_ALL=C sort > weaktest.tcc.o.txt
-	objdump -t weaktest.gcc.o | grep ' w ' | sed -e 's/.* \([a-zA-Z0-9_]*\)$$/\1/' | LC_ALL=C sort > weaktest.gcc.o.txt
-	diff weaktest.gcc.o.txt weaktest.tcc.o.txt && echo "Weak Auto Test OK"
+weaktest: t++test.c test.ref
+	$(T++) -c $< -o weaktest.t++.o
+	$(PP) -x c -c $< -o weaktest.g++.o $(NATIVE_DEFINES) $(CFLAGS) -w -O0 -std=gnu99 -fno-omit-frame-pointer
+	objdump -t weaktest.t++.o | grep ' w ' | sed -e 's/.* \([a-zA-Z0-9_]*\)$$/\1/' | LC_ALL=C sort > weaktest.t++.o.txt
+	objdump -t weaktest.g++.o | grep ' w ' | sed -e 's/.* \([a-zA-Z0-9_]*\)$$/\1/' | LC_ALL=C sort > weaktest.g++.o.txt
+	diff weaktest.g++.o.txt weaktest.t++.o.txt && echo "Weak Auto Test OK"
 
 ex%: $(TOPSRC)/examples/ex%.c
-	$(CC) -o $@ $< $(CFLAGS)
+	$(PP) -x c -o $@ $< $(CFLAGS)
 
 # tiny assembler testing
 asmtest.ref: asmtest.S
-	$(CC) -Wa,-W -o asmtest.ref.o -c asmtest.S
+	$(PP) -Wa,-W -o asmtest.ref.o -c asmtest.S
 	objdump -D asmtest.ref.o > asmtest.ref
 
 asmtest asmtest2: asmtest.ref
 	@echo ------------ $@ ------------
-	$(TCC) $(MAYBE_RUN_TCC) -c asmtest.S
+	$(T++) $(MAYBE_RUN_T++) -c asmtest.S
 	objdump -D asmtest.o > asmtest.out
 	@if diff -u --ignore-matching-lines="file format" asmtest.ref asmtest.out ; then echo "ASM Auto Test OK"; fi
 
-# test assembler with tcc compiled by itself
-asmtest2: MAYBE_RUN_TCC = $(RUN_TCC)
+# test assembler with t++ compiled by itself
+asmtest2: MAYBE_RUN_T++ = $(RUN_T++)
 
 # Check that code generated by libtc++ is binary compatible with
-# that generated by CC
-abitest-cc$(EXESUF): abitest.c $(LIBTCPP)
-	$(CC) -o $@ $^ $(CFLAGS) $(LIBS) -w
+# that generated by PP
+abitest-++$(EXESUF): abitest.c $(LIBTCPP)
+	$(PP) -o $@ -x c $(filter %.c,$^) -x none $(filter-out %.c,$^) $(CFLAGS) $(LIBS) -w
 
-abitest-tcc$(EXESUF): abitest.c libtc++.c
-	$(TCC) -o $@ $^ $(NATIVE_DEFINES) $(LIBS)
+abitest-t++$(EXESUF): abitest.c libtc++.c
+	$(T++) -o $@ $^ $(NATIVE_DEFINES) $(LIBS)
 
-ABITESTS := abitest-cc$(EXESUF)
+ABITESTS := abitest-++$(EXESUF)
 ifneq ($(CONFIG_arm_eabi),yes) # not ARM soft-float
- ABITESTS += abitest-tcc$(EXESUF)
+ ABITESTS += abitest-t++$(EXESUF)
 endif
 
 abitest: $(ABITESTS)
 	@echo ------------ $@ ------------
-	./abitest-cc$(EXESUF) $(TCCFLAGS)
+	./abitest-++$(EXESUF) $(T++FLAGS)
 ifneq ($(CONFIG_arm_eabi),yes) # not ARM soft-float
-	./abitest-tcc$(EXESUF) $(TCCFLAGS)
+	./abitest-t++$(EXESUF) $(T++FLAGS)
 endif
 
 vla_test$(EXESUF): vla_test.c
-	$(TCC) -o $@ $^
+	$(T++) -o $@ $^
 
 vla_test-run: vla_test$(EXESUF)
 	@echo ------------ $@ ------------
 	./vla_test$(EXESUF)
 
 asm-c-connect$(EXESUF): asm-c-connect-1.c asm-c-connect-2.c
-	$(TCC) -o $@ $^
+	$(T++) -o $@ $^
 
 asm-c-connect-%.o: asm-c-connect-%.c
-	$(TCC) -c -o $@ $<
+	$(T++) -c -o $@ $<
 
 asm-c-connect-sep$(EXESUF): asm-c-connect-1.o asm-c-connect-2.o
-	$(TCC) -o $@ $^
+	$(T++) -o $@ $^
 
 asm-c-connect-test: asm-c-connect$(EXESUF) asm-c-connect-sep$(EXESUF)
 	@echo ------------ $@ ------------
@@ -251,39 +251,39 @@ asm-c-connect-test: asm-c-connect$(EXESUF) asm-c-connect-sep$(EXESUF)
 
 cross-test :
 	@echo ------------ $@ ------------
-	$(TOP)/i386-tcc$(EXESUF) $(TCCFLAGS-unx) -c $(TOPSRC)/examples/ex3.c && echo "ok"
-	$(TOP)/i386-win32-tcc$(EXESUF) $(TCCFLAGS-win) $(TOPSRC)/examples/ex3.c && echo "ok"
-	$(TOP)/x86_64-tcc$(EXESUF) $(TCCFLAGS-unx) -c $(TOPSRC)/examples/ex3.c && echo "ok"
-	$(TOP)/x86_64-win32-tcc$(EXESUF) $(TCCFLAGS-win) $(TOPSRC)/examples/ex3.c && echo "ok"
-	$(TOP)/arm-tcc$(EXESUF) $(TCCFLAGS-unx) -c $(TOPSRC)/examples/ex3.c && echo "ok"
-	$(TOP)/arm-wince-tcc$(EXESUF) $(TCCFLAGS-win) -c $(TOPSRC)/examples/ex3.c && echo "ok"
-	$(TOP)/arm64-tcc$(EXESUF) $(TCCFLAGS-unx) -c $(TOPSRC)/examples/ex3.c && echo "ok"
-	$(TOP)/c67-tcc$(EXESUF) $(TCCFLAGS-unx) -c $(TOPSRC)/examples/ex3.c && echo "ok"
-	$(TOP)/i386-win32-tcc$(EXESUF) $(TCCFLAGS-win) $(TOPSRC)/win32/examples/hello_win.c && echo "ok"
-	$(TOP)/x86_64-win32-tcc$(EXESUF) $(TCCFLAGS-win) $(TOPSRC)/win32/examples/hello_win.c && echo "ok"
-	$(TOP)/arm-wince-tcc$(EXESUF) $(TCCFLAGS-win) -c $(TOPSRC)/win32/examples/hello_win.c && echo "ok"
+	$(TOP)/i386-t++$(EXESUF) $(T++FLAGS-unx) -c $(TOPSRC)/examples/ex3.c && echo "ok"
+	$(TOP)/i386-win32-t++$(EXESUF) $(T++FLAGS-win) $(TOPSRC)/examples/ex3.c && echo "ok"
+	$(TOP)/x86_64-t++$(EXESUF) $(T++FLAGS-unx) -c $(TOPSRC)/examples/ex3.c && echo "ok"
+	$(TOP)/x86_64-win32-t++$(EXESUF) $(T++FLAGS-win) $(TOPSRC)/examples/ex3.c && echo "ok"
+	$(TOP)/arm-t++$(EXESUF) $(T++FLAGS-unx) -c $(TOPSRC)/examples/ex3.c && echo "ok"
+	$(TOP)/arm-wince-t++$(EXESUF) $(T++FLAGS-win) -c $(TOPSRC)/examples/ex3.c && echo "ok"
+	$(TOP)/arm64-t++$(EXESUF) $(T++FLAGS-unx) -c $(TOPSRC)/examples/ex3.c && echo "ok"
+	$(TOP)/c67-t++$(EXESUF) $(T++FLAGS-unx) -c $(TOPSRC)/examples/ex3.c && echo "ok"
+	$(TOP)/i386-win32-t++$(EXESUF) $(T++FLAGS-win) $(TOPSRC)/win32/examples/hello_win.c && echo "ok"
+	$(TOP)/x86_64-win32-t++$(EXESUF) $(T++FLAGS-win) $(TOPSRC)/win32/examples/hello_win.c && echo "ok"
+	$(TOP)/arm-wince-t++$(EXESUF) $(T++FLAGS-win) -c $(TOPSRC)/win32/examples/hello_win.c && echo "ok"
 
 # targets for development
-%.bin: %.c tcc
-	$(TCC) -g -o $@ $<
+%.bin: %.c t++
+	$(T++) -g -o $@ $<
 	$(DISAS) $@
 
 instr: instr.o
 	objdump -d instr.o
 
 instr.o: instr.S
-	$(CC) -o $@ -c $< -O2 -Wall -g
+	$(PP) -o $@ -c $< -O2 -Wall -g
 
-cache: tcc_g
-	cachegrind ./tcc_g -o /tmp/linpack -lm bench/linpack.c
-	vg_annotate tcc.c > /tmp/linpack.cache.log
+cache: t++_g
+	cachegrind ./t++_g -o /tmp/linpack -lm bench/linpack.c
+	vg_annotate t++.c > /tmp/linpack.cache.log
 
 # clean
 clean:
-	rm -f *~ *.o *.a *.bin *.i *.ref *.out *.out? *.out?b *.cc *.gcc
-	rm -f *-cc *-gcc *-tcc *.exe hello libtc++_test vla_test tcctest[1234]
+	rm -f *~ *.o *.a *.bin *.i *.ref *.out *.out? *.out?b *.++ *.g++
+	rm -f *-++ *-g++ *-t++ *.exe hello libtc++_test vla_test t++test[1234]
 	rm -f asm-c-connect$(EXESUF)
-	rm -f ex? tcc_g weaktest.*.txt *.def
+	rm -f ex? t++_g weaktest.*.txt *.def
 	@$(MAKE) -C tests2 $@
 	@$(MAKE) -C pp $@
 

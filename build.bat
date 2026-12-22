@@ -6,7 +6,7 @@ REM  Copyright (c) 2026 Tauseef Ahmad Umar  (dr.tauseefumar@gmail.com)
 REM  Based on TCC by Fabrice Bellard (LGPL v2.1)
 REM
 REM  Compiler priority (first one found on PATH is used):
-REM    1) gcc    2) clang    3) msvc (cl)    4) tcc
+REM    1) g++    2) clang    3) msvc (cl)    4) t++
 REM    5) manual:  build.bat -c "your-compiler your-flags"
 REM
 REM  Options:
@@ -17,8 +17,8 @@ REM    build.bat -clean       remove all build outputs
 REM
 REM  Optimization policy: the highest optimization level that cannot
 REM  change program results.  NO -Ofast / -ffast-math (they relax
-REM  IEEE semantics).  -fno-strict-aliasing is required by the TCC
-REM  source for correct code.  gcc/clang use -march=native (tuned to
+REM  IEEE semantics).  -fno-strict-aliasing is required by the T++
+REM  source for correct code.  g++/clang use -march=native (tuned to
 REM  this PC) and try -flto first, falling back automatically.
 REM ==============================================================
 
@@ -44,81 +44,81 @@ if not "%~1"=="" (
 
 if defined MANUAL goto :manual
 
-echo Detecting compiler (gcc ^> clang ^> msvc ^> tcc) ...
-where gcc >nul 2>nul && goto :use_gcc
+echo Detecting compiler (g++ ^> clang ^> msvc ^> t++) ...
+where g++ >nul 2>nul && goto :use_gpp
 where clang >nul 2>nul && goto :use_clang
 where cl >nul 2>nul && goto :use_cl
-where tcc >nul 2>nul && goto :use_tcc
+where t++ >nul 2>nul && goto :use_tpp
 echo.
 echo [ERROR] No supported compiler found on PATH.
 echo.
-echo   1. gcc   : install MSYS2 from https://msys2.org then run:
+echo   1. g++   : install MSYS2 from https://msys2.org then run:
 echo              pacman -S mingw-w64-ucrt-x86_64-gcc
 echo   2. clang : install LLVM from https://releases.llvm.org
 echo   3. msvc  : install Visual Studio Build Tools, use a
 echo              "Developer Command Prompt"
-echo   4. tcc   : any working tcc on PATH
+echo   4. t++   : any working t++ on PATH
 echo   5. manual: build.bat -c "your-compiler your-flags"
 pause
 exit /b 1
 
-:use_gcc
-set "CC=gcc"
-set "CF=-O3 -march=native -fno-strict-aliasing -static-libgcc -s"
-echo Using gcc   : %CC% %CF%  plus -flto if it works
+:use_gpp
+set "PP=g++"
+set "CF=-O3 -march=native -fno-strict-aliasing -static-libg++ -s"
+echo Using g++   : %PP% %CF%  plus -flto if it works
 goto :build
 
 :use_clang
-set "CC=clang"
+set "PP=clang"
 set "CF=-O3 -march=native -fno-strict-aliasing -s"
-echo Using clang : %CC% %CF%  plus -flto if it works
+echo Using clang : %PP% %CF%  plus -flto if it works
 goto :build
 
 :use_cl
 echo Using msvc  : cl /O2 /GL  (link: /LTCG /opt:ref,icf)
 goto :build_cl
 
-:use_tcc
-set "CC=tcc"
+:use_tpp
+set "PP=t++"
 set "CF="
 set "LTO=0"
-echo Using tcc   : tcc
+echo Using t++   : t++
 goto :build_raw
 
 :manual
 echo Using manual: %MANUAL%
-set "CC=%MANUAL%"
+set "PP=%MANUAL%"
 set "CF="
 goto :build_raw
 
 :build
-del /q tcc.exe 2>nul
+del /q t++.exe 2>nul
 if "%LTO%"=="1" (
     echo Trying link-time optimization build ...
-    call build-tcc.bat -c "%CC% %CF% -flto"
+    call build-t++.bat -c "%PP% %CF% -flto"
     if not errorlevel 1 goto :verify
     echo LTO build failed - retrying without -flto ...
     del /q *.o *.obj 2>nul
 )
 :build_raw
-del /q tcc.exe 2>nul
-call build-tcc.bat -c "%CC% %CF%"
+del /q t++.exe 2>nul
+call build-t++.bat -c "%PP% %CF%"
 if errorlevel 1 goto :fail
 :verify
 if errorlevel 1 goto :fail
-if not exist tcc.exe goto :fail
+if not exist t++.exe goto :fail
 if not exist "lib\libtc++1-64.a" goto :fail
 if not exist "lib\libtc++1-32.a" goto :fail
 goto :ok
 
 :build_cl
-del /q tcc.exe 2>nul
-call build-tcc.bat -c cl
+del /q t++.exe 2>nul
+call build-t++.bat -c cl
 if errorlevel 1 goto :fail
 goto :verify
 
 :ok
-copy /y tcc.exe "%~dp0t++.exe" >nul
+copy /y t++.exe "%~dp0t++.exe" >nul
 if exist libtc++.dll copy /y libtc++.dll "%~dp0libtc++.dll" >nul
 echo.
 echo ==========================================================
@@ -135,12 +135,12 @@ exit /b 0
 :fail
 echo.
 echo [ERROR] build failed - see the compiler messages above.
-echo You can retry manually, e.g.:  build.bat -c "gcc -O2"
+echo You can retry manually, e.g.:  build.bat -c "g++ -O2"
 pause
 exit /b 1
 
 :do_clean
-call build-tcc.bat -clean
+call build-t++.bat -clean
 del /q "%~dp0t++.exe" "%~dp0libtc++.dll" 2>nul
 echo Clean done.
 pause

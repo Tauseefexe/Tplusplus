@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # T++ PATCH A part 3: member loop features, compile_method flags,
 # qualified lookup in expressions, decl0 qualified definitions.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 1) struct_decl: base class parse ----
 old = """do_decl:
@@ -24,7 +24,7 @@ src = src.replace(old, """do_decl:
             expect("base class name");
         bs = struct_find(tok);
         if (!bs || bs == s)
-            tcc_error("T++ v1: unknown base class '%s'", get_tok_str(tok, NULL));
+            tpp_error("T++ v1: unknown base class '%s'", get_tok_str(tok, NULL));
         tpp_class_get(s)->base = bs;
         next();
     }
@@ -64,7 +64,7 @@ src = src.replace(old, """        } else {
                     next();
                     dv = tok;
                     if (dv != v)
-                        tcc_error("T++ v1: destructor name must match the class name");
+                        tpp_error("T++ v1: destructor name must match the class name");
                     next();
                     skip('(');
                     skip(')');
@@ -80,7 +80,7 @@ src = src.replace(old, """        } else {
                         }
                     }
                     if (tok != '{')
-                        tcc_error("T++ v1: destructor needs its body inside the class");
+                        tpp_error("T++ v1: destructor needs its body inside the class");
                     tpp_meth_is_dtor = 1;
                     tpp_meth_vis = tpp_cur_vis;
                     tpp_meth_is_virtual = tpp_m_virt;
@@ -100,7 +100,7 @@ old = """                        if ((type1.t & VT_BTYPE) == VT_FUNC) {
                                 tpp_compile_method(s, &type1, 0);
                             } else {
                                 if (tok != '{')
-                                    tcc_error("T++ v1: member function '%s' needs its body inside the class",
+                                    tpp_error("T++ v1: member function '%s' needs its body inside the class",
                                               get_tok_str(v, NULL));
                                 tpp_compile_method(s, &type1, v);
                             }
@@ -134,7 +134,7 @@ src = src.replace(old, """                        if ((type1.t & VT_BTYPE) == VT
                                 tpp_compile_method(s, &type1, 0);
                             } else {
                                 if (tok != '{' && tok != ';')
-                                    tcc_error("T++ v1: member function '%s' needs its body inside the class",
+                                    tpp_error("T++ v1: member function '%s' needs its body inside the class",
                                               get_tok_str(v, NULL));
                                 tpp_compile_method(s, &type1, v);
                             }
@@ -146,7 +146,7 @@ src = src.replace(old, """                        if ((type1.t & VT_BTYPE) == VT
 
 # ---- 4) static data members: allow and register ----
 old = """                        if (type1.t & VT_STORAGE)
-                            tcc_error("invalid type for '%s'", 
+                            tpp_error("invalid type for '%s'", 
                                   get_tok_str(v, NULL));"""
 assert src.count(old) == 1
 src = src.replace(old, """                        if (type1.t & VT_STORAGE) {
@@ -158,7 +158,7 @@ src = src.replace(old, """                        if (type1.t & VT_STORAGE) {
                                     if (tok != TOK_CINT && tok != TOK_CUINT &&
                                         tok != TOK_CLLONG && tok != TOK_CULLONG &&
                                         tok != TOK_CCHAR)
-                                        tcc_error("T++ v1: in-class static initializer must be a constant (use 'int S::n = expr;' otherwise)");
+                                        tpp_error("T++ v1: in-class static initializer must be a constant (use 'int S::n = expr;' otherwise)");
                                     st->cval = tokc.i;
                                     st->has_cval = 1;
                                     next();
@@ -168,7 +168,7 @@ src = src.replace(old, """                        if (type1.t & VT_STORAGE) {
                                 next();
                                 goto tpp_next_member;
                             }
-                            tcc_error("invalid type for '%s'", 
+                            tpp_error("invalid type for '%s'", 
                                   get_tok_str(v, NULL));
                         }""")
 
@@ -184,5 +184,5 @@ src = src.replace(old, """                        ss = sym_push(v | SYM_FIELD, &
                         *ps = ss;
                         ps = &ss->next;""")
 
-open('tccgen.c','w').write(src)
+open('t++gen.c','w').write(src)
 print("A3 struct/member loop in")

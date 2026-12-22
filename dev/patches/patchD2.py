@@ -2,15 +2,15 @@
 # T++ PATCH D2: out-of-class constructor/destructor definitions
 #   S::S(...){} / S::~S(){} , in-class ~S(); declarations, and
 #   declaration->definition reuse for member functions.
-src = open('tccgen.c').read()
+src = open('t++gen.c').read()
 
 # ---- 1. allow in-class destructor declarations `~S();` ----
 old = """                    if (tok != '{')
-                        tcc_error("T++ v1: destructor needs its body inside the class");
+                        tpp_error("T++ v1: destructor needs its body inside the class");
                     tpp_meth_is_dtor = 1;"""
 assert src.count(old) == 1
 src = src.replace(old, """                    if (tok != '{' && tok != ';')
-                        tcc_error("T++ v1: destructor needs its body inside the class");
+                        tpp_error("T++ v1: destructor needs its body inside the class");
                     tpp_meth_is_dtor = 1;""")
 
 # ---- 2. method same-sig: reuse an earlier declaration, error only when
@@ -18,10 +18,10 @@ src = src.replace(old, """                    if (tok != '{' && tok != ';')
 old = """        TppOvl *ov = tpp_ovl_get(cls, is_dtor ? -1 : (is_ctor ? 0 : name_v));
         if (tpp_ovl_find_sig(ov, &ftype)) {
             if (is_dtor)
-                tcc_error("destructor already defined");
+                tpp_error("destructor already defined");
             if (is_ctor)
-                tcc_error("constructor already defined");
-            tcc_error("member function already defined");
+                tpp_error("constructor already defined");
+            tpp_error("member function already defined");
         }
         if (ov->nb == 0) {
             fn = external_global_sym(mtok, &ftype, 0);
@@ -33,10 +33,10 @@ src = src.replace(old, """        TppOvl *ov = tpp_ovl_get(cls, is_dtor ? -1 : (
             ElfSym *e = elfsym(dup);
             if (e && e->st_shndx != SHN_UNDEF) {
                 if (is_dtor)
-                    tcc_error("destructor already defined");
+                    tpp_error("destructor already defined");
                 if (is_ctor)
-                    tcc_error("constructor already defined");
-                tcc_error("member function already defined");
+                    tpp_error("constructor already defined");
+                tpp_error("member function already defined");
             }
             fn = dup; /* earlier declaration: this is its definition */
         } else if (ov->nb == 0) {
@@ -58,13 +58,13 @@ src = src.replace(old, """        while (1) { /* iterate thru each declaration *
                 int dv, cnametok = qcls->v & ~(SYM_FIELD | SYM_STRUCT);
                 next(); /* first ':' */
                 if (tok != ':')
-                    tcc_error("'::' expected");
+                    tpp_error("'::' expected");
                 next(); /* second ':' */
                 if (tok == '~') {
                     next();
                     dv = tok;
                     if (dv != cnametok)
-                        tcc_error("destructor name must match the class name");
+                        tpp_error("destructor name must match the class name");
                     next();
                     skip('(');
                     skip(')');
@@ -80,7 +80,7 @@ src = src.replace(old, """        while (1) { /* iterate thru each declaration *
                     int v2 = 0;
                     type_decl(&type, &ad, &v2, TYPE_DIRECT);
                     if (v2 != cnametok)
-                        tcc_error("constructor name must match the class name");
+                        tpp_error("constructor name must match the class name");
                     skip_exception_spec();
                     tpp_meth_vis = TPP_VIS_PUBLIC;
                     tpp_compile_method(qcls, &type, 0);
@@ -90,5 +90,5 @@ src = src.replace(old, """        while (1) { /* iterate thru each declaration *
 """
 )
 
-open('tccgen.c', 'w').write(src)
+open('t++gen.c', 'w').write(src)
 print("PATCH D2 applied")
