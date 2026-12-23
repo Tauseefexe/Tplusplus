@@ -446,7 +446,7 @@ static uint32_t mappp(int pp)
   switch(pp)
   {
     case TOK_ULT:
-      return 0x30000000; /* ++/LO */
+      return 0x30000000; /* CC/LO */
     case TOK_UGE:
       return 0x20000000; /* CS/HS */
     case TOK_EQ:

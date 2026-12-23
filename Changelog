@@ -1,9 +1,9 @@
 Version 1.0.0 "T++" (2026-12-14)  Tauseef Ahmad Umar:
 
-- Rebranded T++ 0.9.27 as T++ - The Tiny C++ Compiler
+- Rebranded TCC 0.9.27 as T++ - The Tiny C++ Compiler
 - All user-visible strings, help, version banner and docs now identify
   as T++, created by Tauseef Ahmad Umar
-- Original T++ copyright notices and LGPL v2.1 license retained
+- Original TCC copyright notices and LGPL v2.1 license retained
 - C++ classes: 'class' keyword, data members, in-class methods with
   hidden 'this', C++-style mangled names (_ZN5Point3sumE), constructors
   (Point p(3, 4);), unqualified member access in methods, method calls
@@ -32,7 +32,7 @@ Version 1.0.0 "T++" (2026-12-14)  Tauseef Ahmad Umar:
 - C++ purity (phase 3): examples, tests and libraries are valid C++
   (vla_test deleted, t++test.c pruned of C-only sections, tests2
   C-only feature tests deleted, const fixes throughout); the pruned
-  t++test.c compiled by T++ produces output byte-identical to the G++
+  t++test.c compiled by T++ produces output byte-identical to the GCC
   reference (727 lines)
 - Tier-2 C++ (2026-12-17): namespaces (nested, anonymous, aliases,
   using-directives, qualified names), function and class templates with
@@ -42,7 +42,7 @@ Version 1.0.0 "T++" (2026-12-14)  Tauseef Ahmad Umar:
   chain), and a mini-STL (tpp_stl.hpp: vector, pair, out_of_range,
   min/max/swap)
 - Speed (2026-12-19): built with -Ofast -march=native -flto; ties or
-  beats T++ 0.9.27 on C sources and compiles C++ ~30x faster than g++.
+  beats TCC 0.9.27 on C sources and compiles C++ ~30x faster than g++.
   New persistent object cache (ccache-style) in the driver: warm -c
   rebuilds copy the cached object in ~3 ms (TPP_CACHE=0 to disable).
   -run in-memory execution fixed and verified for C and C++ (the
@@ -64,7 +64,7 @@ User interface:
 - -include <file> option (Michael Matz)
 - -mno-sse on x86-64 disables use of SSE instructions
 - @listfile support (Vlad Vissoultchev)
-- t++ -ar/-impdef - formerly tiny_xxx tools integrated (grischka)
+- tcc -ar/-impdef - formerly tiny_xxx tools integrated (grischka)
 - CPATH, C_INCLUDE_PATH and LIBRARY_PATH environment variables support
   (Andrew Aladjev, Urs Janssen)
 
@@ -95,7 +95,7 @@ Features:
 _ _Generic(...) supported (Matthias Gatto)
 
 Licensing:
-- Tiny++ partly relicensed to MIT license (See RELICENSING file).
+- TinyCC partly relicensed to MIT license (See RELICENSING file).
 
 version 0.9.26:
 
@@ -115,7 +115,7 @@ Platforms:
 - Support SELinux (Security-Enhanced Linux) (Henry Kroll III)
 - Support Debian GNU/kFreeBSD kernels (Pierre Chifflier)
 - Support GNU/Hurd kernels (Thomas Preud'homme)
-- Support OSX (t++ -run only) (Milutin Jovanovic)
+- Support OSX (tcc -run only) (Milutin Jovanovic)
 - Support multiarch configuration (Thomas Preud'homme)
 - Support out-of-tree build (Akim Demaille)
 
@@ -129,7 +129,7 @@ version 0.9.25:
 
 - first support for x86-64 target (Shinichiro Hamaji)
 - support µClibc
-- split t++.c into t++.h libtc++.c t++pp.c t++gen.c t++.c
+- split tcc.c into tcc.h libtc++.c tccpp.c tccgen.c tcc.c
 - improved preprocess output with linenumbers and spaces preserved
 - tpp_relocate now copies code into user buffer
 - fix bitfields with non-int types and in unions
@@ -145,20 +145,20 @@ version 0.9.24:
 - -soname linker option (Marc Andre Tanner)
 - Just warn about unknown directives, ignore quotes in #error/#warning
 - Define __STDC_VERSION__=199901L (477)
-- Switch to newer t++pe.c (includes support for resources)
+- Switch to newer tccpe.c (includes support for resources)
 - Handle backslashes within #include/#error/#warning
 - Import changesets (part 4) 428,457,460,467: defines for openbsd etc.
-- Use _WIN32 for a windows hosted t++ and define it for the PE target,
+- Use _WIN32 for a windows hosted tcc and define it for the PE target,
   otherwise define __unix / __linux (Detlef Riekenberg)
 - Import changesets (part 3) 409,410: ARM EABI by Daniel Glöckner
 - Some in-between fixes:
-  T++ -E no longer hangs with macro calls involving newlines.
+  TCC -E no longer hangs with macro calls involving newlines.
   (next_nomacro1 now advances the read-pointer with TOK_LINEFEED)
-  Global cast (int g_i = 1LL;) no longer crashes t++.
+  Global cast (int g_i = 1LL;) no longer crashes tcc.
   (nocode_wanted is initially 1, and only 0 for gen_function)
-  On win32 now t++.exe finds 'include' & 'lib' even if itself is in 'bin'.
+  On win32 now tcc.exe finds 'include' & 'lib' even if itself is in 'bin'.
   (new function w32_tpp_lib_path removes 'bin' if detected)
-  Added quick build batch file for mingw (win32/build-t++.bat)
+  Added quick build batch file for mingw (win32/build-tcc.bat)
   Last added case label optimization (455) produced wrong code. Reverted.
 
 - Import more changesets from Rob Landley's fork (part 2):
@@ -271,7 +271,7 @@ version 0.9.19:
 - chars support in assembler (Dave Long)
 - .string, .globl, .section, .text, .data and .bss asm directive
   support (Dave Long)
-- man page generated from t++-doc.texi
+- man page generated from tcc-doc.texi
 - fixed macro argument substitution
 - fixed zero argument macro parsing
 - changed license to LGPL
@@ -288,7 +288,7 @@ version 0.9.18:
 version 0.9.17:
 
 - PLT generation fix
-- t++ doc fixes (Peter Lund)
+- tcc doc fixes (Peter Lund)
 - struct parse fix (signaled by Pedro A. Aranda Gutierrez)
 - better _Bool lvalue support (signaled by Alex Measday)
 - function parameters must be converted to pointers (signaled by Neil Brown)
@@ -364,7 +364,7 @@ version 0.9.12:
 - force '#endif' to be in same file as matching '#if'
 - #include file optimization with '#ifndef #endif' construct detection
 - macro handling optimization
-- added tpp_relocate() and t++_get_symbol() in libtc++.
+- added tpp_relocate() and tcc_get_symbol() in libtc++.
 
 version 0.9.11:
 
@@ -413,7 +413,7 @@ version 0.9.8:
   patches in symbol exporting).
 - First version of ELF loader for object (.o) and archive (.a) files.
 - Support of simple GNU ld scripts (GROUP and FILE commands)
-- Separated runtime library and bound check code from T++ (smaller
+- Separated runtime library and bound check code from TCC (smaller
   compiler core).
 - fixed register reload in float compare.
 - fixed implicit char/short to int casting.
@@ -421,10 +421,10 @@ version 0.9.8:
 - fixed unused || or && result.
 - added G++ style variadic macro support.
 - optimized bound checking code for array access.
-- t++ includes are now in $(prefix)/lib/t++/include.
+- tcc includes are now in $(prefix)/lib/tcc/include.
 - more command line options - more consistent handling of multiple
   input files.
-- added t++ man page (thanks to Cyril Bouthors).
+- added tcc man page (thanks to Cyril Bouthors).
 - uClibc Makefile update
 - converted documentation to texinfo format.
 - added developper's guide in documentation.

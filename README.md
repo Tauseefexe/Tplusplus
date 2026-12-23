@@ -12,7 +12,7 @@ A complete "everyday C++" toolchain — classes, templates, exceptions, RTTI, na
 
 ## Highlights
 
-- ⚡ **Faster than T++ itself on C** (~25 ms for a 12,000-line file) and **~30x faster than g++** on C++
+- ⚡ **Faster than TCC itself on C** (~25 ms for a 12,000-line file) and **~30x faster than g++** on C++
 - 🧰 **Full "everyday C++"**: classes, inheritance, virtuals, ctors/dtors, references, overloading, `new`/`delete`, casts
 - 🚀 **Tier-2 C++**: namespaces, templates, operator overloading, exceptions, RTTI (`typeid`, `dynamic_cast`)
 - 📦 **Mini-STL**: `std::vector`, `std::pair`, `std::out_of_range`, `std::min/max/swap` (`tpp_stl.hpp`)
@@ -99,7 +99,7 @@ int main() {
 
 Measured on x86-64 Linux (same machine, same input):
 
-| Workload | T++ | T++ 0.9.27 | g++ / g++ |
+| Workload | T++ | TCC 0.9.27 | gcc / g++ |
 |---|---|---|---|
 | `t++gen.c` — 12,000 lines of C | **23–26 ms** | 25–28 ms | 420 ms |
 | `big.cpp` — 3,600 lines of C++ (classes, templates, exceptions) | **13 ms** | — | 414 ms |

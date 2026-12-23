@@ -6,7 +6,7 @@ REM  Copyright (c) 2026 Tauseef Ahmad Umar  (dr.tauseefumar@gmail.com)
 REM  Based on TCC by Fabrice Bellard (LGPL v2.1)
 REM
 REM  Compiler priority (first one found on PATH is used):
-REM    1) g++    2) clang    3) msvc (cl)    4) t++
+REM    1) g++    2) clang    3) msvc (cl)    4) tcc
 REM    5) manual:  build.bat -c "your-compiler your-flags"
 REM
 REM  Options:
@@ -44,11 +44,11 @@ if not "%~1"=="" (
 
 if defined MANUAL goto :manual
 
-echo Detecting compiler (g++ ^> clang ^> msvc ^> t++) ...
+echo Detecting compiler (g++ ^> clang ^> msvc ^> tcc) ...
 where g++ >nul 2>nul && goto :use_gpp
 where clang >nul 2>nul && goto :use_clang
 where cl >nul 2>nul && goto :use_cl
-where t++ >nul 2>nul && goto :use_tpp
+where tcc >nul 2>nul && goto :use_tpp
 echo.
 echo [ERROR] No supported compiler found on PATH.
 echo.
@@ -79,10 +79,10 @@ echo Using msvc  : cl /O2 /GL  (link: /LTCG /opt:ref,icf)
 goto :build_cl
 
 :use_tpp
-set "PP=t++"
+set "PP=tcc"
 set "CF="
 set "LTO=0"
-echo Using t++   : t++
+echo Using tcc   : tcc
 goto :build_raw
 
 :manual
@@ -135,7 +135,7 @@ exit /b 0
 :fail
 echo.
 echo [ERROR] build failed - see the compiler messages above.
-echo You can retry manually, e.g.:  build.bat -c "g++ -O2"
+echo You can retry manually, e.g.:  build.bat -c "gcc -O2"
 pause
 exit /b 1
 

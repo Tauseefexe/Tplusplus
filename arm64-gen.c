@@ -1529,7 +1529,7 @@ static void arm64_gen_opil(int op, uint32_t l)
         break;
     case TOK_ULT:
         o(0x6b00001f | l << 31 | a << 5 | b << 16); // cmp
-        o(0x1a9f27e0 | x); // cset wA,++
+        o(0x1a9f27e0 | x); // cset wA,cc
         break;
     case TOK_ULE:
         o(0x6b00001f | l << 31 | a << 5 | b << 16); // cmp
@@ -1793,7 +1793,7 @@ ST_FUNC void gen_clear_cache(void)
     o(0x8b000000 | p | p << 5 | dsz << 16); // add x(p),x(p),x(dsz)
     write32le(cur_text_section->data + b1, 0x14000000 | (ind - b1) >> 2);
     o(0xeb00001f | p << 5 | end << 16); // cmp x(p),x(end)
-    o(0x54ffffa3 | ((lab1 - ind) << 3 & 0xffffe0)); // b.++ lab1
+    o(0x54ffffa3 | ((lab1 - ind) << 3 & 0xffffe0)); // b.cc lab1
     o(0xd5033b9f); // dsb ish
     o(0x51000400 | p | isz << 5); // sub w(p),w(isz),#1
     o(0x8a240004 | p | beg << 5 | p << 16); // bic x(p),x(beg),x(p)
@@ -1803,7 +1803,7 @@ ST_FUNC void gen_clear_cache(void)
     o(0x8b000000 | p | p << 5 | isz << 16); // add x(p),x(p),x(isz)
     write32le(cur_text_section->data + b1, 0x14000000 | (ind - b1) >> 2);
     o(0xeb00001f | p << 5 | end << 16); // cmp x(p),x(end)
-    o(0x54ffffa3 | ((lab1 - ind) << 3 & 0xffffe0)); // b.++ lab1
+    o(0x54ffffa3 | ((lab1 - ind) << 3 & 0xffffe0)); // b.cc lab1
     o(0xd5033b9f); // dsb ish
     o(0xd5033fdf); // isb
 }

@@ -42,7 +42,7 @@ This manual documents version @value{VERSION} of T++ (the Tiny C++ Compiler).
 @node Introduction
 @chapter Introduction
 
-Tiny++ (aka T++) is a small but hyper fast C compiler. Unlike other C
+T++ is a small but hyper fast C++ compiler. Unlike other C
 compilers, it is meant to be self-relying: you do not need an
 external assembler or linker because T++ does that for you.
 
@@ -649,7 +649,7 @@ are supported.
 
 @end itemize
 
-@section Tiny++ extensions
+@section T++ extensions
 
 @itemize
 
@@ -665,11 +665,11 @@ are supported.
 @end itemize
 
 @node asm
-@chapter Tiny++ Assembler
+@chapter T++ Assembler
 
-Since version 0.9.16, Tiny++ integrates its own assembler. Tiny++
+Since version 0.9.16, TinyCC integrates its own assembler. TCC
 assembler supports a gas-like syntax (GNU assembler). You can
-deactivate assembler support if you want a smaller Tiny++ executable
+deactivate assembler support if you want a smaller T++ executable
 (the C compiler does not rely on the assembler).
 
 Tiny++ Assembler is used to handle files with @file{.S} (C
@@ -678,7 +678,7 @@ handle the GNU inline assembler with the @code{asm} keyword.
 
 @section Syntax
 
-Tiny++ Assembler supports most of the gas syntax. The tokens are the
+T++ Assembler supports most of the gas syntax. The tokens are the
 same as C.
 
 @itemize
@@ -789,13 +789,13 @@ supported:
 @cindex assembler
 
 All X86 opcodes are supported. Only ATT syntax is supported (source
-then destination operand order). If no size suffix is given, Tiny++
+then destination operand order). If no size suffix is given, T++
 tries to guess it from the operand sizes.
 
 Currently, MMX opcodes are supported but not SSE ones.
 
 @node linker
-@chapter Tiny++ Linker
+@chapter T++ Linker
 @cindex linker
 
 @section ELF file generation
@@ -851,7 +851,7 @@ GROUP ( /lib/libc.so.6 /usr/lib/libc_nonshared.a )
 @end example
 
 @node Bounds
-@chapter Tiny++ Memory and Bound checks
+@chapter T++ Memory and Bound checks
 @cindex bound checks
 @cindex memory checks
 

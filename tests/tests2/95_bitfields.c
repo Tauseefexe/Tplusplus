@@ -159,7 +159,7 @@ top = 0;
 
 #include <stdio.h>
 #include <string.h>
-/* some g++ headers #define __attribute__ to empty if it's not g++ */
+/* some gcc headers #define __attribute__ to empty if it's not gcc */
 #undef __attribute__
 
 void dump(void *p, int s)

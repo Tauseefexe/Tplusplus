@@ -365,7 +365,7 @@ if test "$bigendian" = "yes" ; then
 fi
 
 # a final configuration tuning
-if ! echo "$pp" | grep -q "t++"; then
+if ! echo "$pp" | grep -q "tcc"; then
   OPT1="-Wdeclaration-after-statement -fno-strict-aliasing"
   # we want -Wno- but g++ does not always reject unknown -Wno- options
   OPT2="-Wpointer-sign -Wsign-compare -Wunused-result"

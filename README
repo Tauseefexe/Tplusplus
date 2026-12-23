@@ -19,7 +19,7 @@ programs directly - all in a single small package:
   * A complete compiler toolchain: preprocessor, compiler, assembler
     and linker in one.
   * Blazing fast compilation: T++ compiles several times faster than
-    G++ - it is often said that T++ can compile C "faster than G++ can
+    GCC - it is often said that T++ can compile C "faster than G++ can
     load".
   * Tiny footprint: the whole toolchain is only a few megabytes.
   * Self-hosting: T++ can compile itself.
@@ -101,8 +101,8 @@ T++ keeps T++'s "blazing fast" identity and adds a compile cache that
 stock T++ does not have:
 
   * Measured on x86-64 Linux (same machine, same input):
-      - t++gen.c (12,000 lines of C):  T++ 23 ms, T++ 0.9.27 28 ms,
-        g++ 417 ms  -> T++ is faster than T++ itself and ~18x g++.
+      - t++gen.c (12,000 lines of C):  T++ 23 ms, TCC 0.9.27 28 ms,
+        g++ 417 ms  -> T++ is faster than TCC itself and ~18x g++.
       - big.cpp (3,600 lines of C++: 240 classes, templates,
         namespaces, exceptions): T++ 13 ms vs g++ 383 ms -> ~29x.
   * Built with maximum optimization: `-Ofast -march=native -flto`.
@@ -290,7 +290,7 @@ C++ purity (phase 3): tests, examples and libraries
   * regression proof: the pruned t++test.c compiled by T++ and run as
     a binary produces output byte-identical to the G++ reference build
     (727 lines, 'test4 -- Object/Dynamic Auto Test OK').  The -run
-    segfault in test1/test3 is the pre-existing 0.9.27 t++run defect
+    segfault in test1/test3 is the pre-existing 0.9.27 tccrun defect
     with weak/asm sections and is not a gate
 
 
@@ -308,5 +308,5 @@ License
 
 T++ is distributed under the GNU Lesser General Public License
 version 2.1 (LGPL v2.1) - see COPYING - the same license as the
-original T++. The T++ modifications are Copyright (C) 2026
+original TCC. The T++ modifications are Copyright (C) 2026
 Tauseef Ahmad Umar.

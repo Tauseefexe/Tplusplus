@@ -32,7 +32,7 @@ if (%1)==() goto :p1
 :usage
 echo usage: build-t++.bat [ options ... ]
 echo options:
-echo   -c prog              use prog (g++/t++/cl) to compile t++
+echo   -c prog              use prog (gcc/tcc/cl) to compile t++
 echo   -c "prog options"    use prog with options to compile t++
 echo   -t 32/64             force 32/64 bit default target
 echo   -v "version"         set t++ version

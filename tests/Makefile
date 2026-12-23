@@ -8,7 +8,7 @@ VPATH = $(TOPSRC)/tests $(TOPSRC) $(TOP)
 CFLAGS := $(filter-out -W% -g% -O%,$(CFLAGS)) -I$(TOPSRC) $(LDFLAGS)
 
 # what tests to run
-# test1/test2/test3 use -run; the 0.9.27 t++run defect (weak/asm regions)
+# test1/test2/test3 use -run; the 0.9.27 tccrun defect (weak/asm regions)
 # segfaults there and is a known non-gate.  test4 (compiled regression
 # against test.ref) is the real t++test gate and is what runs by default.
 TESTS = \
@@ -27,7 +27,7 @@ TESTS = \
 BTESTS = test1b test3b btest
 
 # test4 -- problem with -static
-# asmtest / asmtest2 -- minor differences with g++
+# asmtest / asmtest2 -- minor differences with gcc
 # btest -- works on i386 (including win32)
 
 # bounds-checking is supported only on i386
@@ -79,7 +79,7 @@ libtc++_test$(EXESUF): libtc++_test.c $(LIBTCPP)
 	@echo ------------ $@ ------------
 	$(MAKE) -k -C $*
 
-# test.ref - generate using ++
+# test.ref - generate using cc
 test.ref: t++test.c
 	$(PP) -x c -o t++test.g++ $< $(NATIVE_DEFINES) $(CFLAGS) -w -O0 -std=gnu99 -fno-omit-frame-pointer -Wno-implicit-int -Wno-implicit-function-declaration -Wno-int-conversion -Wno-incompatible-pointer-types
 	./t++test.g++ > $@
