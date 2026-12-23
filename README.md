@@ -1,6 +1,6 @@
 # T++ — The Tiny C++ Compiler
 
-**T++ is T++ — the legendary Tiny C Compiler — grown into a tiny, blazing-fast C++ compiler.**
+**T++ is TCC — the legendary Tiny C Compiler — grown into a tiny, blazing-fast C++ compiler.**
 Small enough to read in an afternoon. Fast enough to compile 3,600 lines of C++ in 13 ms.
 A complete "everyday C++" toolchain — classes, templates, exceptions, RTTI, namespaces — in a single small codebase.
 
@@ -131,7 +131,7 @@ optimization that cannot change program results (no `-Ofast`/
 | 1 | **g++** (MSYS2/MinGW) | `-O3 -march=native -fno-strict-aliasing -static-libgcc -s` + `-flto` (auto-fallback) |
 | 2 | **clang** | `-O3 -march=native -fno-strict-aliasing -s` + `-flto` (auto-fallback) |
 | 3 | **MSVC** (`cl`, Developer Prompt) | `/O2 /GL` + link `/LTCG /opt:ref,icf` |
-| 4 | **t++** (any T++/T++ on PATH) | stock (t++ has no opt-level tradeoff) |
+| 4 | **tcc** (any TCC/tcc on PATH) | stock (tcc has no opt-level tradeoff) |
 | 5 | manual | `build.bat -c "your-compiler your-flags"` |
 
 Extra options: `build.bat -nolto` (skip LTO attempt), `build.bat -clean`.
@@ -141,9 +141,9 @@ The underlying builder is `win32\build-t++.bat` (g++, MSVC `cl`, or t++).
 
 ## License & credits
 
-- T++ and T++ are licensed under the **GNU Lesser General Public License v2.1** — see `COPYING`.
+- TCC and T++ are licensed under the **GNU Lesser General Public License v2.1** — see `COPYING`.
 - TCC is Copyright (c) 2001-2004 **Fabrice Bellard** and contributors.
-- T++ modifications are Copyright (c) 2026 **Tauseef Ahmad Umar**.
+- T++ is Copyright (c) 2026 **Tauseef Ahmad Umar**.
 - `RELICENSING` documents the licensing history — nothing was taken away from the original authors.
 
 ## Contact
